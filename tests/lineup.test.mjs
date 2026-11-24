@@ -16,6 +16,7 @@ const HOST = 'https://chiparashi.tw';
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const slash = (iso) => iso.split('-').map(Number).join('/');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 test('a lineup event validates with its acts and no timetable', () => {
   const ev = loadEvent(SLUG);
@@ -89,7 +90,9 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   const title = unesc(/<title>([^<]*)<\/title>/.exec(html)[1]);
   assert.ok(title.includes(ev.name) && title.includes('陣容'), title);
   const desc = unesc(/<meta name="description" content="([^"]*)">/.exec(html)[1]);
-  assert.ok(desc.includes(`已公布 ${lineup.length} 組`), desc);
+  // Chinese beside Latin letters or digits gets a space: 大港開唱 2027 已公布.
+  assert.ok(desc.startsWith(`${ev.name}${/[A-Za-z0-9]$/.test(ev.name) ? ' ' : ''}已公布 ${lineup.length} 組`), desc);
+  assert.equal(unesc(/<meta property="og:description" content="([^"]*)">/.exec(html)[1]), desc, 'the link preview says the same');
   assert.ok(desc.includes(slash(ev.dataDate)), 'data date in the description');
   assert.ok(desc.includes(lineup[0].name), 'names the first acts');
   assert.match(html, new RegExp(`<link rel="canonical" href="${ev.urls.site}">`));
@@ -103,7 +106,8 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.match(sw, /const CACHE = "fp-megaport2027-lineup-test";/);
   assert.match(sw, /const PREFIX = "fp-megaport2027-";/);
   const files = JSON.parse(/const FILES = (.*);\n/.exec(sw)[1]);
-  const shown = fs.readdirSync(site, { recursive: true }).filter((f) => fs.statSync(path.join(site, f)).isFile() && f !== 'index.html' && f !== 'sw.js');
+  // (Not the Markdown copy: the page never shows it.)
+  const shown = fs.readdirSync(site, { recursive: true }).filter((f) => fs.statSync(path.join(site, f)).isFile() && !['index.html', 'index.md', 'sw.js'].includes(f));
   assert.deepEqual(files.filter((f) => f !== './').sort(), shown.map((f) => f.split(path.sep).join('/')).sort(), 'every file of the page is cached');
   assert.ok(files.includes('./'));
   assert.doesNotMatch(html, /application\/ld\+json/, 'no structured data until the dates are official');
@@ -111,11 +115,35 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.doesNotMatch(html, /wp-content/, 'no pictures from the festival site');
   assert.ok(html.includes('href="/privacy/"'), 'privacy page');
   assert.match(html, /<footer class="lu-foot">[\s\S]*<p id="luDisclaimer">這是非官方的排團工具。<\/p>[\s\S]*<\/footer>/, 'the footer says it is not the festival’s own');
+  assert.match(html, /<footer class="lu-foot">[\s\S]*<a href="\/claude\/" data-i18n>用 Claude 做你自己的排團工具<\/a>[\s\S]*<\/footer>/, 'and how to make your own');
   assert.ok(html.includes(`id="lpCard"`), 'the artist card');
   // What the card needs: each act's links, and an intro in our own words where there is one.
+  // Readable without JavaScript: after the acts, each act's intro in our own words (or a line saying there is none
+  // yet), its sources, and the links the festival lists, in its order. The card shows this same copy (core/lineup.js
+  // reads it from the page), so the page's data carries only what the list needs.
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '');
+  const about = /<section class="lu-about" id="luAbout"[\s\S]*?<\/section>/.exec(text)?.[0] || '';
+  assert.ok(html.indexOf('id="luGrid"') < html.indexOf('id="luAbout"') && html.indexOf('id="luAbout"') < html.indexOf('class="lu-foot"'), 'after the acts, before the footer');
+  const entries = [...about.matchAll(/<article class="lu-act" data-i="(\d+)">([\s\S]*?)<\/article>/g)];
+  assert.deepEqual(entries.map((m) => Number(m[1])), lineup.map((_, i) => i));
+  lineup.forEach((a, i) => {
+    const m = entries[i][2];
+    assert.ok(m.includes(`<h3>${esc(a.name)}${a.en ? `<span lang="en">${esc(a.en)}</span>` : ''}</h3>`), `${a.name} name`);
+    const bio = artists[a.name]?.bio;
+    if (bio) {
+      assert.ok(m.includes(`<p class="lu-bio" lang="zh-Hant">${esc(bio)}</p>`), `${a.name} intro`);
+      const src = /<div class="lp-src"><span data-i18n>資料來源：<\/span>([\s\S]*?)<\/div>/.exec(m);
+      assert.deepEqual([...(src?.[1] || '').matchAll(/href="([^"]*)"/g)].map((x) => unesc(x[1])), artists[a.name].sources, `${a.name} sources`);
+    } else {
+      assert.match(m, /<p class="lp-none" data-i18n>目前沒有找到可靠的介紹資料。<\/p>/, `${a.name}: no intro yet`);
+    }
+    const links = [...m.matchAll(/<a href="([^"]*)" data-k="(\w+)"[^>]*>([^<]*)<\/a>/g)];
+    assert.deepEqual(links.map((l) => [l[2], unesc(l[1])]), Object.entries(a.links), `${a.name} links, in the festival’s order`);
+    for (const l of links) if (l[2] === 'official') assert.match(l[0], / data-i18n>官方網站<\/a>$/);
+  });
   const data = JSON.parse(/window\.FP_LINEUP = (.*);\n/.exec(html)[1]);
   assert.deepEqual(data.acts.map((a) => a.name), lineup.map((a) => a.name));
-  assert.deepEqual(data.acts.map((a) => a.links), lineup.map((a) => a.links));
+  for (const a of data.acts) assert.deepEqual(Object.keys(a).filter((k) => !['id', 'name', 'en'].includes(k)), [], `${a.name}: one copy of the intro and links, in the page`);
   assert.deepEqual(data.acts.map((a) => a.id), lineup.map((a) => lineupId(a.page)), 'each act carries its id for 想看');
   assert.deepEqual(data.demo, { slug: ev.demo, name: demoEv.name, nameEn: demoEv.nameEn });
   // It can go on the Home Screen as the same app the planner will be (marks made there stay there), and on an iPhone
@@ -128,7 +156,21 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.deepEqual(data.iosInstallStepsBefore27, [1, 2, 3, 4, 5].map((i) => `a2hs/step${i}-ios26.webp`));
   for (const f of [...data.iosInstallSteps, ...data.iosInstallStepsBefore27]) assert.ok(fs.existsSync(path.join(site, f)), f);
   assert.match(html, /window\.FP_A2HS = /, 'the shared add-to-Home-Screen helpers are in the page');
-  for (const a of data.acts) assert.equal(a.bio || '', artists[a.name]?.bio || '', `${a.name} intro`);
+  // A Markdown copy of the page, pointed to from the page and from its response headers, with the same facts: the
+  // acts, their intros and sources, the links the festival lists, and where to go next.
+  assert.match(html, /<link rel="alternate" type="text\/markdown" href="index\.md">/);
+  const md = fs.readFileSync(path.join(site, 'index.md'), 'utf8');
+  assert.ok(md.startsWith(`# ${title}\n\n${desc}\n`), md.slice(0, 200));
+  for (const a of lineup) {
+    assert.ok(md.includes(`\n### ${a.name}${a.en ? `（${a.en}）` : ''}\n`), `${a.name} in the Markdown copy`);
+    const bio = artists[a.name]?.bio;
+    assert.ok(md.includes(bio ? `\n${bio}\n` : '\n目前沒有找到可靠的介紹資料。\n'), `${a.name} intro`);
+    for (const s of bio ? artists[a.name].sources : []) assert.ok(md.includes(s), s);
+    for (const u of Object.values(a.links)) assert.ok(md.includes(`：${u}\n`), u);
+  }
+  for (const u of [ev.urls.site, ev.urls.official, `${HOST}/${ev.demo}/?try`, `${HOST}/claude/`]) assert.ok(md.includes(u), u);
+  assert.ok(md.endsWith(`\n${ev.sourceNote}\n`), 'where the facts come from');
+  assert.equal(fs.readFileSync(path.join(out, '_headers'), 'utf8'), `/${SLUG}/\n  Link: <index.md>; rel="alternate"; type="text/markdown"\n`);
   assert.match(fs.readFileSync(path.join(out, '_redirects'), 'utf8'), new RegExp(`^/${SLUG} /${SLUG}/ 301$`, 'm'));
   assert.equal(fs.existsSync(path.join(out + '-art', SLUG)), false, 'no single-file artifact without a timetable');
   fs.rmSync(out, { recursive: true, force: true });
@@ -158,6 +200,15 @@ test('every line of the lineup page has its English version in core/i18n.js', ()
   const keys = [...src.matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]);
   assert.ok(keys.length > 5);
   assert.deepEqual(keys.filter((k) => !en[k]), []);
+  // And every line the page itself marks for translation (the intros' lines and the links the card shows).
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-i18n-'));
+  build(SLUG, { out, artifactOut: out + '-art' });
+  const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
+  const marked = [...new Set([...html.matchAll(/ data-i18n>([^<]+)</g)].map((m) => unesc(m[1])))];
+  for (const k of ['資料來源：', '目前沒有找到可靠的介紹資料。', '官方網站', '用 Claude 做你自己的排團工具']) assert.ok(marked.includes(k), k);
+  assert.deepEqual(marked.filter((k) => !en[k]), []);
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.rmSync(out + '-art', { recursive: true, force: true });
 });
 
 test('an act’s id is the last part of its page address on the festival site: it stays when the name is written differently', () => {

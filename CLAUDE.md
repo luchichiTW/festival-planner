@@ -113,14 +113,16 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - 陣容依官方順序排成格子，團名直接寫在 HTML 裡（不執行 JavaScript 也讀得到）；標題、描述寫已公布幾組和資料日期，根網域 sitemap 的 `lastmod` 是 `dataDate`。
 - 上方一張說明卡（`event.json` 的 `demo`：一個已結束、有時間表的活動代號）：左邊是那個活動的時間表截圖（`node scripts/board.mjs <demo>` 產生，淺色深色各一張 WebP），右邊寫時間表公布後能做什麼，下面一顆「用〇〇試玩」連到那個活動的 `?try`。文字寫在 HTML 裡。
 - `?try`（`core/app.js` 的 `TRYING`，只在網站版）：排團工具當成活動還沒開始，時間表不會變灰、沒有現在線和下一團，也不跳「加到主畫面」那一步（`core/pwa.js`）；其他照常。直接打開網址的人照舊：活動結束就變灰。改到這段時，要重新部署 `demo` 指的那個活動，線上的試玩才會跟著變。
-- 點一下或長按一組：打開一張卡片（「舞台和時間待公布」、名稱、簡介和來源），最下面一排圓形按鈕是官方頁列出的連結（Facebook、Instagram、YouTube、X、官方網站，各用自己的字樣圖示）。
+- 陣容下面是「藝人介紹」：每組的簡介和來源（沒有簡介就寫目前沒有找到可靠的介紹資料）、官方頁列出的連結，都寫在 HTML 裡，不執行 JavaScript 也讀得到。執行 JavaScript 時這段藏起來（`@media (scripting: enabled)`，`core/lineup.js` 也會藏），改成點團名開卡片。
+- 點一下或長按一組：打開一張卡片（「舞台和時間待公布」、名稱、簡介和來源），最下面一排圓形按鈕是官方頁列出的連結（Facebook、Instagram、YouTube、X、官方網站，各用自己的字樣圖示）。卡片的簡介、來源和連結直接從上面那段「藝人介紹」讀，頁面的資料（`FP_LINEUP`）只留 id、團名和英文名，同一份文字只寫一次。連結的名稱寫在 `scripts/validate.mjs` 的 `LINEUP_LINKS`。
 - 每組一顆「想看」：存在這台裝置（`fp:<slug>:want`），用這組的 id（`page` 網址最後一段，官方改團名寫法也對得上）記。底部浮動條寫已標幾組。時間表公布後，排團工具第一次打開時把想看的組的場次加進團序（只做一次，`fp:<slug>:want-moved`），並跳一行「已把 N 組想看排進團序」。
 - 陣容到 20 組（`LINEUP_SEARCH_MIN`）才在底部加搜尋；想看數在搜尋框上面，打字時只留搜尋框。
 - 可以加到主畫面：跟排團工具同一份 manifest 和 App 標籤，加到主畫面的就是之後的排團工具。iPhone 上 Safari 和主畫面 App 的資料分開存，所以在 iPhone 每天第一次標想看時跳一張「先加主畫面再標想看！」卡片（Safari 顯示 `iosInstallSteps` 的 5 張步驟圖，跟排團工具共用今天的提醒次數）；電腦、Android、已在主畫面、App 內建瀏覽器都不跳。
-- 頁尾寫「這是非官方的排團工具。」。
+- 頁尾寫「這是非官方的排團工具。」，連到 `/claude/`（用 Claude 做你自己的排團工具）、官方網站、隱私說明。
+- 一份 `index.md`：標題、描述、相關連結，每組的名稱、簡介、來源和官方連結。HTML 用 `<link rel="alternate" type="text/markdown">` 指出，`_headers` 也在回應標頭加 `Link`。「非官方」那句只在頁面上，不寫進 `index.md`。
 - 整頁捲動（不像排團工具在內層框裡捲），陣容延伸到 Safari 的工具列底下；字不能被選取、複製（搜尋框除外）。
 - 首頁票券寫「已公布 N 組陣容・每年更新」，llms.txt 寫已公布幾組、時間表待公布。
-- 跟排團工具一樣可以離線：同一份 service worker（`sw.js`、快取 `fp-<slug>-<版本>`），存頁面和旁邊的每個檔案，`core/offline.js` 負責安靜更新。時間表公布後排團工具接手同一個 `sw.js`，會清掉陣容頁的快取。
+- 跟排團工具一樣可以離線：同一份 service worker（`sw.js`、快取 `fp-<slug>-<版本>`），存頁面和旁邊的每個檔案（`index.md` 除外），`core/offline.js` 負責安靜更新。時間表公布後排團工具接手同一個 `sw.js`，會清掉陣容頁的快取。
 - 沒有單一檔案、沒有結構化資料（日期還沒有官方文字）。
 
 `event.json` 要有 `dataDate`、`sourceNote`、`urls.lineup`（官方陣容頁）。`rules.bioSource: "official"` 時，簡介的來源只能是那一組在官方頁上的官方網站，沒有官網就不寫簡介。

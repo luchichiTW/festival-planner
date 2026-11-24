@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // JSON that is safe inside a <script> element.
 const ld = (v) => JSON.stringify(v, null, 0).replace(/</g, '\\u003c');
 const split = (name) => name.split(/\s+(?:ft\.|×)\s+/).map((a) => a.trim()).filter(Boolean);
-const mdEsc = (s) => String(s ?? '').replace(/([\\`*_[\]<>|])/g, '\\$1');
+export const mdEsc = (s) => String(s ?? '').replace(/([\\`*_[\]<>|])/g, '\\$1');
 const ymd = (iso) => iso.replace(/-/g, '/');
 const md = (iso) => { const [, m, d] = iso.split('-').map(Number); return `${m}/${d}`; };
 const dow = (iso) => { const [y, m, d] = iso.split('-').map(Number); return DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]; };

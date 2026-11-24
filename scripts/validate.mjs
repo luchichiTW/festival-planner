@@ -12,8 +12,9 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
-// The links an act's page on the festival site lists (lineup.json): what the artist card shows while only the lineup is out.
-const LINEUP_LINKS = ['facebook', 'instagram', 'youtube', 'x', 'official'];
+// The links an act's page on the festival site lists (lineup.json): what the artist card shows while only the lineup is
+// out, and what each reads as on the lineup page (scripts/build.mjs; core/lineup.js draws each one's mark).
+export const LINEUP_LINKS = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', x: 'X', official: '官方網站' };
 // An act's id: the last part of its page's address on the festival site (…/portfolio-item/the-hu/ → the-hu). It stays
 // when the festival changes how the name is written, so the acts marked 想看 on the lineup page (core/lineup.js, kept
 // on the visitor's phone by this id) still find their act, and later its sets.
@@ -73,7 +74,7 @@ export function listEvents() {
     .map((d) => d.name);
 }
 
-const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 // What the homepage (fp-home, dist-site/) serves at the top of chiparashi.tw. tests/site.test.mjs checks the list
 // against the build.
@@ -190,7 +191,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
       else if (pages.has(lineupId(a.page))) err(`${at}: page 跟前面的組重複（想看用 page 網址最後一段記，每組要不一樣）`);
       pages.add(lineupId(a.page));
       for (const [k, u] of Object.entries(a.links || {})) {
-        if (!LINEUP_LINKS.includes(k)) err(`${at}: 連結 "${k}" 不是官方頁會列的種類（只收 ${LINEUP_LINKS.join('、')}）`);
+        if (!Object.hasOwn(LINEUP_LINKS, k)) err(`${at}: 連結 "${k}" 不是官方頁會列的種類（只收 ${Object.keys(LINEUP_LINKS).join('、')}）`);
         else if (!/^https:\/\/[^\s]+$/.test(u)) err(`${at}: ${k} 連結 ${u} 要是 https 網址`);
       }
     });

@@ -2,7 +2,8 @@
    The names are in the HTML (scripts/build.mjs writes them, so readers without JavaScript see the lineup); this script
    adds English, the theme switch, the artist card (a tap or a long press on an act, in the same shape as the
    planner's card in core/app.js) and 想看: acts marked on this phone, which the planner adds to the picks once the
-   timetable is out. Data: window.FP_LINEUP (event.json, data/lineup.json, data/artists.json). */
+   timetable is out. Data: window.FP_LINEUP (event.json, data/lineup.json); each act's intro and links are in the page
+   itself (#luAbout, for readers without JavaScript), and the card shows that same copy. */
 (() => {
   const L = window.FP_LINEUP;
   const $ = (id) => document.getElementById(id);
@@ -104,6 +105,9 @@
   }
   document.querySelectorAll('.lu-want').forEach((b) => { b.hidden = false; });
   $('luIntro').hidden = false;
+  // The acts open their card, so the list of intros after them (for readers without JavaScript) goes. core/lineup.css
+  // already hides it before this runs; this is for browsers that don't know its media query.
+  $('luAbout').hidden = true;
   $('luGrid').addEventListener('click', (e) => {
     const b = e.target.closest('.lu-want');
     if (!b) return;
@@ -122,41 +126,35 @@
   const lpCard = $('lpCard');
   const lpBackdrop = $('lpBackdrop');
   // The links the festival lists, as a row of round buttons at the foot of the card: the platform's mark drawn as a
-  // one-colour line glyph, its name under it.
+  // one-colour line glyph, its name (from the page, scripts/validate.mjs LINEUP_LINKS) under it.
   const LINKS = {
-    facebook: ['Facebook', '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 7.6h-1.3c-1.3 0-2.1.8-2.1 2.1v10.8M9.6 12.6h5.4"/>'],
-    instagram: ['Instagram', '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/>'],
-    youtube: ['YouTube', '<rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M10.5 9.5v5l4.2-2.5z"/>'],
-    x: ['X', '<path d="M4.5 4.5h4.2l10.8 15h-4.2z"/><path d="M18.8 4.5l-5.6 6.3M10.8 13.2l-5.6 6.3"/>'],
-    official: ['官方網站', '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.6 5.4 3.6 8.5s-1.2 5.9-3.6 8.5c-2.4-2.6-3.6-5.4-3.6-8.5S9.6 6.1 12 3.5z"/>'],
+    facebook: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 7.6h-1.3c-1.3 0-2.1.8-2.1 2.1v10.8M9.6 12.6h5.4"/>',
+    instagram: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/>',
+    youtube: '<rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M10.5 9.5v5l4.2-2.5z"/>',
+    x: '<path d="M4.5 4.5h4.2l10.8 15h-4.2z"/><path d="M18.8 4.5l-5.6 6.3M10.8 13.2l-5.6 6.3"/>',
+    official: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.6 5.4 3.6 8.5s-1.2 5.9-3.6 8.5c-2.4-2.6-3.6-5.4-3.6-8.5S9.6 6.1 12 3.5z"/>',
   };
   const glyph = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
   let lpOpener = null;
   let lpCloseTimer = null;
   let lpHold = false;
   const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-
-  function bioHtml(a) {
-    if (!a.bio) return `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>`;
-    const srcs = (a.sources || []).map((u) => (hostOf(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(hostOf(u))}</a>` : '')).filter(Boolean);
-    return `<p class="lu-bio" lang="zh-Hant">${esc(a.bio)}</p>${srcs.length ? `<div class="lp-src">${t('資料來源：')}${srcs.join(' ')}</div>` : ''}`;
-  }
 
   function openArtist(i, opener, holding) {
     const a = L.acts[i];
-    if (!a) return;
+    // The act's intro and links, as the page has them (already in English when that was picked: [data-i18n] above).
+    const about = document.querySelector(`.lu-act[data-i="${i}"]`);
+    if (!a || !about) return;
     // In the order the festival's page lists them (lineup.json keeps that order).
-    const links = Object.keys(a.links || {}).filter((k) => LINKS[k]).map((k) => {
-      const [label, paths] = LINKS[k];
-      return `<a href="${esc(a.links[k])}" target="_blank" rel="noopener"><span class="lu-ico">${glyph(paths)}</span><span>${esc(k === 'official' ? t(label) : label)}</span></a>`;
-    }).join('');
+    const links = [...about.querySelectorAll('.lu-act-links a')].filter((x) => LINKS[x.dataset.k]).map((x) => (
+      `<a href="${esc(x.getAttribute('href'))}" target="_blank" rel="noopener"><span class="lu-ico">${glyph(LINKS[x.dataset.k])}</span><span>${esc(x.textContent)}</span></a>`
+    )).join('');
     showCard(`
       <span class="lu-tba">${t('舞台和時間待公布')}</span>
       <button type="button" class="sr-only" data-lp="close">${t('關閉')}</button>
       <h2 class="lp-name" id="lpName">${esc(nameOf(a))}</h2>
       ${altOf(a) ? `<p class="lp-note">${esc(altOf(a))}</p>` : ''}
-      ${bioHtml(a)}
+      ${about.querySelector('.lu-act-bio').innerHTML}
       ${links ? `<nav class="lu-links" aria-label="${t('官方連結')}">${links}</nav>` : ''}`, opener, holding);
   }
   // The centred card: an act, or the Home Screen steps. Focus goes back to what opened it when it closes.

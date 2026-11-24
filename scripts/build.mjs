@@ -8,8 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets } from './validate.mjs';
-import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES } from './lib/pages.mjs';
+import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, LINEUP_LINKS, host } from './validate.mjs';
+import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES, mdEsc } from './lib/pages.mjs';
 import { aboutForPage, webAppJsonLd, PRIVACY_PATH, PRIVACY_UPDATED } from './lib/copy.mjs';
 
 const CORE = path.join(ROOT, 'core');
@@ -137,10 +137,12 @@ function writeRouting(out) {
   const built = fs.readdirSync(out, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(out, d.name, 'index.html'))).map((d) => d.name).sort();
   fs.writeFileSync(path.join(out, '_redirects'), built.map((s) => `/${s} /${s}/ 301`).join('\n') + '\n');
-  // Each page that has a Markdown copy says so in its response headers too (events built with features.pages).
-  const withPages = built.filter((s) => fs.existsSync(path.join(out, s, 'sitemap.xml')));
-  const headerRules = withPages.flatMap((s) => [`/${s}/`, `/${s}/claude/`, `/${s}/artists/*`]
-    .map((r) => `${r}\n  Link: <index.md>; rel="alternate"; type="text/markdown"`));
+  // Each page that has a Markdown copy says so in its response headers too: the lineup page, and the planner with its
+  // own pages (features.pages) for each of them.
+  const has = (s, f) => fs.existsSync(path.join(out, s, f));
+  const headerRules = built.filter((s) => has(s, 'index.md'))
+    .flatMap((s) => [`/${s}/`, ...(has(s, 'sitemap.xml') ? [`/${s}/claude/`, `/${s}/artists/*`] : [])])
+    .map((r) => `${r}\n  Link: <index.md>; rel="alternate"; type="text/markdown"`);
   mergeHeaders(out, headerRules, (p) => !SITE_HEADER_PATHS.includes(p));
 }
 
@@ -215,7 +217,7 @@ ${icon['180'] ? '<link rel="apple-touch-icon" href="icon-180.png">' : ''}`;
 function buildTba(loaded, out) {
   const { event: ev } = loaded;
   const title = `${ev.name} 排團工具（${ev.notice}）`;
-  const description = `${ev.name}排團工具：${ev.notice}。陣容與時間表公布後，這裡會變成排團工具。`;
+  const description = `${spaced(ev.name)}排團工具：${ev.notice}。陣容與時間表公布後，這裡會變成排團工具。`;
   const { site, head, css } = onePage(loaded, out, { title, description });
   const links = [ev.urls?.official && ['官方網站', ev.urls.official], ev.urls?.instagram && ['官方 Instagram', ev.urls.instagram], ev.urls?.previous && [ev.urls.previousLabel || '上一屆的排團工具', ev.urls.previous]].filter(Boolean);
   const html = `<!doctype html>
@@ -249,8 +251,9 @@ export const LINEUP_SEARCH_MIN = 20;
 const firstNames = (list, n = 8) => `${list.slice(0, n).join('、')}${list.length > n ? ' 等' : ''}`;
 const slashDate = (iso) => iso.split('-').map(Number).join('/');
 
-// "status": "lineup": the acts announced so far, in the festival's order, before the timetable is out. The names are
-// in the HTML (readable without JavaScript); core/lineup.js adds English, the theme switch and the artist card.
+// "status": "lineup": the acts announced so far, in the festival's order, before the timetable is out. The names, and
+// after them each act's intro and links, are in the HTML (readable without JavaScript), with a Markdown copy of the
+// page (index.md); core/lineup.js adds English, the theme switch and the artist card.
 // A WebP picture's size, from its header (lossy VP8, lossless VP8L or extended VP8X).
 function webpSize(buf) {
   const kind = buf.toString('latin1', 12, 16);
@@ -271,7 +274,7 @@ function buildLineup(loaded, out) {
   const { event: ev, lineup, artists } = loaded;
   const n = lineup.length;
   const title = `${ev.name} 陣容・排團工具`;
-  const description = `${ev.name}已公布 ${n} 組陣容：${firstNames(lineup.map((a) => a.name))}（${slashDate(ev.dataDate)} 更新）。時間表公布後，這裡會變成排團工具。`;
+  const description = `${spaced(ev.name)}已公布 ${n} 組陣容：${firstNames(lineup.map((a) => a.name))}（${slashDate(ev.dataDate)} 更新）。時間表公布後，這裡會變成排團工具。`;
   const { site, head, css, icon } = onePage(loaded, out, { title, description });
   const build = buildId(); // once: the page and its service worker carry the same version
   // It can go on the Home Screen as the planner it will become; on an iPhone the 想看 card shows Safari's steps.
@@ -283,7 +286,18 @@ function buildLineup(loaded, out) {
   // The planner's own header (core/index.html), so the two pages look the same and share one definition.
   const header = /<header class="top"[\s\S]*?<\/header>/.exec(read(path.join(CORE, 'index.html')))[0];
   const langBtn = (ev.languages || []).includes('en') ? '    <button type="button" class="hdr-btn hdr-lang" id="langBtn">EN</button>' : '';
-  const acts = lineup.map((a) => ({ id: lineupId(a.page), name: a.name, en: a.en, links: a.links || {}, bio: artists[a.name]?.bio || '', sources: artists[a.name]?.bio ? artists[a.name].sources : [] }));
+  const acts = lineup.map((a) => ({ id: lineupId(a.page), name: a.name, en: a.en }));
+  // After the acts, for readers without JavaScript: each act's intro (in our own words, from the act's own site, with
+  // its sources) or a line saying there is none yet, and the links the festival lists, in its order. With JavaScript
+  // the list is hidden (core/lineup.css) and the card shows this same copy (core/lineup.js reads it from the page).
+  const intro = (a) => {
+    const info = artists[a.name];
+    if (!info?.bio) return '<p class="lp-none" data-i18n>目前沒有找到可靠的介紹資料。</p>';
+    const srcs = (info.sources || []).filter(host).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`);
+    return `<p class="lu-bio" lang="zh-Hant">${esc(info.bio)}</p>${srcs.length ? `<div class="lp-src"><span data-i18n>資料來源：</span>${srcs.join(' ')}</div>` : ''}`;
+  };
+  const linkList = (a) => Object.entries(a.links || {}).map(([k, u]) => `<li><a href="${esc(u)}" data-k="${k}" target="_blank" rel="noopener"${k === 'official' ? ' data-i18n' : ''}>${esc(LINEUP_LINKS[k])}</a></li>`).join('');
+  const about = lineup.map((a, i) => `        <article class="lu-act" data-i="${i}"><h3>${esc(a.name)}${a.en ? `<span lang="en">${esc(a.en)}</span>` : ''}</h3><div class="lu-act-bio">${intro(a)}</div>${linkList(a) ? `<ul class="lu-act-links">${linkList(a)}</ul>` : ''}</article>`).join('\n');
   // The card on top (event.json "demo"): what this page becomes once the timetable is out, and a past event's real
   // timetable to try it on. In the HTML, so it reads without JavaScript; core/lineup.js puts it in English.
   const demoEv = ev.demo ? loadEvent(ev.demo).event : null;
@@ -327,6 +341,7 @@ function buildLineup(loaded, out) {
 <html lang="${esc(ev.lang)}">
 <head>
 ${head}
+<link rel="alternate" type="text/markdown" href="index.md">
 ${appHead(ev).join('\n')}
 <meta name="fp-build" content="${esc(build)}">
 <style>
@@ -348,10 +363,14 @@ ${read(path.join(CORE, 'lineup.css'))}
 ${tiles}
       </ul>
       <p class="lu-empty" id="luEmpty" hidden></p>
+      <section class="lu-about" id="luAbout" aria-labelledby="luAboutTitle">
+        <h2 class="lu-about-title" id="luAboutTitle">藝人介紹</h2>
+${about}
+      </section>
       <footer class="lu-foot">
         <p id="luDisclaimer">${UNOFFICIAL.zh}</p>
         <p id="luSource">${esc(ev.sourceNote)}</p>
-        <p>${ev.urls?.official ? `<a href="${esc(ev.urls.official)}" data-i18n>官方網站</a>` : ''}<a href="/privacy/" data-i18n>隱私說明</a></p>
+        <p><a href="/claude/" data-i18n>用 Claude 做你自己的排團工具</a>${ev.urls?.official ? `<a href="${esc(ev.urls.official)}" data-i18n>官方網站</a>` : ''}<a href="/privacy/" data-i18n>隱私說明</a></p>
       </footer>
     </div>
   </main>
@@ -380,8 +399,30 @@ ${read(path.join(CORE, 'offline.js'))}
 </html>
 `;
   fs.writeFileSync(path.join(site, 'index.html'), html);
-  // Offline like the planner: the page and every file next to it (icons, manifest, pictures).
-  const files = fs.readdirSync(site, { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => fs.statSync(path.join(site, f)).isFile() && f !== 'index.html').sort();
+  // The page as Markdown, with the same facts: the acts, their intros and sources, the links the festival lists, and
+  // where to go next. The page points to it (<link rel="alternate">), and so do its response headers (writeRouting).
+  fs.writeFileSync(path.join(site, 'index.md'), [
+    `# ${title}`, '', description, '',
+    ...(ev.urls?.site ? [`- 排團工具：${ev.urls.site}`] : []),
+    ...(ev.urls?.official ? [`- 官方網站：${ev.urls.official}`] : []),
+    ...(demoEv ? [`- 用${spaced(demoEv.name)}試玩：${HOST}/${ev.demo}/?try`] : []),
+    `- 用 Claude 做你自己的排團工具：${HOST}/claude/`, '',
+    '## 已公布陣容', '',
+    ...lineup.flatMap((a) => {
+      const info = artists[a.name];
+      const links = Object.entries(a.links || {}).map(([k, u]) => `- ${LINEUP_LINKS[k]}：${u}`);
+      return [
+        `### ${mdEsc(a.name)}${a.en ? `（${mdEsc(a.en)}）` : ''}`, '',
+        info?.bio ? mdEsc(info.bio) : '目前沒有找到可靠的介紹資料。', '',
+        ...(info?.bio && info.sources?.length ? [`資料來源：${info.sources.join(' ')}`, ''] : []),
+        ...(links.length ? [...links, ''] : []),
+      ];
+    }),
+    // Where the facts come from. Not the footer's 非官方 line: only the page itself says that (tests/site.test.mjs).
+    ev.sourceNote,
+  ].join('\n') + '\n');
+  // Offline like the planner: the page and every file next to it (icons, manifest, pictures), not the Markdown copy.
+  const files = fs.readdirSync(site, { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => fs.statSync(path.join(site, f)).isFile() && f !== 'index.html' && f !== 'index.md').sort();
   writeServiceWorker(site, ev.slug, build, ['./', ...files]);
   writeRouting(out);
   return { build: 'lineup', site, artifact: null, files: [], report: { warnings: [] } };

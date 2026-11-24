@@ -1961,6 +1961,8 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
     assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.lu-app > .top')).backgroundColor), 'rgba(0, 0, 0, 0)', 'the header is see-through');
     assert.match(await page.eval(() => getComputedStyle(document.body).backgroundImage), /^linear-gradient\(/, 'the glow fades in from the top');
     assert.equal(await page.eval(`document.getElementById('luDisclaimer').textContent`), '這是非官方的排團工具。');
+    // The intros after the acts are for readers without JavaScript; here each act opens its card instead.
+    assert.equal(await page.eval(() => getComputedStyle(document.getElementById('luAbout')).display), 'none');
     // A long press or a drag never picks up text: nothing on the page can be selected or copied.
     assert.deepEqual(await page.eval(() => ['.lu-title', '.lu-sub', '.lu-demo-title', '.lu-feats li', '.lu-demo-btn', '.lu-intro', '.lu-tile b', '#luDisclaimer', '#luSource'].map((q) => getComputedStyle(document.querySelector(q)).userSelect)), Array(9).fill('none'));
     // Header buttons: 44 pt touch targets.
@@ -2026,7 +2028,46 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
   await en.tap('#themeBtn');
   assert.notEqual(await en.eval(bg), before);
   assert.ok(['light', 'dark', 'system'].includes(await en.eval(`localStorage.getItem('fp:megaport2027:theme')`)));
+  // An act with an intro and its own site: the card's source line and the site's button read in English too.
+  const k = lineup.findIndex((x) => x.links.official && artists[x.name]?.bio);
+  await en.tap(`.lu-tile[data-i="${k}"] b`);
+  await en.until(cardOpen);
+  assert.deepEqual(await en.eval((u) => [document.querySelector('#lpCard .lp-src span').textContent, [...document.querySelectorAll('#lpCard .lu-links a')].find((x) => x.getAttribute('href') === u).textContent], lineup[k].links.official), ['Sources: ', 'Website']);
   await closePage(en);
+  await main.close();
+});
+
+test('lineup page without JavaScript: the acts, then each act’s intro, sources and links to read; its Markdown copy in the headers', { skip: SKIP }, async () => {
+  const main = await origin();
+  const { lineup, artists } = loadEvent('megaport2027');
+  for (const width of [390, 320]) {
+    const page = await chrome.newPage({ width, height: 844 });
+    await page.send('Emulation.setScriptExecutionDisabled', { value: true });
+    await page.goto(`${main.base}/megaport2027/`);
+    const seen = await page.eval(() => ({
+      about: getComputedStyle(document.getElementById('luAbout')).display,
+      acts: [...document.querySelectorAll('.lu-act h3')].map((h) => h.firstChild.textContent),
+      bios: [...document.querySelectorAll('.lu-act .lu-bio')].map((p) => p.textContent),
+      links: [...document.querySelectorAll('.lu-act-links a')].map((a) => a.getAttribute('href')),
+      want: [...document.querySelectorAll('.lu-want')].every((b) => b.offsetParent === null),
+      claude: document.querySelector('.lu-foot a[href="/claude/"]')?.textContent,
+    }));
+    assert.deepEqual(seen, {
+      about: 'flex',
+      acts: lineup.map((a) => a.name),
+      bios: lineup.map((a) => artists[a.name]?.bio).filter(Boolean),
+      links: lineup.flatMap((a) => Object.values(a.links)),
+      want: true,
+      claude: '用 Claude 做你自己的排團工具',
+    });
+    assert.deepEqual(await page.eval(NOJS_CLIPPED), [], `at ${width}px`);
+    await closePage(page);
+  }
+  const r = await fetch(`${main.base}/megaport2027/`);
+  assert.equal(r.headers.get('link'), '<index.md>; rel="alternate"; type="text/markdown"');
+  const m = await fetch(`${main.base}/megaport2027/index.md`);
+  assert.match(m.headers.get('content-type'), /^text\/markdown/);
+  assert.match(await m.text(), /^# 大港開唱 2027 陣容・排團工具\n/);
   await main.close();
 });
 
