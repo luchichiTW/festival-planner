@@ -133,6 +133,7 @@ window.FP_I18N = {
     // artist card
     '目前沒有找到可靠的介紹資料。': 'No reliable intro found yet.',
     '資料來源：': 'Sources: ',
+    '報導': 'Article',
     '演出者': 'Performers',
     '關閉': 'Close',
     '撞時段': 'Time clash',

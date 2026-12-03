@@ -110,13 +110,14 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 只有陣容時，`event.json` 寫 `"status": "lineup"`，資料放 `data/lineup.json`（官方陣容頁上的順序）和 `data/artists.json`（簡介）。build 產生一頁：
 
-- 陣容依官方順序排成格子，團名直接寫在 HTML 裡（不執行 JavaScript 也讀得到）；標題、描述寫已公布幾組和資料日期，根網域 sitemap 的 `lastmod` 是 `dataDate`。
+- 陣容排成格子，新公布的在最上面（`lineup.json` 每組的 `added`：第一次出現在官方陣容頁的日期；同一天公布的照官方順序，`scripts/validate.mjs` 的 `lineupOrder`），團名直接寫在 HTML 裡（不執行 JavaScript 也讀得到）；標題、描述寫已公布幾組和資料日期，根網域 sitemap 的 `lastmod` 是 `dataDate`。
 - 上方一張說明卡（`event.json` 的 `demo`：一個已結束、有時間表的活動代號）：左邊是那個活動的時間表截圖（`node scripts/board.mjs <demo>` 產生，淺色深色各一張 WebP），右邊寫時間表公布後能做什麼，下面一顆「用〇〇試玩」連到那個活動的 `?try`。文字寫在 HTML 裡。
 - `?try`（`core/app.js` 的 `TRYING`，只在網站版）：排團工具當成活動還沒開始，時間表不會變灰、沒有現在線和下一團，也不跳「加到主畫面」那一步（`core/pwa.js`）；其他照常。直接打開網址的人照舊：活動結束就變灰。改到這段時，要重新部署 `demo` 指的那個活動，線上的試玩才會跟著變。
 - 陣容下面是「藝人介紹」：每組的簡介和來源（沒有簡介就寫目前沒有找到可靠的介紹資料）、官方頁列出的連結，都寫在 HTML 裡，不執行 JavaScript 也讀得到。執行 JavaScript 時這段藏起來（`@media (scripting: enabled)`，`core/lineup.js` 也會藏），改成點團名開卡片。
 - 點一下或長按一組：打開一張卡片（「舞台和時間待公布」、名稱、簡介和來源），最下面一排圓形按鈕是官方頁列出的連結（Facebook、Instagram、YouTube、X、官方網站，各用自己的字樣圖示）。卡片的簡介、來源和連結直接從上面那段「藝人介紹」讀，頁面的資料（`FP_LINEUP`）只留 id、團名和英文名，同一份文字只寫一次。連結的名稱寫在 `scripts/validate.mjs` 的 `LINEUP_LINKS`。
 - 每組一顆「想看」：存在這台裝置（`fp:<slug>:want`），用這組的 id（`page` 網址最後一段，官方改團名寫法也對得上）記。底部浮動條寫已標幾組。時間表公布後，排團工具第一次打開時把想看的組的場次加進團序（只做一次，`fp:<slug>:want-moved`），並跳一行「已把 N 組想看排進團序」。
 - 陣容到 20 組（`LINEUP_SEARCH_MIN`）才在底部加搜尋；想看數在搜尋框上面，打字時只留搜尋框。
+- 團名只在詞與詞之間換行（`word-break: keep-all`，我是機車少女不拆開）；中日韓文字和英文直接相連的（馬克SAVAGE.M），build 在交界加 `<wbr>`，從那裡換行。卡片的團名沿用格子上的寫法。頁尾連結各自不換行。
 - 可以加到主畫面：跟排團工具同一份 manifest 和 App 標籤，加到主畫面的就是之後的排團工具。iPhone 上 Safari 和主畫面 App 的資料分開存，所以在 iPhone 每天第一次標想看時跳一張「先加主畫面再標想看！」卡片（Safari 顯示 `iosInstallSteps` 的 5 張步驟圖，跟排團工具共用今天的提醒次數）；電腦、Android、已在主畫面、App 內建瀏覽器都不跳。
 - 頁尾寫「這是非官方的排團工具。」，連到 `/claude/`（用 Claude 做你自己的排團工具）、官方網站、隱私說明。
 - 一份 `index.md`：標題、描述、相關連結，每組的名稱、簡介、來源和官方連結。HTML 用 `<link rel="alternate" type="text/markdown">` 指出，`_headers` 也在回應標頭加 `Link`。「非官方」那句只在頁面上，不寫進 `index.md`。
@@ -125,9 +126,9 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - 跟排團工具一樣可以離線：同一份 service worker（`sw.js`、快取 `fp-<slug>-<版本>`），存頁面和旁邊的每個檔案（`index.md` 除外），`core/offline.js` 負責安靜更新。時間表公布後排團工具接手同一個 `sw.js`，會清掉陣容頁的快取。
 - 沒有單一檔案、沒有結構化資料（日期還沒有官方文字）。
 
-`event.json` 要有 `dataDate`、`sourceNote`、`urls.lineup`（官方陣容頁）。`rules.bioSource: "official"` 時，簡介的來源只能是那一組在官方頁上的官方網站，沒有官網就不寫簡介。
+`event.json` 要有 `dataDate`、`sourceNote`、`urls.lineup`（官方陣容頁）。`rules.bioSource: "official"` 時，簡介的來源只能是那一組在官方頁上的官方網站，沒有官網就不寫簡介；`rules.bioMedia` 可以再列幾個音樂媒體的網站（主機名稱，例如 `blow.streetvoice.com`），沒有官網或官網沒寫時從那裡用自己的話寫事實。
 
-更新陣容：`node scripts/lineup.mjs <slug>` 會抓官方陣容頁和每組的頁面，列出新增、消失、連結改了的組；加 `--write` 才寫入 `data/lineup.json` 並把 `dataDate` 改成今天。新的組要寫簡介時，照活動 `CLAUDE.md` 的規則從官網寫。
+更新陣容：`node scripts/lineup.mjs <slug>` 會抓官方陣容頁和每組的頁面，列出新增、消失、連結改了的組；加 `--write` 才寫入 `data/lineup.json`（新的組 `added` 記今天，已有的組照舊，用 `page` 對）並把 `dataDate` 改成今天。新的組要寫簡介時，照活動 `CLAUDE.md` 的規則寫。
 
 時間表公布後：拿掉 `status` 和 `demo`，照「新增一個活動」補齊。`lineup.json` 要留著：validate 會檢查每一組都對得到時間表上的場次（名稱或英文名，忽略大小寫、空白、標點和「[JP]」這類標記）；對不上的，在 schedule.json 那一場加 `"lineup": "<id>"`（幾組同台就寫成陣列），不然那組的想看會不見。
 

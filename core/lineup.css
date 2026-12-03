@@ -121,7 +121,8 @@ body.lu-body { background-repeat: no-repeat; background-size: 100% 100%; }
 .lu-tile:has(.lu-open:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .lu-tile:has(.lu-open.no-ring) { outline: none; }
 .lu-tile:has(.lu-open:active), .lu-tile.pressing { transform: scale(.97); }
-.lu-tile b { font: 700 17px/1.3 var(--body); overflow-wrap: anywhere; text-wrap: balance; }
+/* Names break between words, not inside one (我是機車少女 stays whole); a word too long for the line still breaks. */
+.lu-tile b { font: 700 17px/1.3 var(--body); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .lu-tile i { font: 400 13px/1.3 var(--body); color: var(--muted); overflow-wrap: anywhere; }
 /* 想看: a small pill whose touch area is 44 pt tall; filled once marked. */
 .lu-want {
@@ -153,7 +154,7 @@ body.lu-body { background-repeat: no-repeat; background-size: 100% 100%; }
 .lu-about { display: flex; flex-direction: column; gap: 20px; margin-top: 8px; }
 .lu-about-title { margin: 0; font: 800 22px/1.3 var(--body); color: var(--fg); }
 .lu-act { display: flex; flex-direction: column; gap: 6px; }
-.lu-act h3 { margin: 0; font: 700 17px/1.35 var(--body); color: var(--fg); }
+.lu-act h3 { margin: 0; font: 700 17px/1.35 var(--body); color: var(--fg); word-break: keep-all; overflow-wrap: anywhere; }
 .lu-act h3 span { margin-left: 8px; font-weight: 400; font-size: 15px; color: var(--muted); }
 .lu-act .lu-bio, .lu-act .lp-none { margin: 0; }
 .lu-act .lp-none { font-size: 15px; color: var(--muted); }
@@ -162,7 +163,8 @@ body.lu-body { background-repeat: no-repeat; background-size: 100% 100%; }
 @media (scripting: enabled) { .lu-about { display: none; } }
 .lu-foot { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .lu-foot p { margin: 0; }
-.lu-foot a { margin-right: 16px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+/* Each link stays on one line (隱私說明 never splits); the row wraps between links. */
+.lu-foot a { white-space: nowrap; margin-right: 16px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 
 /* The card: the planner's card (styles.css .lp-card) with the act's name, its intro, and the links the festival
    lists as a row of round buttons at the foot. */
@@ -171,7 +173,7 @@ body.lu-body { background-repeat: no-repeat; background-size: 100% 100%; }
 /* The card takes focus when it opens (so a screen reader starts there); its links show their own focus ring. */
 .lu-body .lp-card:focus { outline: none; }
 .lu-tba { font-size: 13px; color: var(--muted); }
-.lu-body .lp-name { font-size: 22px; line-height: 1.25; }
+.lu-body .lp-name { font-size: 22px; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 .lu-body .lp-note { margin: -4px 0 0; font-size: 15px; color: var(--muted); }
 .lu-bio { margin: 2px 0 0; font-size: 15px; line-height: 1.55; color: color-mix(in srgb, var(--fg) 85%, var(--bg)); }
 .lu-body .lp-card .lp-none { margin: 2px 0 0; font-size: 15px; color: var(--muted); }

@@ -21,6 +21,13 @@ export const LINEUP_LINKS = { facebook: 'Facebook', instagram: 'Instagram', yout
 export function lineupId(page) {
   try { return decodeURIComponent(new URL(page).pathname.split('/').filter(Boolean).pop() || '').toLowerCase(); } catch { return ''; }
 }
+// The lineup page's order: the newest announcement first ("added": the day an act first showed on the festival's
+// lineup page), each announcement in the festival's own order (lineup.json keeps that order).
+export function lineupOrder(lineup) {
+  return (lineup || []).map((a, i) => [a, i])
+    .sort(([a, i], [b, j]) => String(b.added || '').localeCompare(String(a.added || '')) || i - j)
+    .map(([a]) => a);
+}
 // Names compared without case, spaces, punctuation or a tag like "[JP]".
 const foldName = (s) => String(s || '').toLowerCase().replace(/\[[^\]]*\]|（[^）]*）|\([^)]*\)/g, '').replace(/[\s\p{P}\p{S}]/gu, '');
 // Once the timetable is out, each act on the lineup → the ids of its sets: a set whose name or English name is the
@@ -85,6 +92,8 @@ export const HOME_PATHS = ['claude', 'privacy', 'icons', 'index.html', 'llms.txt
 // own website, for rules.bioSource "official".
 function checkArtists({ ev, artists, performers, unknown, officialSite = () => '', err, warn }) {
   const minSources = ev.rules?.minBioSources ?? 2;
+  const bioMedia = ev.rules?.bioMedia;
+  if (bioMedia !== undefined && (!Array.isArray(bioMedia) || bioMedia.some((h) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)))) err('event.json: rules.bioMedia 要是網站主機名稱的陣列（例如 "blow.streetvoice.com"，不含 https:// 和路徑）');
   for (const [name, a] of Object.entries(artists || {})) {
     const at = `artists.json "${name}"`;
     if (typeof a.bio !== 'string') err(`${at}: bio 要是字串（沒有就寫 ""）`);
@@ -94,11 +103,15 @@ function checkArtists({ ev, artists, performers, unknown, officialSite = () => '
     const counted = new Set(sources.map(host).filter((h) => h && !NOT_A_SOURCE.test(h)));
     if (sources.some((u) => NOT_A_SOURCE.test(host(u)))) warn(`${at}: Last.fm 不算來源，只當參考`);
     if (a.bio) {
-      // rules.bioSource "official": the intro comes from the act's own website (the official link the festival lists).
+      // rules.bioSource "official": the intro comes from the act's own website (the official link the festival lists),
+      // or from the music media in rules.bioMedia (host names, e.g. Blow: an act without its own site, or whose site
+      // says nothing).
       if (ev.rules?.bioSource === 'official') {
         const site = host(officialSite(name) || '');
-        if (!site) err(`${at}: 這組沒有官方網站，規則是只從官方網站寫簡介，改成留空`);
-        else if (!sources.length || sources.some((u) => host(u) !== site)) err(`${at}: 簡介的來源要是這組的官方網站（${site}）`);
+        const media = Array.isArray(ev.rules.bioMedia) ? ev.rules.bioMedia : [];
+        const allowed = [site, ...media].filter(Boolean);
+        if (!allowed.length) err(`${at}: 這組沒有官方網站，規則是只從官方網站寫簡介，改成留空`);
+        else if (!sources.length || sources.some((u) => !allowed.includes(host(u)))) err(`${at}: 簡介的來源要是${site ? `這組的官方網站（${site}）` : '官方網站（這組沒有）'}${media.length ? `或 ${media.join('、')}` : ''}`);
       }
       if (counted.size < minSources) err(`${at}: 簡介至少要 ${minSources} 個不同網站的來源（現在 ${counted.size} 個）`);
       const minChars = ev.rules?.minBioChars ?? 40;
@@ -186,6 +199,8 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
       if (seen.has(a.name)) err(`${at}: 名稱重複`);
       seen.add(a.name);
       if (a.en !== undefined && (typeof a.en !== 'string' || !a.en.trim())) err(`${at}: en（官方英文名）要是文字，沒有就不寫`);
+      if (!DATE.test(a.added || '')) err(`${at}: added 要寫這組第一次出現在官方陣容頁的日期（YYYY-MM-DD）：陣容頁照它排，新公布的在前`);
+      else if (DATE.test(ev.dataDate || '') && a.added > ev.dataDate) err(`${at}: added ${a.added} 晚於 event.json 的 dataDate ${ev.dataDate}`);
       if (!/^https:\/\//.test(a.page || '') || host(a.page) !== lineupHost) err(`${at}: page 要是這組在官網（${lineupHost}）上的頁面`);
       else if (!lineupId(a.page)) err(`${at}: page 的網址最後要有這組的代號（想看用它記）`);
       else if (pages.has(lineupId(a.page))) err(`${at}: page 跟前面的組重複（想看用 page 網址最後一段記，每組要不一樣）`);

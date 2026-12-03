@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { ROOT, loadEvent, validate, lineupId, lineupSets } from '../scripts/validate.mjs';
-import { build, buildEvent, buildSite } from '../scripts/build.mjs';
+import { ROOT, loadEvent, validate, lineupId, lineupSets, lineupOrder, host } from '../scripts/validate.mjs';
+import { build, buildEvent, buildSite, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
 import { plannerWithLineup } from './helpers.mjs';
 
 const SLUG = 'megaport2027';
@@ -28,6 +28,10 @@ test('a lineup event validates with its acts and no timetable', () => {
   assert.ok(errs((c) => { c.lineup = []; }).some((e) => /lineup/.test(e)), 'at least one act');
   assert.ok(errs((c) => { c.lineup.push(clone(c.lineup[0])); }).some((e) => /重複/.test(e)), 'no act twice');
   assert.ok(errs((c) => { delete c.lineup[0].name; }).some((e) => /name/.test(e)));
+  // When each act first showed on the festival's lineup page: the page lists the newest first.
+  assert.ok(errs((c) => { delete c.lineup[0].added; }).some((e) => /added/.test(e)), 'when it was announced');
+  assert.ok(errs((c) => { c.lineup[0].added = '2026/11/19'; }).some((e) => /added/.test(e)), 'a YYYY-MM-DD date');
+  assert.ok(errs((c) => { c.lineup[0].added = '2099-01-01'; }).some((e) => /added/.test(e) && /dataDate/.test(e)), 'not after the data date');
   assert.ok(errs((c) => { c.lineup[1].links.official = 'http://example.com/'; }).some((e) => /https/.test(e)), 'links are https');
   assert.ok(errs((c) => { c.lineup[1].links.spotify = 'https://open.spotify.com/artist/x'; }).some((e) => /spotify/.test(e)), 'only the kinds of link the festival lists');
   assert.ok(errs((c) => { c.lineup[1].page = 'https://example.com/the-hu/'; }).some((e) => /page/.test(e)), 'page is the act on the festival site');
@@ -38,7 +42,8 @@ test('a lineup event validates with its acts and no timetable', () => {
   assert.ok(errs((c) => { c.event.demo = 'megaport2026'; }).some((e) => /board-light\.webp|board-dark\.webp/.test(e)), 'demo needs the board pictures');
   assert.ok(errs((c) => { c.schedule = loadEvent('megaport2026').schedule.slice(0, 1); }).some((e) => /lineup/.test(e)), 'a timetable means it is not lineup any more');
   assert.ok(errs((c) => { delete c.event.dataDate; }).some((e) => /dataDate/.test(e)), 'as of when');
-  // Intros: own words, from the act's own website only (the official link the festival lists).
+  // Intros: own words, from the act's own website (the official link the festival lists) or, with rules.bioMedia, from
+  // the music media listed there (an act without its own site, or whose site says nothing).
   const withOfficial = ev.lineup.find((a) => a.links.official);
   const site = new URL(withOfficial.links.official).hostname;
   assert.ok(errs((c) => { c.artists[withOfficial.name] = { bio: '一句介紹。', sources: [] }; }).some((e) => /來源/.test(e)), 'an intro needs its source');
@@ -46,6 +51,13 @@ test('a lineup event validates with its acts and no timetable', () => {
   assert.deepEqual(errs((c) => { c.artists[withOfficial.name] = { bio: '一句介紹。', sources: [`https://${site}/profile/`] }; }), []);
   const noSite = ev.lineup.find((a) => !a.links.official);
   if (noSite) assert.ok(errs((c) => { c.artists[noSite.name] = { bio: '一句介紹。', sources: ['https://example.com/'] }; }).some((e) => /官方網站/.test(e)), 'no official site, no intro');
+  const blow = 'https://blow.streetvoice.com/12345/';
+  const media = (list, name, sources) => (c) => { c.event.rules.bioMedia = list; c.artists[name] = { bio: '一句介紹。', sources }; };
+  assert.ok(errs(media([], noSite.name, [blow])).some((e) => /官方網站/.test(e)), 'Blow only when the rules list it');
+  assert.deepEqual(errs(media(['blow.streetvoice.com'], noSite.name, [blow])), [], 'an act without its own site, from Blow');
+  assert.deepEqual(errs(media(['blow.streetvoice.com'], withOfficial.name, [`https://${site}/profile/`, blow])), [], 'its own site and Blow');
+  assert.ok(errs(media(['blow.streetvoice.com'], noSite.name, ['https://en.wikipedia.org/wiki/X'])).some((e) => /blow\.streetvoice\.com/.test(e)), 'nothing else');
+  assert.ok(errs((c) => { c.event.rules.bioMedia = ['https://blow.streetvoice.com/']; }).some((e) => /bioMedia/.test(e)), 'host names only');
   const stray = clone(ev);
   stray.artists.Nobody = { bio: '', sources: [] };
   assert.ok(validate(stray).warnings.some((w) => /Nobody/.test(w)), 'an intro for an act not in the lineup');
@@ -57,16 +69,20 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   try { build(SLUG, { out, artifactOut: out + '-art' }); } finally { delete process.env.FP_BUILD; }
   const site = path.join(out, SLUG);
   const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
-  const { event: ev, lineup, artists } = loadEvent(SLUG);
+  const { event: ev, lineup: official, artists } = loadEvent(SLUG);
+  // The newest announcement first (lineupOrder, tested below).
+  const lineup = lineupOrder(official);
+  assert.ok(lineup[0].added >= lineup.at(-1).added);
   // Readable without JavaScript: the names are in the page itself, in order, with the English name where there is one.
-  const tiles = [...html.matchAll(/<li class="lu-tile" data-i="(\d+)"><button type="button" class="lu-open"[^>]*><b>([^<]*)<\/b>(?:<i>([^<]*)<\/i>)?<\/button>(<button type="button" class="lu-want"[^>]*>[\s\S]*?<\/button>)<\/li>/g)];
-  assert.deepEqual(tiles.map((m) => unesc(m[2])), lineup.map((a) => a.name));
+  // (<wbr>: where a name may break, see the test after this one.)
+  const tiles = [...html.matchAll(/<li class="lu-tile" data-i="(\d+)"><button type="button" class="lu-open"[^>]*><b>((?:[^<]|<wbr>)*)<\/b>(?:<i>([^<]*)<\/i>)?<\/button>(<button type="button" class="lu-want"[^>]*>[\s\S]*?<\/button>)<\/li>/g)];
+  assert.deepEqual(tiles.map((m) => unesc(m[2].replace(/<wbr>/g, ''))), lineup.map((a) => a.name));
   assert.deepEqual(tiles.map((m) => (m[3] ? unesc(m[3]) : '')), lineup.map((a) => a.en || ''));
   // 想看: one button per act, shown by the script (without JavaScript there is nothing to mark), off to start with.
   for (const m of tiles) {
     assert.match(m[4], /aria-pressed="false"/);
     assert.match(m[4], / hidden[ >]/);
-    assert.match(m[4], new RegExp(`aria-label="想看：${m[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+    assert.ok(m[4].includes(`aria-label="想看：${m[2].replace(/<wbr>/g, '')}"`), m[2]);
   }
   // The card on top says what the page becomes, in the page itself (readable without JavaScript), and links the
   // demo event's real timetable. The 想看 line sits right above the acts.
@@ -85,7 +101,8 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.ok(html.indexOf('class="lu-demo"') < html.indexOf('id="luGrid"'), 'the card comes before the acts');
   assert.match(html, /<p class="lu-intro" id="luIntro" hidden>先標想看的團，時間表公布後會自動排進團序。<\/p>\s*<ul class="lu-grid"/);
   assert.doesNotMatch(html, /這裡會變成排團工具。<\/p>/, 'the card replaces the old line');
-  assert.match(html, /<div class="lu-dock" id="luDock"><p class="lu-bar" id="luBar" role="status" hidden><\/p><\/div>/, 'the 想看 count sits at the bottom (no search: a short lineup)');
+  assert.match(html, /<div class="lu-dock" id="luDock"><p class="lu-bar" id="luBar" role="status" hidden><\/p>/, 'the 想看 count sits at the bottom');
+  assert.equal(html.includes('id="luSearch"'), lineup.length >= LINEUP_SEARCH_MIN, `search under it once the lineup is long (${lineup.length} acts)`);
   // Title and description: the lineup, how many acts, as of when.
   const title = unesc(/<title>([^<]*)<\/title>/.exec(html)[1]);
   assert.ok(title.includes(ev.name) && title.includes('陣容'), title);
@@ -127,13 +144,19 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   const entries = [...about.matchAll(/<article class="lu-act" data-i="(\d+)">([\s\S]*?)<\/article>/g)];
   assert.deepEqual(entries.map((m) => Number(m[1])), lineup.map((_, i) => i));
   lineup.forEach((a, i) => {
-    const m = entries[i][2];
+    const m = entries[i][2].replace(/<wbr>/g, '');
     assert.ok(m.includes(`<h3>${esc(a.name)}${a.en ? `<span lang="en">${esc(a.en)}</span>` : ''}</h3>`), `${a.name} name`);
     const bio = artists[a.name]?.bio;
     if (bio) {
       assert.ok(m.includes(`<p class="lu-bio" lang="zh-Hant">${esc(bio)}</p>`), `${a.name} intro`);
       const src = /<div class="lp-src"><span data-i18n>資料來源：<\/span>([\s\S]*?)<\/div>/.exec(m);
       assert.deepEqual([...(src?.[1] || '').matchAll(/href="([^"]*)"/g)].map((x) => unesc(x[1])), artists[a.name].sources, `${a.name} sources`);
+      // Each link reads differently: a site's name alone when it is the only article from it; several articles from one
+      // site show the site's name once, then 報導 1, 報導 2…
+      const hosts = artists[a.name].sources.map(host);
+      const label = (h, j) => (hosts.filter((x) => x === h).length === 1 ? h : `報導 ${hosts.slice(0, j + 1).filter((x) => x === h).length}`);
+      assert.deepEqual([...src[1].matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((x) => x[1].replace(/<[^>]+>/g, '')), hosts.map(label), `${a.name}: source links`);
+      for (const h of new Set(hosts)) assert.equal(src[1].replace(/<[^>]+>/g, '').split(h).length - 1, 1, `${a.name}: ${h} named once`);
     } else {
       assert.match(m, /<p class="lp-none" data-i18n>目前沒有找到可靠的介紹資料。<\/p>/, `${a.name}: no intro yet`);
     }
@@ -177,6 +200,59 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   fs.rmSync(out + '-art', { recursive: true, force: true });
 });
 
+test('the lineup page lists the newest announcement first, each announcement in the festival’s own order', () => {
+  const act = (name, added) => ({ name, added });
+  const list = [act('A', '2026-11-19'), act('B', '2026-12-03'), act('C', '2026-11-19'), act('D', '2026-12-03'), act('E', '2026-12-10')];
+  assert.deepEqual(lineupOrder(list).map((a) => a.name), ['E', 'B', 'D', 'A', 'C']);
+  assert.deepEqual(list.map((a) => a.name), ['A', 'B', 'C', 'D', 'E'], 'lineup.json keeps the festival’s order');
+  // On the page, in the Markdown copy and in the description.
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-order-'));
+  build(SLUG, { out, artifactOut: out + '-art' });
+  const { lineup } = loadEvent(SLUG);
+  const names = lineupOrder(lineup).map((a) => a.name);
+  const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
+  assert.deepEqual([...html.matchAll(/<button type="button" class="lu-open"[^>]*><b>(.*?)<\/b>/g)].map((m) => unesc(m[1].replace(/<wbr>/g, ''))), names);
+  const md = fs.readFileSync(path.join(out, SLUG, 'index.md'), 'utf8');
+  assert.deepEqual([...md.matchAll(/^### (.*?)(?:（.*）)?$/gm)].map((m) => m[1].replace(/\\(.)/g, '$1')), names);
+  assert.ok(unesc(/<meta name="description" content="([^"]*)">/.exec(html)[1]).includes(`：${names[0]}、`), 'the description names the newest first');
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.rmSync(out + '-art', { recursive: true, force: true });
+});
+
+test('an act’s name breaks between words, and where Chinese meets Latin letters with no space between them', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-names-'));
+  const e = loadEvent(SLUG);
+  const names = { '馬克SAVAGE.M': '馬克<wbr>SAVAGE.M', 'ABC樂團': 'ABC<wbr>樂團', "我是機車少女 I'mdifficult": "我是機車少女 I'mdifficult", 'icyball 冰球樂團': 'icyball 冰球樂團', 'The HU': 'The HU', '洪榮宏': '洪榮宏' };
+  e.lineup = Object.keys(names).map((name, i) => ({ name, page: `https://megaportfest.com/portfolio-item/name-${i + 1}/`, links: {}, added: e.event.dataDate }));
+  e.artists = {};
+  buildEvent(e, { out, artifactOut: out + '-art' });
+  const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
+  // On its tile and in the list after the acts (for readers without JavaScript).
+  assert.deepEqual([...html.matchAll(/<button type="button" class="lu-open"[^>]*><b>(.*?)<\/b>/g)].map((m) => m[1]), Object.values(names));
+  assert.deepEqual([...html.matchAll(/<article class="lu-act" data-i="\d+"><h3>(.*?)<\/h3>/g)].map((m) => m[1]), Object.values(names));
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.rmSync(out + '-art', { recursive: true, force: true });
+});
+
+test(`the search field comes once the lineup has ${LINEUP_SEARCH_MIN} acts, not before`, () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-search-'));
+  const html = (n) => {
+    const e = loadEvent(SLUG);
+    // The real acts, then made-up ones if the real lineup is shorter than n.
+    e.lineup = Array.from({ length: n }, (_, i) => e.lineup[i] || { name: `Test Act ${i + 1}`, page: `https://megaportfest.com/portfolio-item/test-act-${i + 1}/`, links: {}, added: e.event.dataDate });
+    buildEvent(e, { out, artifactOut: out + '-art' });
+    return fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
+  };
+  const short = html(LINEUP_SEARCH_MIN - 1);
+  assert.match(short, /<div class="lu-dock" id="luDock"><p class="lu-bar" id="luBar" role="status" hidden><\/p><\/div>/, 'only the 想看 count');
+  assert.doesNotMatch(short, /class="app lu-app has-search"|id="luSearch"/);
+  const long = html(LINEUP_SEARCH_MIN);
+  assert.match(long, /<div class="app lu-app has-search">/);
+  assert.match(long, /<div class="lu-dock" id="luDock"><p class="lu-bar" id="luBar" role="status" hidden><\/p><label class="lu-search">[\s\S]*?<input id="luSearch" type="search" placeholder="搜尋藝人"/);
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.rmSync(out + '-art', { recursive: true, force: true });
+});
+
 test('the homepage, llms.txt and the sitemap say how many acts are out, and as of when', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-site-'));
   buildSite({ out });
@@ -200,12 +276,15 @@ test('every line of the lineup page has its English version in core/i18n.js', ()
   const keys = [...src.matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]);
   assert.ok(keys.length > 5);
   assert.deepEqual(keys.filter((k) => !en[k]), []);
-  // And every line the page itself marks for translation (the intros' lines and the links the card shows).
+  // And every line the page itself marks for translation (the intros' lines and the links the card shows), with an act
+  // that has no intro yet.
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-i18n-'));
-  build(SLUG, { out, artifactOut: out + '-art' });
+  const e = loadEvent(SLUG);
+  e.lineup = [...e.lineup, { name: 'Test Act', page: 'https://megaportfest.com/portfolio-item/test-act/', links: {}, added: e.event.dataDate }];
+  buildEvent(e, { out, artifactOut: out + '-art' });
   const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
   const marked = [...new Set([...html.matchAll(/ data-i18n>([^<]+)</g)].map((m) => unesc(m[1])))];
-  for (const k of ['資料來源：', '目前沒有找到可靠的介紹資料。', '官方網站', '用 Claude 做你自己的排團工具']) assert.ok(marked.includes(k), k);
+  for (const k of ['資料來源：', '報導', '目前沒有找到可靠的介紹資料。', '官方網站', '用 Claude 做你自己的排團工具']) assert.ok(marked.includes(k), k);
   assert.deepEqual(marked.filter((k) => !en[k]), []);
   fs.rmSync(out, { recursive: true, force: true });
   fs.rmSync(out + '-art', { recursive: true, force: true });

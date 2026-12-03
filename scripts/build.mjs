@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, LINEUP_LINKS, host } from './validate.mjs';
+import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, lineupOrder, LINEUP_LINKS, host } from './validate.mjs';
 import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES, mdEsc } from './lib/pages.mjs';
 import { aboutForPage, webAppJsonLd, PRIVACY_PATH, PRIVACY_UPDATED } from './lib/copy.mjs';
 
@@ -264,6 +264,12 @@ function webpSize(buf) {
 }
 // Chinese beside Latin letters or digits gets a space: 用浪人祭 2026 試玩.
 const spaced = (s) => (/[A-Za-z0-9]$/.test(s) ? `${s} ` : s);
+// An act's name on the lineup page breaks between words, not inside one (core/lineup.css keep-all: 我是機車少女 stays
+// whole). Where Chinese, Japanese or Korean meets Latin letters with no space (馬克SAVAGE.M) it may break there too
+// (<wbr>), or the whole name would count as one word. The same characters as the planner's CJK (core/app.js).
+const CJK = '\\u3040-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff\\uac00-\\ud7af';
+const CJK_LATIN = new RegExp(`[${CJK}](?=[A-Za-z0-9])|[A-Za-z0-9.](?=[${CJK}])`, 'g');
+const actName = (s) => esc(s).replace(CJK_LATIN, '$&<wbr>');
 // The lineup page's footer line (Chi, 2026-11-20). Only this page says it: the planner and the homepage don't
 // (tests/site.test.mjs), so its English travels in the page's data, not in core/i18n.js, which every page ships.
 const UNOFFICIAL = { zh: '這是非官方的排團工具。', en: 'This is an unofficial planner.' };
@@ -271,7 +277,9 @@ const UNOFFICIAL = { zh: '這是非官方的排團工具。', en: 'This is an un
 const WANT_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="lu-plus" d="M8 3.5v9M3.5 8h9"/><path class="lu-check" d="M3.5 8.5l3 3 6-7"/></svg>';
 
 function buildLineup(loaded, out) {
-  const { event: ev, lineup, artists } = loaded;
+  const { event: ev, artists } = loaded;
+  // The newest announcement first: on the page, in its Markdown copy and in its description.
+  const lineup = lineupOrder(loaded.lineup);
   const n = lineup.length;
   const title = `${ev.name} 陣容・排團工具`;
   const description = `${spaced(ev.name)}已公布 ${n} 組陣容：${firstNames(lineup.map((a) => a.name))}（${slashDate(ev.dataDate)} 更新）。時間表公布後，這裡會變成排團工具。`;
@@ -293,11 +301,21 @@ function buildLineup(loaded, out) {
   const intro = (a) => {
     const info = artists[a.name];
     if (!info?.bio) return '<p class="lp-none" data-i18n>目前沒有找到可靠的介紹資料。</p>';
-    const srcs = (info.sources || []).filter(host).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`);
+    // Each link reads differently: a site's name alone when it is the only article from it; several articles from one
+    // site (Blow) show the site's name once, then 報導 1, 報導 2…
+    const urls = (info.sources || []).filter(host);
+    const hosts = urls.map(host);
+    const srcs = urls.map((u, j) => {
+      const h = hosts[j];
+      const n = hosts.slice(0, j + 1).filter((x) => x === h).length;
+      const link = (text) => `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>`;
+      if (hosts.filter((x) => x === h).length === 1) return link(esc(h));
+      return `${n === 1 ? `${esc(h)} ` : ''}${link(`<span data-i18n>報導</span> ${n}`)}`;
+    });
     return `<p class="lu-bio" lang="zh-Hant">${esc(info.bio)}</p>${srcs.length ? `<div class="lp-src"><span data-i18n>資料來源：</span>${srcs.join(' ')}</div>` : ''}`;
   };
   const linkList = (a) => Object.entries(a.links || {}).map(([k, u]) => `<li><a href="${esc(u)}" data-k="${k}" target="_blank" rel="noopener"${k === 'official' ? ' data-i18n' : ''}>${esc(LINEUP_LINKS[k])}</a></li>`).join('');
-  const about = lineup.map((a, i) => `        <article class="lu-act" data-i="${i}"><h3>${esc(a.name)}${a.en ? `<span lang="en">${esc(a.en)}</span>` : ''}</h3><div class="lu-act-bio">${intro(a)}</div>${linkList(a) ? `<ul class="lu-act-links">${linkList(a)}</ul>` : ''}</article>`).join('\n');
+  const about = lineup.map((a, i) => `        <article class="lu-act" data-i="${i}"><h3>${actName(a.name)}${a.en ? `<span lang="en">${esc(a.en)}</span>` : ''}</h3><div class="lu-act-bio">${intro(a)}</div>${linkList(a) ? `<ul class="lu-act-links">${linkList(a)}</ul>` : ''}</article>`).join('\n');
   // The card on top (event.json "demo"): what this page becomes once the timetable is out, and a past event's real
   // timetable to try it on. In the HTML, so it reads without JavaScript; core/lineup.js puts it in English.
   const demoEv = ev.demo ? loadEvent(ev.demo).event : null;
@@ -311,7 +329,7 @@ function buildLineup(loaded, out) {
   };
   // Each act: its name opens the card; 想看 (shown by the script: without JavaScript there is nothing to mark) keeps it
   // on this phone for the planner, by the act's id.
-  const tiles = acts.map((a, i) => `        <li class="lu-tile" data-i="${i}"><button type="button" class="lu-open" aria-haspopup="dialog"><b>${esc(a.name)}</b>${a.en ? `<i>${esc(a.en)}</i>` : ''}</button><button type="button" class="lu-want" aria-pressed="false" aria-label="想看：${esc(a.name)}" hidden>${WANT_ICON}<span>想看</span></button></li>`).join('\n');
+  const tiles = acts.map((a, i) => `        <li class="lu-tile" data-i="${i}"><button type="button" class="lu-open" aria-haspopup="dialog"><b>${actName(a.name)}</b>${a.en ? `<i>${esc(a.en)}</i>` : ''}</button><button type="button" class="lu-want" aria-pressed="false" aria-label="想看：${esc(a.name)}" hidden>${WANT_ICON}<span>想看</span></button></li>`).join('\n');
   let demoCard = '';
   if (demoEv) {
     const shots = ['light', 'dark'].map((theme) => {

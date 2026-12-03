@@ -1,7 +1,23 @@
 {
+  "洪榮宏": {"bio": "洪一峰的長子，從小接受歌唱訓練，19 歲以〈一支小雨傘〉受到注意。得過四座金曲獎，第 2 屆拿下最佳男演唱人獎。", "sources": ["https://blow.streetvoice.com/91483/"]},
   "The HU": {"bio": "2016 年在蒙古首都烏蘭巴托成軍，歌詞全部用蒙古語。2019 年發行首張專輯《The Gereg》。", "sources": ["https://www.thehuofficial.com/band"]},
   "SiM": {"bio": "2004 年在神奈川湘南成軍，曲風是雷鬼龐克。2022 年發表〈The Rumbling〉，是為《進擊的巨人 The Final Season Part2》寫的主題曲。", "sources": ["https://sxixm.com/feature/biography"]},
   "Hump Back": {"bio": "2009 年成軍、來自大阪的三人搖滾樂團，成員是林萌々子（主唱、吉他）、ぴか（貝斯）、美咲（鼓）。", "sources": ["https://humpback.jp/profiles"]},
   "THE ORAL CIGARETTES": {"bio": "2010 年在奈良成軍。2017 年 6 月首次在日本武道館開唱，2019 年 5 月首次亞洲巡演有台北站。", "sources": ["https://theoralcigarettes.com/feature/biography"]},
-  "Tempalay": {"bio": "小原綾斗、藤本夏樹、AAAMYYY 組成的三人樂團。2015 年 9 月發行限量出道 EP《Instant Hawaii》，2024 年 10 月在日本武道館辦專場演出。", "sources": ["https://tempalay.jp/biography/"]}
+  "Tempalay": {"bio": "小原綾斗、藤本夏樹、AAAMYYY 組成的三人樂團。2015 年 9 月發行限量出道 EP《Instant Hawaii》，2024 年 10 月在日本武道館辦專場演出。", "sources": ["https://tempalay.jp/biography/"]},
+  "美秀集團": {"bio": "來自嘉義的樂團，自己設計、製作樂器，用在編曲、現場演出和專輯錄音。2022 年以《多色寶山大王》、2025 年以同名專輯入圍金曲獎最佳樂團獎。", "sources": ["https://www.amazingshowtw.com/about"]},
+  "宇宙人": {"bio": "2004 年由建中畢業的小玉、阿奎組成，2011 年底方 Q 加入彈貝斯，成為三人樂團。以專輯《理想狀態》得到第 34 屆金曲獎最佳樂團獎。", "sources": ["https://blow.streetvoice.com/48370/", "https://blow.streetvoice.com/68880/", "https://blow.streetvoice.com/73715/"]},
+  "王識賢": {"bio": "拿過金曲獎台語歌王，2024 年前後主要在演戲。這次大港是他第一次和美秀集團同台。", "sources": ["https://blow.streetvoice.com/73700/", "https://blow.streetvoice.com/92044/"]},
+  "蘇慧倫": {"bio": "2020 年初推出個人專輯《面面》，距離上一張已經 13 年，以這張入圍第 32 屆金曲獎最佳華語女歌手獎。也是台劇《欠妳的那場婚禮》的女主角，這次和唱主題曲的宇宙人同台。", "sources": ["https://blow.streetvoice.com/52041/", "https://blow.streetvoice.com/54803/", "https://blow.streetvoice.com/92044/"]},
+  "非人物種": {"bio": "2001 年成立。2014 年得到貢寮海洋音樂祭評審團大獎，2016 年 9 月發行專輯《直白一點》。", "sources": ["https://blow.streetvoice.com/24935/", "https://blow.streetvoice.com/24107/"]},
+  "icyball 冰球樂團": {"bio": "2013 年成軍的四人樂團，成員是王（主唱）、蒙（鍵盤）、Nelson（貝斯）、士捷（鼓）。第 3 張專輯《我很抱歉》在 2025 年 12 月推出，以這張入圍第 37 屆金曲獎最佳樂團獎。", "sources": ["https://blow.streetvoice.com/85698/", "https://blow.streetvoice.com/33615/", "https://blow.streetvoice.com/85178/", "https://blow.streetvoice.com/87754/"]},
+  "我是機車少女 I'mdifficult": {"bio": "2018 年末成團，成員有 4 位。2023 年發行首張完整專輯《I'mdifficult》，以這張入圍第 15 屆金音獎最佳另類流行專輯獎。改編過萬芳的〈新不了情〉，這次大港和萬芳同台。", "sources": ["https://blow.streetvoice.com/70862/", "https://blow.streetvoice.com/77166/", "https://blow.streetvoice.com/84413/", "https://blow.streetvoice.com/92044/"]},
+  "萬芳": {"bio": "1990 年以《時間仍然繼續在走》出道，電影主題曲〈新不了情〉是她 1993 年唱的。以《給你們》得到第 32 屆金曲獎評審團獎；2025 年和三位女性音樂人組成「萬芳和壯女們」。", "sources": ["https://blow.streetvoice.com/41413/", "https://blow.streetvoice.com/84413/", "https://blow.streetvoice.com/56141/", "https://blow.streetvoice.com/85590/"]},
+  "阿跨面 Aquaman": {"bio": "台南出身的饒舌歌手，2023 年在《大嘻哈時代2》奪冠。首張個人專輯《心》在 2024 年初推出，以這張得到第 15 屆金音創作獎最佳新人獎。", "sources": ["https://blow.streetvoice.com/66654/", "https://blow.streetvoice.com/76250/", "https://blow.streetvoice.com/77242/"]},
+  "馬克SAVAGE.M": {"bio": "高雄出身的饒舌歌手，2023 年參加《大嘻哈時代2》，打進最終八強。2024 年 1 月推出首張專輯《Bayboy4Life》，同年底推出首張台語創作專輯《海口》，這張入圍第 36 屆金曲獎最佳台語男歌手獎。", "sources": ["https://blow.streetvoice.com/72223/", "https://blow.streetvoice.com/81722/", "https://blow.streetvoice.com/77375/"]},
+  "公館青少年": {"bio": "5 位團員在大學時期組成的樂團，2024 年 6 月發行首張專輯《我其實一點都不酷》。2026 年推出 EP《今天明天》，7 月在 Zepp New Taipei 辦《青少年之後》專場。", "sources": ["https://blow.streetvoice.com/74630/", "https://blow.streetvoice.com/87497/", "https://blow.streetvoice.com/89129/"]},
+  "呂允": {"bio": "簽約添翼的歌手，2018 年 3 月開始發表作品，曾進入第 38 屆金旋獎創作組決賽。首張專輯是《別著急》。", "sources": ["https://blow.streetvoice.com/74900/", "https://blow.streetvoice.com/72637/", "https://blow.streetvoice.com/90703/"]},
+  "昏鴉": {"bio": "2010 年在台北成立，首張專輯《寓言式的深黑色風景》在 2013 年受到注意，2024 年推出專輯《Lonely Uncle》。主唱李中立為專輯《一切不滅定律》畫了十幅肖像，得到第 27 屆金曲獎最佳包裝設計獎。", "sources": ["https://blow.streetvoice.com/72050/", "https://blow.streetvoice.com/72505/"]},
+  "OBSESS": {"bio": "2008 年成軍的台中樂團，曲風是 Emo-Punk、Post-hardcore。2019 年發行專輯《痛苦造就了我們/PAIN;US》。", "sources": ["https://blow.streetvoice.com/47307/", "https://blow.streetvoice.com/75158/"]},
+  "魚條": {"bio": "2011 年在台北成軍，第一張全部自己創作的專輯是《治本》。主唱兼吉他手 Dennis 也做製作人，迷幻香菇的首張 EP《自由之後》由他製作。", "sources": ["https://blow.streetvoice.com/20824/", "https://blow.streetvoice.com/48626/", "https://blow.streetvoice.com/49233/"]}
 }

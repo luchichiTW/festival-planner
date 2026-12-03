@@ -2,14 +2,15 @@
 // Brings a "status": "lineup" event's data/lineup.json up to date with the festival's own lineup page.
 //   node scripts/lineup.mjs <slug>           → prints what changed (nothing is written)
 //   node scripts/lineup.mjs <slug> --write   → also writes data/lineup.json and moves event.json dataDate to today
+// lineup.json keeps the festival's order; each act's "added" is the day it first showed there (a new act: today).
 // The lineup page is event.json urls.lineup (a WordPress page: one link per act). Each act's own page on that site
 // gives its English name and the links the festival lists for it (Facebook, Instagram, YouTube, X, official site).
-// Intros are not copied from anywhere: data/artists.json is written by hand from each act's own website (see the
-// event's CLAUDE.md). The last line printed is a JSON summary, for scripts that run this every day.
+// Intros are not copied from anywhere: data/artists.json is written by hand, in our own words, from each act's own
+// website or the music media the event's rules allow (see the event's CLAUDE.md). The last line printed is a JSON summary, for scripts that run this every day.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, loadEvent, validate } from './validate.mjs';
+import { ROOT, loadEvent, validate, lineupId } from './validate.mjs';
 
 const UA = 'chiparashi-festival-planner/1.0 (+https://chiparashi.tw/)';
 const LABELS = { FACEBOOK: 'facebook', INSTAGRAM: 'instagram', YOUTUBE: 'youtube', X: 'x', TWITTER: 'x', OFFICIAL: 'official' };
@@ -80,6 +81,13 @@ export async function fetchLineup(ev, { delay = 300 } = {}) {
   return { acts, notes };
 }
 
+// Each act keeps the day it first showed on the festival's lineup page ("added": the lineup page lists the newest
+// first), found by its page (lineupId), so a new spelling of its name keeps it; a new act gets `day`.
+export function withAdded(before, after, day) {
+  const was = new Map(before.map((a) => [lineupId(a.page), a.added]));
+  return after.map((a) => ({ ...a, added: was.get(lineupId(a.page)) || day }));
+}
+
 // What changed between the lineup we have and the festival's: acts added, gone, or with a new English name or links.
 export function diffLineup(before, after) {
   const was = new Map(before.map((a) => [a.name, a]));
@@ -99,16 +107,19 @@ async function main() {
   if (!slug) { console.error('用法：node scripts/lineup.mjs <活動代號> [--write]'); process.exit(2); }
   const loaded = loadEvent(slug);
   if (loaded.event.status !== 'lineup') { console.error(`${slug} 不是 "status": "lineup" 的活動`); process.exit(2); }
-  const { acts, notes } = await fetchLineup(loaded.event);
+  const fetched = await fetchLineup(loaded.event);
+  const { notes } = fetched;
+  const acts = withAdded(loaded.lineup, fetched.acts, today());
   const d = diffLineup(loaded.lineup, acts);
-  const needIntro = d.added.filter((n) => acts.find((a) => a.name === n)?.links.official);
+  // Every new act gets an intro if one can be found: its own site first, then the media in rules.bioMedia.
+  const needIntro = loaded.event.rules?.bioMedia?.length ? d.added : d.added.filter((n) => acts.find((a) => a.name === n)?.links.official);
   if (d.same) console.log('官網陣容沒有變動');
   else {
     if (d.added.length) console.log(`新增 ${d.added.length} 組：${d.added.join('、')}`);
     if (d.removed.length) console.log(`官網上不見了 ${d.removed.length} 組：${d.removed.join('、')}`);
     if (d.changed.length) console.log(`英文名或連結改了：${d.changed.join('、')}`);
     if (d.reordered) console.log('順序改了');
-    if (needIntro.length) console.log(`要從官方網站寫簡介的新藝人：${needIntro.join('、')}`);
+    if (needIntro.length) console.log(`要寫簡介的新藝人（先看官方網站${loaded.event.rules?.bioMedia?.length ? `，沒有再看 ${loaded.event.rules.bioMedia.join('、')}` : ''}）：${needIntro.join('、')}`);
   }
   notes.forEach((m) => console.log(`  · ${m}`));
   if (!d.same && args.includes('--write')) {

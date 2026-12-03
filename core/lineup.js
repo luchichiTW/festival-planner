@@ -36,7 +36,9 @@
     $('luIntro').textContent = t('先標想看的團，時間表公布後會自動排進團序。');
     document.querySelectorAll('.lu-tile').forEach((li) => {
       const a = L.acts[Number(li.dataset.i)];
-      li.querySelector('.lu-open').innerHTML = `<b>${esc(nameOf(a))}</b>${altOf(a) ? `<i>${esc(altOf(a))}</i>` : ''}`;
+      // The official English name first, the Chinese under it; an act without one keeps the page's own markup (where its
+      // name may break, scripts/build.mjs).
+      if (a.en) li.querySelector('.lu-open').innerHTML = `<b>${esc(nameOf(a))}</b>${altOf(a) ? `<i>${esc(altOf(a))}</i>` : ''}`;
       li.querySelector('.lu-want span').textContent = t('想看');
       li.querySelector('.lu-want').setAttribute('aria-label', t('想看：{name}', { name: nameOf(a) }));
     });
@@ -144,7 +146,8 @@
     const a = L.acts[i];
     // The act's intro and links, as the page has them (already in English when that was picked: [data-i18n] above).
     const about = document.querySelector(`.lu-act[data-i="${i}"]`);
-    if (!a || !about) return;
+    const tile = document.querySelector(`.lu-tile[data-i="${i}"] .lu-open b`);
+    if (!a || !about || !tile) return;
     // In the order the festival's page lists them (lineup.json keeps that order).
     const links = [...about.querySelectorAll('.lu-act-links a')].filter((x) => LINKS[x.dataset.k]).map((x) => (
       `<a href="${esc(x.getAttribute('href'))}" target="_blank" rel="noopener"><span class="lu-ico">${glyph(LINKS[x.dataset.k])}</span><span>${esc(x.textContent)}</span></a>`
@@ -152,7 +155,7 @@
     showCard(`
       <span class="lu-tba">${t('舞台和時間待公布')}</span>
       <button type="button" class="sr-only" data-lp="close">${t('關閉')}</button>
-      <h2 class="lp-name" id="lpName">${esc(nameOf(a))}</h2>
+      <h2 class="lp-name" id="lpName">${tile.innerHTML}</h2>
       ${altOf(a) ? `<p class="lp-note">${esc(altOf(a))}</p>` : ''}
       ${about.querySelector('.lu-act-bio').innerHTML}
       ${links ? `<nav class="lu-links" aria-label="${t('官方連結')}">${links}</nav>` : ''}`, opener, holding);

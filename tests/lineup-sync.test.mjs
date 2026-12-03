@@ -2,7 +2,7 @@
 // festival site's WordPress theme), and telling what changed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLineup, parseAct, diffLineup } from '../scripts/lineup.mjs';
+import { parseLineup, parseAct, diffLineup, withAdded } from '../scripts/lineup.mjs';
 
 const BASE = 'https://fest.example/artists/all/';
 const tile = (href, title) => `<a href="${href}" id='av-masonry-1-item-1' data-av-masonry-item='1' class='av-masonry-entry isotope-item post-1 portfolio type-portfolio' title="${title}" itemscope="itemscope"><h3 class='av-masonry-entry-title entry-title'>${title}</h3></a>`;
@@ -47,4 +47,13 @@ test('what changed: added, gone, new links, a new order', () => {
   assert.deepEqual(diffLineup([a, b], [a]).removed, ['B']);
   assert.deepEqual(diffLineup([a, b], [a, { ...b, links: { x: 'https://x.com/b' } }]).changed, ['B']);
   assert.equal(diffLineup([a, b], [b, a]).reordered, true);
+});
+
+test('each act keeps the day it first showed on the festival’s page, by its page (a new spelling of its name keeps it); a new act gets today', () => {
+  const page = (id) => `https://fest.example/portfolio-item/${id}/`;
+  const before = [{ name: 'Band A', page: page('a'), links: {}, added: '2026-11-19' }, { name: 'Band B', page: page('b'), links: {}, added: '2026-11-19' }];
+  const fetched = [{ name: 'Band C', page: page('c'), links: {} }, { name: 'BAND A', page: page('a'), links: {} }, { name: 'Band B', page: page('b'), links: {} }];
+  assert.deepEqual(withAdded(before, fetched, '2026-12-03').map((a) => [a.name, a.added]), [['Band C', '2026-12-03'], ['BAND A', '2026-11-19'], ['Band B', '2026-11-19']]);
+  // Nothing new: no change to report.
+  assert.equal(diffLineup(before, withAdded(before, before.map(({ added, ...a }) => a), '2026-12-03')).same, true);
 });

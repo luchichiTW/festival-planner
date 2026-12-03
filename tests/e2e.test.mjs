@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { ROOT, loadEvent, lineupId } from '../scripts/validate.mjs';
-import { build, buildEvent, buildSite } from '../scripts/build.mjs';
+import { ROOT, loadEvent, lineupId, lineupOrder } from '../scripts/validate.mjs';
+import { build, buildEvent, buildSite, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
 import { tbaEvent, plannerWithLineup } from './helpers.mjs';
 import { serve } from '../scripts/serve.mjs';
 import { launch, sleep } from '../scripts/lib/chrome.mjs';
@@ -1924,16 +1924,19 @@ test('an event waiting for its announcement: one page saying so, readable at 390
 // The lineup is out, the timetable is not (megaport2027, "status": "lineup").
 const LU_READY = () => document.querySelectorAll('.lu-tile').length > 0;
 // megaport2027 with made-up acts added after the real ones, long enough for the search field.
+const LONG_EXTRA = 18;
 function longLineup(slug) {
   const e = loadEvent('megaport2027');
   e.slug = slug;
   e.event = { ...e.event, slug, urls: { ...e.event.urls, site: `https://chiparashi.tw/${slug}/` } };
-  e.lineup = [...e.lineup, ...Array.from({ length: 18 }, (_, i) => ({ name: `Test Act ${i + 1}`, page: `https://megaportfest.com/portfolio-item/test-act-${i + 1}/`, links: {} }))];
+  e.lineup = [...e.lineup, ...Array.from({ length: LONG_EXTRA }, (_, i) => ({ name: `Test Act ${i + 1}`, page: `https://megaportfest.com/portfolio-item/test-act-${i + 1}/`, links: {}, added: '2026-11-01' }))];
   return e;
 }
 test('lineup page: the acts in the festival’s order; a tap or a long press opens the card with the festival’s links; readable at 390 and 320 px', { skip: SKIP }, async () => {
   const main = await origin();
-  const { lineup, artists } = loadEvent('megaport2027');
+  // In the page's order: the newest announcement first.
+  const { artists } = loadEvent('megaport2027');
+  const lineup = lineupOrder(loadEvent('megaport2027').lineup);
   const cardOpen = () => !document.getElementById('lpCard').hidden;
   for (const [width, theme] of [[390, 'dark'], [320, 'light']]) {
     const page = await chrome.newPage({ width, height: 844, touch: true });
@@ -1945,7 +1948,22 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
     assert.equal(await page.eval('location.pathname'), '/megaport2027/');
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.lu-tile b')].map((b) => b.textContent)), lineup.map((a) => a.name));
     assert.deepEqual(await page.eval(NOJS_CLIPPED), [], `clipped at ${width}px`);
-    assert.equal(await page.eval(`document.getElementById('luSearch')`), null, 'a short lineup needs no search');
+    // Lines break between words, never inside one: 我是機車少女 stays whole on its tile, and no footer link (隱私說明)
+    // splits over two lines.
+    const wraps = await page.eval(() => ({
+      names: [...document.querySelectorAll('.lu-tile b, .lu-act h3')].every((b) => getComputedStyle(b).wordBreak === 'keep-all'),
+      links: [...document.querySelectorAll('.lu-foot a')].map((a) => a.getClientRects().length),
+    }));
+    assert.deepEqual(wraps, { names: true, links: [1, 1, 1] }, `line breaks at ${width}px`);
+    // A name where Chinese meets Latin letters (馬克SAVAGE.M) breaks there, not inside the Latin word.
+    const split = await page.eval(() => [...document.querySelectorAll('.lu-tile b')].filter((b) => b.querySelector('wbr')).map((b) => {
+      const r = document.createRange();
+      r.selectNodeContents(b.lastChild);
+      return [b.textContent, r.getClientRects().length];
+    }));
+    for (const [name, lines] of split) assert.equal(lines, 1, `${name}: its last word on one line at ${width}px`);
+    // The search field only once the lineup is long (the build decides; tests/lineup.test.mjs checks both sides).
+    assert.equal(await page.eval(`!!document.getElementById('luSearch')`), lineup.length >= LINEUP_SEARCH_MIN, `search with ${lineup.length} acts`);
     // The page itself scrolls (no box inside it), so on a phone the acts run on under Safari's own bars instead of
     // stopping at a straight edge above them. No visible bar; every card, its border and its focus ring (2 px out,
     // 2 px wide) inside the screen.
@@ -1981,6 +1999,7 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
       src: document.querySelector('#lpCard .lp-src a').getAttribute('href'),
     }));
     assert.deepEqual(card, { head: '舞台和時間待公布', name: a.name, links: Object.values(a.links), rows: Object.values(a.links).map(() => true), bio: artists[a.name].bio, src: artists[a.name].sources[0] });
+    assert.equal(await page.eval(() => getComputedStyle(document.getElementById('lpName')).wordBreak), 'keep-all', 'the card’s name breaks between words too');
     // The card, links included, fits on the screen.
     const fit = await page.eval(() => { const r = document.getElementById('lpCard').getBoundingClientRect(); const l = document.querySelector('#lpCard .lu-links').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && l.bottom <= r.bottom; });
     assert.ok(fit, `card on screen at ${width}px`);
@@ -1998,11 +2017,12 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
     // Back on the act it came from, without a focus ring after a tap.
     assert.deepEqual(await page.eval((n) => { const t = document.querySelector(`.lu-tile[data-i="${n}"]`); return [document.activeElement === t.querySelector('.lu-open'), getComputedStyle(t).outlineStyle]; }, i), [true, 'none']);
     // A long press opens it too; an act without an intro says so.
-    const j = lineup.findIndex((x) => !artists[x.name]?.bio);
+    // (An act without an intro: the long lineup's made-up acts, in the test after this one.)
+    const j = Math.max(0, lineup.findIndex((x) => !artists[x.name]?.bio));
     await page.longPress(`.lu-tile[data-i="${j}"] b`);
     await page.until(cardOpen);
     assert.equal(await page.eval(`document.getElementById('lpName').textContent`), lineup[j].name);
-    assert.match(await page.eval(`document.getElementById('lpCard').textContent`), /目前沒有找到可靠的介紹資料/);
+    if (!artists[lineup[j].name]?.bio) assert.match(await page.eval(`document.getElementById('lpCard').textContent`), /目前沒有找到可靠的介紹資料/);
     // Offline like the planner: the page registers the same service worker.
     await page.until(() => navigator.serviceWorker.getRegistration().then((r) => !!r && /\/megaport2027\/sw\.js$/.test((r.active || r.waiting || r.installing).scriptURL)));
     assert.deepEqual(foreignOf(urls, main.base), []);
@@ -2039,14 +2059,17 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
 
 test('lineup page without JavaScript: the acts, then each act’s intro, sources and links to read; its Markdown copy in the headers', { skip: SKIP }, async () => {
   const main = await origin();
-  const { lineup, artists } = loadEvent('megaport2027');
+  // In the page's order: the newest announcement first.
+  const { artists } = loadEvent('megaport2027');
+  const lineup = lineupOrder(loadEvent('megaport2027').lineup);
   for (const width of [390, 320]) {
     const page = await chrome.newPage({ width, height: 844 });
     await page.send('Emulation.setScriptExecutionDisabled', { value: true });
     await page.goto(`${main.base}/megaport2027/`);
     const seen = await page.eval(() => ({
       about: getComputedStyle(document.getElementById('luAbout')).display,
-      acts: [...document.querySelectorAll('.lu-act h3')].map((h) => h.firstChild.textContent),
+      // The name, without the English one after it.
+      acts: [...document.querySelectorAll('.lu-act h3')].map((h) => [...h.childNodes].filter((n) => n.nodeName !== 'SPAN').map((n) => n.textContent).join('')),
       bios: [...document.querySelectorAll('.lu-act .lu-bio')].map((p) => p.textContent),
       links: [...document.querySelectorAll('.lu-act-links a')].map((a) => a.getAttribute('href')),
       want: [...document.querySelectorAll('.lu-want')].every((b) => b.offsetParent === null),
@@ -2073,10 +2096,11 @@ test('lineup page without JavaScript: the acts, then each act’s intro, sources
 
 test('a long lineup gets search at the bottom: Chinese or English names, a line when nothing matches, the last act clear of the field', { skip: SKIP }, async () => {
   const main = await origin();
+  const total = loadEvent('megaport2027').lineup.length + LONG_EXTRA;
   const page = await open(`${main.base}/lineuplong/`, { ready: LU_READY });
   const shown = () => [...document.querySelectorAll('.lu-tile')].filter((li) => !li.hidden).map((li) => li.querySelector('b').textContent);
   const query = (q) => page.eval((v) => { const s = document.getElementById('luSearch'); s.value = v; s.dispatchEvent(new Event('input')); }, q);
-  assert.equal((await page.eval(shown)).length, 24);
+  assert.equal((await page.eval(shown)).length, total);
   assert.notEqual(await page.eval(() => getComputedStyle(document.getElementById('luSearch')).userSelect), 'none', 'the search field still takes typing');
   await query('oral');
   assert.deepEqual(await page.eval(shown), ['THE ORAL CIGARETTES']);
@@ -2088,7 +2112,7 @@ test('a long lineup gets search at the bottom: Chinese or English names, a line 
   assert.deepEqual(await page.eval(shown), []);
   assert.match(await page.eval(`document.getElementById('luEmpty').hidden ? '' : document.getElementById('luEmpty').textContent`), /找不到「zzz」/);
   await query('');
-  assert.equal((await page.eval(shown)).length, 24);
+  assert.equal((await page.eval(shown)).length, total);
   assert.equal(await page.eval(`document.getElementById('luEmpty').hidden`), true);
   // Scrolled to the end, the last act sits above the field.
   const clear = () => { const se = document.scrollingElement; se.scrollTop = se.scrollHeight; const last = [...document.querySelectorAll('.lu-tile')].at(-1).getBoundingClientRect(); const dock = document.getElementById('luDock').getBoundingClientRect(); return last.bottom <= dock.top; };
@@ -2104,13 +2128,20 @@ test('a long lineup gets search at the bottom: Chinese or English names, a line 
   // Typing: the field alone above the keyboard.
   await page.eval(() => document.getElementById('luSearch').focus());
   assert.equal(await page.eval(() => getComputedStyle(document.getElementById('luBar')).display), 'none');
+  await page.eval(() => document.getElementById('luSearch').blur());
+  // An act without an intro says so (the made-up acts come last: announced earliest).
+  await page.eval((n) => document.querySelector(`.lu-tile[data-i="${n}"]`).scrollIntoView({ block: 'center' }), total - 1);
+  await page.tap(`.lu-tile[data-i="${total - 1}"] b`);
+  await page.until(() => !document.getElementById('lpCard').hidden);
+  assert.deepEqual(await page.eval(() => [document.getElementById('lpName').textContent, document.querySelector('#lpCard .lp-none')?.textContent]), [`Test Act ${LONG_EXTRA}`, '目前沒有找到可靠的介紹資料。']);
   await closePage(page);
   await main.close();
 });
 
 test('想看: a button on each act marks it, the count sits at the bottom, kept on this device; a mark is not a tap on the act', { skip: SKIP }, async () => {
   const main = await origin();
-  const { lineup, event: ev } = loadEvent('megaport2027');
+  const { event: ev } = loadEvent('megaport2027');
+  const lineup = lineupOrder(loadEvent('megaport2027').lineup);
   const demoEv = loadEvent(ev.demo).event;
   const last = lineup.length - 1;
   const page = await open(`${main.base}/megaport2027/`, { ready: LU_READY, width: 320, theme: 'light' });
