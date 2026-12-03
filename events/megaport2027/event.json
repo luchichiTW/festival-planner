@@ -23,18 +23,18 @@
   "status": "lineup",
   "demo": "vagabond2026",
   "iosInstallSteps": [
-    "../vagabond2026/assets/a2hs/step1.webp",
-    "../vagabond2026/assets/a2hs/step2.webp",
-    "../vagabond2026/assets/a2hs/step3.webp",
-    "../vagabond2026/assets/a2hs/step4.webp",
-    "../vagabond2026/assets/a2hs/step5.webp"
+    "assets/a2hs/step1.webp",
+    "assets/a2hs/step2.webp",
+    "assets/a2hs/step3.webp",
+    "assets/a2hs/step4.webp",
+    "assets/a2hs/step5.webp"
   ],
   "iosInstallStepsBefore27": [
-    "../vagabond2026/assets/a2hs/step1-ios26.webp",
-    "../vagabond2026/assets/a2hs/step2-ios26.webp",
-    "../vagabond2026/assets/a2hs/step3-ios26.webp",
-    "../vagabond2026/assets/a2hs/step4-ios26.webp",
-    "../vagabond2026/assets/a2hs/step5-ios26.webp"
+    "assets/a2hs/step1-ios26.webp",
+    "assets/a2hs/step2-ios26.webp",
+    "assets/a2hs/step3-ios26.webp",
+    "assets/a2hs/step4-ios26.webp",
+    "assets/a2hs/step5-ios26.webp"
   ],
   "lang": "zh-Hant-TW",
   "timezone": "Asia/Taipei",

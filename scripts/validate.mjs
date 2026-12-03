@@ -153,6 +153,22 @@ function checkArtists({ ev, artists, performers, unknown, officialSite = () => '
   }
 }
 
+// iPhone Safari's 加入主畫面 steps as pictures (core/a2hs.js), in order. iOS 27: 長按網址, 分享, 檢視較多, 加入主畫面,
+// 加入. Before iOS 27 (iosInstallStepsBefore27): ⋯ on the right of the address bar first, then the same four. The
+// planner and the lineup page both show them.
+function checkInstallSteps(ev, dir, err) {
+  for (const [k, first] of [['iosInstallSteps', '長按網址'], ['iosInstallStepsBefore27', '⋯']]) {
+    if (ev[k] === undefined) continue;
+    if (!Array.isArray(ev[k]) || ev[k].length !== 5) err(`event.json: ${k} 要是 5 張圖，照順序：${first}、分享、檢視較多、加入主畫面、加入`);
+    else for (const f of ev[k]) {
+      if (!/\.(webp|png|jpe?g)$/i.test(f) || !fs.existsSync(path.join(dir, f))) err(`event.json: ${k} 找不到圖片 ${f}`);
+      // Each event's own pictures: Safari's 加入主畫面 screen shows the page's icon, name and address (Chi, 2026-12-03:
+      // 大港's card showed 浪人祭's).
+      else if (path.relative(dir, path.join(dir, f)).startsWith('..')) err(`event.json: ${k} 的 ${f} 不在這個活動的資料夾：步驟圖要用這個活動的頁面拍，圖示、名稱、網址才會是它自己的`);
+    }
+  }
+}
+
 export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [] }) {
   const errors = [];
   const warnings = [];
@@ -189,6 +205,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     if (!/^https:\/\/[^/]+\/.+\/$/.test(ev.urls?.site || '') || !ev.urls.site.endsWith(`/${slug}/`)) err(`event.json: urls.site 要是 https 開頭、以 /${slug}/ 結尾的網址`);
     if (!/^https:\/\//.test(ev.urls?.lineup || '')) err('event.json: urls.lineup 要是官方陣容頁的 https 網址（陣容從那裡更新）');
     if ((schedule || []).length || (ev.days || []).length) err('event.json: 有日期或時間表就不是 lineup 了，把 status 拿掉再補完整資料');
+    checkInstallSteps(ev, dir, err);
     if (!Array.isArray(lineup) || !lineup.length) err('lineup.json: 陣容至少要有一組（lineup 是官方陣容頁上的順序）');
     const lineupHost = host(ev.urls?.lineup || '');
     const seen = new Set();
@@ -262,13 +279,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
   }
   // The two lines right of the wordmark (date over place); the year then leaves the wordmark.
   if (ev.header !== undefined && (!ev.header?.date || !ev.header?.place)) err('event.json: header 要有 date 和 place（標題右邊的兩行）');
-  // iPhone Safari's 加入主畫面 steps as pictures (core/a2hs.js), in order. iOS 27: 長按網址, 分享, 檢視較多, 加入主畫面,
-  // 加入. Before iOS 27 (iosInstallStepsBefore27): ⋯ on the right of the address bar first, then the same four.
-  for (const [k, first] of [['iosInstallSteps', '長按網址'], ['iosInstallStepsBefore27', '⋯']]) {
-    if (ev[k] === undefined) continue;
-    if (!Array.isArray(ev[k]) || ev[k].length !== 5) err(`event.json: ${k} 要是 5 張圖，照順序：${first}、分享、檢視較多、加入主畫面、加入`);
-    else for (const f of ev[k]) if (!/\.(webp|png|jpe?g)$/i.test(f) || !fs.existsSync(path.join(dir, f))) err(`event.json: ${k} 找不到圖片 ${f}`);
-  }
+  checkInstallSteps(ev, dir, err);
   for (const f of [ev.css, ev.fonts?.display?.file, ev.fonts?.mono?.file, ev.icons?.svg, ev.icons?.maskable, ...Object.values(ev.icons?.png || {})]) {
     if (f && !fs.existsSync(path.join(dir, f))) err(`event.json: 找不到檔案 ${f}`);
   }

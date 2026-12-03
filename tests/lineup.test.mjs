@@ -42,6 +42,10 @@ test('a lineup event validates with its acts and no timetable', () => {
   assert.ok(errs((c) => { c.event.demo = 'megaport2026'; }).some((e) => /board-light\.webp|board-dark\.webp/.test(e)), 'demo needs the board pictures');
   assert.ok(errs((c) => { c.schedule = loadEvent('megaport2026').schedule.slice(0, 1); }).some((e) => /lineup/.test(e)), 'a timetable means it is not lineup any more');
   assert.ok(errs((c) => { delete c.event.dataDate; }).some((e) => /dataDate/.test(e)), 'as of when');
+  // Safari's 加入主畫面 pictures: this page's own (its icon, name and address), five of each, the same rules as the planner.
+  assert.ok(errs((c) => { c.event.iosInstallSteps[4] = '../vagabond2026/assets/a2hs/step5.webp'; }).some((e) => /iosInstallSteps/.test(e) && /不在這個活動的資料夾/.test(e)), 'not another event’s pictures');
+  assert.ok(errs((c) => { c.event.iosInstallStepsBefore27[0] = '../vagabond2026/assets/a2hs/step1-ios26.webp'; }).some((e) => /iosInstallStepsBefore27/.test(e) && /不在這個活動的資料夾/.test(e)), 'nor before iOS 27');
+  assert.ok(errs((c) => { c.event.iosInstallSteps = c.event.iosInstallSteps.slice(0, 4); }).some((e) => /iosInstallSteps 要是 5 張圖/.test(e)), 'five pictures');
   // Intros: own words, from the act's own website (the official link the festival lists) or, with rules.bioMedia, from
   // the music media listed there (an act without its own site, or whose site says nothing).
   const withOfficial = ev.lineup.find((a) => a.links.official);
@@ -178,6 +182,11 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.deepEqual(data.iosInstallSteps, [1, 2, 3, 4, 5].map((i) => `a2hs/step${i}.webp`));
   assert.deepEqual(data.iosInstallStepsBefore27, [1, 2, 3, 4, 5].map((i) => `a2hs/step${i}-ios26.webp`));
   for (const f of [...data.iosInstallSteps, ...data.iosInstallStepsBefore27]) assert.ok(fs.existsSync(path.join(site, f)), f);
+  // This page's own pictures (taken on it: its icon, name and address), not the planner's.
+  for (const f of [...data.iosInstallSteps, ...data.iosInstallStepsBefore27]) {
+    const own = path.join(ROOT, 'events', SLUG, 'assets', f);
+    assert.ok(fs.existsSync(own) && fs.readFileSync(path.join(site, f)).equals(fs.readFileSync(own)), `${f} is ${SLUG}'s own`);
+  }
   assert.match(html, /window\.FP_A2HS = /, 'the shared add-to-Home-Screen helpers are in the page');
   // A Markdown copy of the page, pointed to from the page and from its response headers, with the same facts: the
   // acts, their intros and sources, the links the festival lists, and where to go next.

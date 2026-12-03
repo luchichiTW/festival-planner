@@ -38,7 +38,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `core/glass.js` | 液態玻璃的動作，所有分頁列共用：選中分頁的玻璃泡（滑動、按住放大、可拖曳），底部列往下捲時縮小 |
 | `core/pwa.js` | 只在網站版：導覽最後一步「加到主畫面」（依 iPhone、Android、電腦、App 內建瀏覽器顯示不同做法） |
 | `core/offline.js` | 只在網站版，排團工具和陣容頁共用：service worker 註冊、安靜更新（新版本背景下載，剛打開還沒碰畫面或切到背景時才換上） |
-| `core/a2hs.js` | 加到主畫面共用：判斷在哪裡打開（iPhone、Safari、App 內建瀏覽器、已在主畫面）、Safari 的 5 張步驟圖，依 Safari 的 `Version/` 分兩套：iOS 27 起網址列沒有「⋯」，第一步是長按網址（`event.json` 的 `iosInstallSteps`）；27 以前第一步點網址列右邊的「⋯」（`iosInstallStepsBefore27`），下面多一行舊版 iOS 的做法。iOS 26 起 UA 的系統版本固定寫 18_x，看 `Version/` 才準；讀不到就用 iOS 27 那套。iPhone Duo 的畫面比例放不下這些圖，改用文字步驟（用 `screen` 466×678 判斷，一律當 iOS 27）、今天提醒過幾次。排團工具（pwa.js）和陣容頁（lineup.js）都用它 |
+| `core/a2hs.js` | 加到主畫面共用：判斷在哪裡打開（iPhone、Safari、App 內建瀏覽器、已在主畫面）、Safari 的 5 張步驟圖，依 Safari 的 `Version/` 分兩套：iOS 27 起網址列沒有「⋯」，第一步是長按網址（`event.json` 的 `iosInstallSteps`）；27 以前第一步點網址列右邊的「⋯」（`iosInstallStepsBefore27`），下面多一行舊版 iOS 的做法。iOS 26 起 UA 的系統版本固定寫 18_x，看 `Version/` 才準；讀不到就用 iOS 27 那套。iPhone Duo 的畫面比例放不下這些圖，改用文字步驟（用 `screen` 466×678 判斷，一律當 iOS 27）、今天提醒過幾次。排團工具（pwa.js）和陣容頁（lineup.js）都用它。步驟圖每個活動用自己的頁面拍（「加入主畫面」畫面會顯示它的圖示、名稱、網址），放在 `events/<slug>/assets/a2hs/`，validate 擋住指到別的活動資料夾的圖。拍法：iPhone 17 Pro 模擬器（iOS 27.2 和 26.5 各一套）、淺色，在 Safari 開線上頁面，捲到背景只有這個活動的內容，依序截 5 個畫面（最後一步按 × 取消），裁成 720×540，框住要點的地方、放手指 |
 | `core/sw.template.js` | service worker 樣板，build 填入版本與檔案清單。排團工具和陣容頁共用 |
 | `core/cloud.js` | 只在 artifact 版：用 Claude 帳號同步團序（db＋user 能力） |
 | `events/<slug>/event.json` | 名稱、日期、時區、舞台與顏色、主題 tokens、字型、圖示、網址 |

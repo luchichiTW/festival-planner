@@ -51,6 +51,9 @@ test('validate checks the two-line header and the Safari step pictures', () => {
     ['missing picture', (ev) => { ev.event.iosInstallSteps[2] = 'assets/a2hs/nope.webp'; }, /iosInstallSteps 找不到圖片 assets\/a2hs\/nope\.webp/],
     ['four pictures before iOS 27', (ev) => { ev.event.iosInstallStepsBefore27 = ev.event.iosInstallStepsBefore27.slice(0, 4); }, /iosInstallStepsBefore27 要是 5 張圖/],
     ['missing picture before iOS 27', (ev) => { ev.event.iosInstallStepsBefore27[0] = 'assets/a2hs/nope.webp'; }, /iosInstallStepsBefore27 找不到圖片 assets\/a2hs\/nope\.webp/],
+    // Each event's pictures show its own page: its icon, its name and its address in Safari's 加入主畫面 screen.
+    ['another event’s picture', (ev) => { ev.event.iosInstallSteps[4] = '../megaport2027/assets/a2hs/step5.webp'; }, /iosInstallSteps 的 \.\.\/megaport2027\/assets\/a2hs\/step5\.webp 不在這個活動的資料夾/],
+    ['another event’s picture before iOS 27', (ev) => { ev.event.iosInstallStepsBefore27[4] = '../megaport2027/assets/a2hs/step5-ios26.webp'; }, /iosInstallStepsBefore27 的 \.\.\/megaport2027\/assets\/a2hs\/step5-ios26\.webp 不在這個活動的資料夾/],
   ];
   for (const [name, breakIt, expected] of cases) {
     const ev = fresh();
