@@ -2,6 +2,11 @@
 
 每個版本對應一個 git tag `megaport2027@<版本>`。
 
+## 0.7.2
+
+- 2026-12-06 陣容新增 1 組：Pay money To my Pain，簡介取自它的官方網站。
+- 2026-12-18 陣容新增 10 組（共 32 組）：ana、拍謝少年、CLAN QUEEN、Paledusk、陰式搖滾 Radiohand、甜約翰 Sweet John、SoulFa 靈魂沙發、上山 Over The Top、Usay Panan、Xmoraz。拍謝少年、CLAN QUEEN、Paledusk 的簡介取自官方網站，其餘取自 Blow；Usay Panan 找不到可靠來源，先不寫簡介。
+
 ## 0.7.1
 
 - 「先加主畫面再標想看！」的 Safari 步驟圖換成大港 2027 頁面拍的：圖示、名稱「大港開唱」、網址都是大港，背景是大港的陣容。之前誤用浪人祭的圖。iOS 27 和 27 以前兩套都換。

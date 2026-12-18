@@ -249,6 +249,7 @@ test(`the search field comes once the lineup has ${LINEUP_SEARCH_MIN} acts, not 
     const e = loadEvent(SLUG);
     // The real acts, then made-up ones if the real lineup is shorter than n.
     e.lineup = Array.from({ length: n }, (_, i) => e.lineup[i] || { name: `Test Act ${i + 1}`, page: `https://megaportfest.com/portfolio-item/test-act-${i + 1}/`, links: {}, added: e.event.dataDate });
+    e.artists = {}; // intros of acts cut from the lineup would point at sites no longer in it
     buildEvent(e, { out, artifactOut: out + '-art' });
     return fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
   };
