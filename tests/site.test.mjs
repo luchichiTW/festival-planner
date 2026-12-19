@@ -145,7 +145,7 @@ test('no page calls itself unofficial — not the homepage, privacy page, llms.t
   // The one exception (Chi, 2026-11-20): a page of the lineup before the timetable says so in its footer, with the
   // English in its data.
   // (Also at its Home Screen address, features.homePath: the same file.)
-  const lineupPages = listEvents().filter((s) => loadEvent(s).event.status === 'lineup').flatMap((s) => [`${s}/index.html`, `${s}/home/index.html`]);
+  const lineupPages = listEvents().filter((s) => loadEvent(s).event.status === 'lineup').flatMap((s) => [`${s}/index.html`, `${s}/home/index.html`, `${s}/home/first/index.html`]);
   assert.deepEqual(hits.filter(([f]) => !lineupPages.includes(f)).map(([f]) => f), []);
   for (const [, lines] of hits) {
     assert.equal(lines.length, 2, lines.join('\n'));

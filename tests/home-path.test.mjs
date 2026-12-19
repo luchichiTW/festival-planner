@@ -1,6 +1,7 @@
 // features.homePath: opened from the Home Screen, the page shows its address as /<slug>/home/, so the anonymous visit
-// count (which only sees the path) tells Home Screen opens apart from browser visits. Nothing is stored on the phone
-// and no id is made: the page only renames its own address before the count reads it.
+// count (which only sees the path) tells Home Screen opens apart from browser visits. The first Home Screen open on a
+// phone shows /<slug>/home/first/ instead, so the count also says how many phones opened it: the phone keeps one
+// "counted" mark in localStorage (fp:<slug>:home-counted), never sent anywhere. No cookie, no id.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,7 +22,7 @@ function built(e) {
 }
 
 // Runs the page's own head script with a made-up address and display mode; returns the address it leaves.
-function run(html, { path: p, standalone, search = '', hash = '' }) {
+function run(html, { path: p, standalone, search = '', hash = '', store = new Map() }) {
   const src = /<script>(\(function \(\) \{ \/\* homePath[\s\S]*?)<\/script>/.exec(html)?.[1];
   assert.ok(src, 'the head script');
   const loc = { pathname: p, search, hash };
@@ -31,10 +32,11 @@ function run(html, { path: p, standalone, search = '', hash = '' }) {
     navigator: { standalone: standalone === 'ios' ? true : undefined },
     matchMedia: (q) => ({ matches: standalone === 'android' && q === '(display-mode: standalone)' }),
     window: {},
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); } },
     history: { state: null, replaceState: (s, t, u) => { calls.push(u); loc.pathname = u.replace(/[?#].*$/, ''); } },
     console,
   });
-  return { path: loc.pathname, calls };
+  return { path: loc.pathname, calls, store };
 }
 
 test('from the Home Screen the lineup page is /<slug>/home/; in the browser it stays /<slug>/', () => {
@@ -51,19 +53,34 @@ test('from the Home Screen the lineup page is /<slug>/home/; in the browser it s
     assert.ok(head.indexOf('/* homePath') < head.search(/(href|src)="(?!https?:|\/)/), 'script before any relative address');
     // The same page answers at /home/ (a reload from the Home Screen); it is not a second page for search engines.
     assert.equal(b.read('home/index.html'), html);
+    assert.equal(b.read('home/first/index.html'), html);
     assert.match(html, /<link rel="canonical" href="https:\/\/chiparashi\.tw\/megaport2027\/">/);
     // Offline: the service worker answers /home/ with the cached page, and does not cache a second copy.
     const sw = b.read('sw.js');
     assert.match(sw, /`\$\{SCOPE_PATH\}home\/`/);
-    assert.doesNotMatch(sw, /"home\/index\.html"/);
+    assert.match(sw, /`\$\{SCOPE_PATH\}home\/first\/`/);
+    assert.doesNotMatch(sw, /"home\/(first\/)?index\.html"/);
 
-    assert.deepEqual(run(html, { path: '/megaport2027/', standalone: 'ios' }), { path: '/megaport2027/home/', calls: ['/megaport2027/home/'] });
-    assert.deepEqual(run(html, { path: '/megaport2027/', standalone: 'android' }).path, '/megaport2027/home/');
-    assert.deepEqual(run(html, { path: '/megaport2027/home/', standalone: 'ios' }).calls, [], 'a reload changes nothing');
+    // The first Home Screen open on this phone: /home/first/, and the phone remembers it was counted.
+    const KEY = 'fp:megaport2027:home-counted';
+    const first = run(html, { path: '/megaport2027/', standalone: 'ios' });
+    assert.deepEqual(first.calls, ['/megaport2027/home/first/']);
+    assert.deepEqual([...first.store], [[KEY, '1']], 'one mark, no id');
+    // Every open after that: /home/. A reload of /home/first/ is not a first open again.
+    assert.deepEqual(run(html, { path: '/megaport2027/', standalone: 'ios', store: first.store }).calls, ['/megaport2027/home/']);
+    assert.deepEqual(run(html, { path: '/megaport2027/home/first/', standalone: 'ios', store: first.store }).calls, ['/megaport2027/home/']);
+    assert.deepEqual(run(html, { path: '/megaport2027/home/', standalone: 'ios', store: first.store }).calls, [], 'a reload changes nothing');
+    assert.equal(run(html, { path: '/megaport2027/', standalone: 'android' }).path, '/megaport2027/home/first/');
+    // No localStorage (blocked): counted as a plain Home Screen open, never as a first one it cannot remember.
+    const blocked = new Map(); blocked.get = blocked.has = () => { throw new Error('SecurityError'); };
+    assert.deepEqual(run(html, { path: '/megaport2027/', standalone: 'ios', store: blocked }).calls, ['/megaport2027/home/']);
     assert.deepEqual(run(html, { path: '/megaport2027/', standalone: false }).calls, [], 'the browser keeps its address');
     // A /home/ link opened in the browser counts as a browser visit; the query and #fragment stay.
     // That is also how a link copied inside the Home Screen app (a backup link) works in the browser.
     assert.deepEqual(run(html, { path: '/megaport2027/home/', standalone: false, search: '?try', hash: '#x' }).calls, ['/megaport2027/?try#x']);
+    assert.deepEqual(run(html, { path: '/megaport2027/home/first/', standalone: false }).calls, ['/megaport2027/']);
+    // The browser never touches the mark.
+    assert.equal(run(html, { path: '/megaport2027/', standalone: false }).store.size, 0);
     // Other pages under the event (artist pages) are left alone.
     assert.deepEqual(run(html, { path: '/megaport2027/artists/x/', standalone: 'ios' }).calls, []);
   } finally { b.done(); }
@@ -83,6 +100,7 @@ test('the planner does the same when the event turns homePath on, and nothing ch
     const html = on.read('index.html');
     assert.ok(html.indexOf('<base href="/homeplanner/">') < html.indexOf('<title>'));
     assert.equal(on.read('home/index.html'), html);
-    assert.equal(run(html, { path: '/homeplanner/', standalone: 'ios' }).path, '/homeplanner/home/');
+    assert.equal(on.read('home/first/index.html'), html);
+    assert.equal(run(html, { path: '/homeplanner/', standalone: 'ios' }).path, '/homeplanner/home/first/');
   } finally { on.done(); }
 });

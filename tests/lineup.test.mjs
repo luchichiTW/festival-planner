@@ -127,9 +127,9 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.match(sw, /const CACHE = "fp-megaport2027-lineup-test";/);
   assert.match(sw, /const PREFIX = "fp-megaport2027-";/);
   const files = JSON.parse(/const FILES = (.*);\n/.exec(sw)[1]);
-  // (Not the Markdown copy: the page never shows it. Not home/index.html, the same page at its Home Screen address:
+  // (Not the Markdown copy: the page never shows it. Not home/index.html and home/first/index.html, the same page at its Home Screen addresses:
   // the service worker answers it with './', tests/home-path.test.mjs.)
-  const shown = fs.readdirSync(site, { recursive: true }).filter((f) => fs.statSync(path.join(site, f)).isFile() && !['index.html', 'index.md', 'sw.js', path.join('home', 'index.html')].includes(f));
+  const shown = fs.readdirSync(site, { recursive: true }).filter((f) => fs.statSync(path.join(site, f)).isFile() && !['index.html', 'index.md', 'sw.js', path.join('home', 'index.html'), path.join('home', 'first', 'index.html')].includes(f));
   assert.deepEqual(files.filter((f) => f !== './').sort(), shown.map((f) => f.split(path.sep).join('/')).sort(), 'every file of the page is cached');
   assert.ok(files.includes('./'));
   assert.doesNotMatch(html, /application\/ld\+json/, 'no structured data until the dates are official');

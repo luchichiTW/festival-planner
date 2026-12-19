@@ -185,35 +185,48 @@ function writeServiceWorker(site, slug, build, files, { homePath = false } = {})
     // The Home Screen address (homePathHead) is the same page: answered from the cache like /<slug>/.
     const page = 'url.pathname === `${SCOPE_PATH}index.html`';
     if (!sw.includes(page)) throw new Error('sw.template.js: the page check homePath extends is gone');
-    sw = sw.replace(page, `${page} || url.pathname === \`\${SCOPE_PATH}home/\` || url.pathname === \`\${SCOPE_PATH}home/index.html\``);
+    sw = sw.replace(page, [page, ...HOME_PATHS.flatMap((p) => [`url.pathname === \`\${SCOPE_PATH}${p}\``, `url.pathname === \`\${SCOPE_PATH}${p}index.html\``])].join(' || '));
   }
   fs.writeFileSync(path.join(site, 'sw.js'), sw);
 }
 
 // features.homePath: opened from the Home Screen, the page shows its address as /<slug>/home/ (in the browser,
 // /<slug>/), before Cloudflare Web Analytics — added at the end of the page — reads it. The anonymous visit count only
-// sees the path, so Home Screen opens and browser visits come out as two lines. No cookie, no id, nothing stored.
+// sees the path, so Home Screen opens and browser visits come out as separate lines. The first Home Screen open on a
+// phone shows /<slug>/home/first/, so the count also says how many phones: the phone keeps one mark in localStorage
+// (fp:<slug>:home-counted = "1"), never sent anywhere. No cookie, no id. If localStorage is blocked it counts as /home/,
+// never as a first open it could not remember.
 // <base> keeps every relative address (icons, manifest, service worker, pictures) at /<slug>/ whatever the page shows.
 // Goes right after <meta charset>, before anything with a relative address.
+export const HOME_PATHS = ['home/', 'home/first/'];
 function homePathHead(ev) {
   if (!ev.features?.homePath) return '';
   const root = `/${ev.slug}/`;
   return `
 <base href="${root}">
-<script>(function () { /* homePath: the Home Screen app shows ${root}home/, the browser ${root} */
-  var root = '${root}', home = root + 'home/', p = location.pathname;
-  if (p !== root && p !== root + 'index.html' && p !== home && p !== home + 'index.html') return;
+<script>(function () { /* homePath: the Home Screen app shows ${root}home/ (the first time on a phone ${root}home/first/), the browser ${root} */
+  var root = '${root}', home = root + 'home/', first = home + 'first/', key = 'fp:${ev.slug}:home-counted', p = location.pathname.replace(/index\\.html$/, '');
+  if (p !== root && p !== home && p !== first) return;
   var standalone = navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
-  if (standalone === (p.indexOf(home) === 0)) return;
-  try { history.replaceState(history.state, '', (standalone ? home : root) + location.search + location.hash); }
+  var want = root;
+  if (standalone) {
+    want = home;
+    try { if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); want = first; } }
+    catch (e) { console.warn('[fp] no localStorage: this Home Screen open counts under ' + home, e); }
+  }
+  if (p === want) return;
+  try { history.replaceState(history.state, '', want + location.search + location.hash); }
   catch (e) { console.warn('[fp] could not change the address; this visit counts under the address it has', e); }
 })();</script>`;
 }
-// The same page at /<slug>/home/: a reload from the Home Screen asks for it. Not in the sitemap; canonical is /<slug>/.
+// The same page at each Home Screen address: a reload from the Home Screen asks for it. Not in the sitemap; canonical
+// is /<slug>/.
 function writeHomePage(site, ev) {
   if (!ev.features?.homePath) return;
-  fs.mkdirSync(path.join(site, 'home'), { recursive: true });
-  fs.copyFileSync(path.join(site, 'index.html'), path.join(site, 'home', 'index.html'));
+  for (const p of HOME_PATHS) {
+    fs.mkdirSync(path.join(site, p), { recursive: true });
+    fs.copyFileSync(path.join(site, 'index.html'), path.join(site, p, 'index.html'));
+  }
 }
 
 // The pages built before the timetable is out ("status" tba or lineup): a fresh folder with the event's icons and
