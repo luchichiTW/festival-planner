@@ -175,12 +175,45 @@ function writeManifest(site, ev, icon, themeColor) {
 // The offline service worker (core/sw.template.js), shared by the planner and the lineup page: this build's files in
 // their own cache, fp-<slug>-<build>. The same file name and cache prefix for both, so the planner that replaces the
 // lineup page takes over on the phone and clears the lineup page's cache.
-function writeServiceWorker(site, slug, build, files) {
-  fs.writeFileSync(path.join(site, 'sw.js'), read(path.join(CORE, 'sw.template.js'))
+function writeServiceWorker(site, slug, build, files, { homePath = false } = {}) {
+  let sw = read(path.join(CORE, 'sw.template.js'))
     .replace("'__VERSION__'", JSON.stringify(build))
     .replace("'__CACHE__'", JSON.stringify(`fp-${slug}-${build}`))
     .replace("'__PREFIX__'", JSON.stringify(`fp-${slug}-`))
-    .replace('__FILES__', JSON.stringify(files)));
+    .replace('__FILES__', JSON.stringify(files));
+  if (homePath) {
+    // The Home Screen address (homePathHead) is the same page: answered from the cache like /<slug>/.
+    const page = 'url.pathname === `${SCOPE_PATH}index.html`';
+    if (!sw.includes(page)) throw new Error('sw.template.js: the page check homePath extends is gone');
+    sw = sw.replace(page, `${page} || url.pathname === \`\${SCOPE_PATH}home/\` || url.pathname === \`\${SCOPE_PATH}home/index.html\``);
+  }
+  fs.writeFileSync(path.join(site, 'sw.js'), sw);
+}
+
+// features.homePath: opened from the Home Screen, the page shows its address as /<slug>/home/ (in the browser,
+// /<slug>/), before Cloudflare Web Analytics — added at the end of the page — reads it. The anonymous visit count only
+// sees the path, so Home Screen opens and browser visits come out as two lines. No cookie, no id, nothing stored.
+// <base> keeps every relative address (icons, manifest, service worker, pictures) at /<slug>/ whatever the page shows.
+// Goes right after <meta charset>, before anything with a relative address.
+function homePathHead(ev) {
+  if (!ev.features?.homePath) return '';
+  const root = `/${ev.slug}/`;
+  return `
+<base href="${root}">
+<script>(function () { /* homePath: the Home Screen app shows ${root}home/, the browser ${root} */
+  var root = '${root}', home = root + 'home/', p = location.pathname;
+  if (p !== root && p !== root + 'index.html' && p !== home && p !== home + 'index.html') return;
+  var standalone = navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
+  if (standalone === (p.indexOf(home) === 0)) return;
+  try { history.replaceState(history.state, '', (standalone ? home : root) + location.search + location.hash); }
+  catch (e) { console.warn('[fp] could not change the address; this visit counts under the address it has', e); }
+})();</script>`;
+}
+// The same page at /<slug>/home/: a reload from the Home Screen asks for it. Not in the sitemap; canonical is /<slug>/.
+function writeHomePage(site, ev) {
+  if (!ev.features?.homePath) return;
+  fs.mkdirSync(path.join(site, 'home'), { recursive: true });
+  fs.copyFileSync(path.join(site, 'index.html'), path.join(site, 'home', 'index.html'));
 }
 
 // The pages built before the timetable is out ("status" tba or lineup): a fresh folder with the event's icons and
@@ -358,7 +391,7 @@ function buildLineup(loaded, out) {
   const html = `<!doctype html>
 <html lang="${esc(ev.lang)}">
 <head>
-${head}
+${head.replace('<meta charset="utf-8">', `$&${homePathHead(ev)}`)}
 <link rel="alternate" type="text/markdown" href="index.md">
 ${appHead(ev).join('\n')}
 <meta name="fp-build" content="${esc(build)}">
@@ -441,7 +474,8 @@ ${read(path.join(CORE, 'offline.js'))}
   ].join('\n') + '\n');
   // Offline like the planner: the page and every file next to it (icons, manifest, pictures), not the Markdown copy.
   const files = fs.readdirSync(site, { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => fs.statSync(path.join(site, f)).isFile() && f !== 'index.html' && f !== 'index.md').sort();
-  writeServiceWorker(site, ev.slug, build, ['./', ...files]);
+  writeServiceWorker(site, ev.slug, build, ['./', ...files], { homePath: ev.features?.homePath });
+  writeHomePage(site, ev);
   writeRouting(out);
   return { build: 'lineup', site, artifact: null, files: [], report: { warnings: [] } };
 }
@@ -545,13 +579,14 @@ export function buildEvent(loaded, { releaseArtifact = false, out = path.join(RO
   const page = pg
     ? { title: esc(pg.appTitle), description: esc(pg.appDesc), head: `${head}\n${pg.appHead}`, static: pg.staticBlock }
     : { static: '' };
-  fs.writeFileSync(path.join(site, 'index.html'), fill(template, { ...common, head, scripts, ...page }).replace(/ *<!-- \/?fp:(web|body) -->\n/g, ''));
+  fs.writeFileSync(path.join(site, 'index.html'), fill(template, { ...common, homePath: homePathHead(ev), head, scripts, ...page }).replace(/ *<!-- \/?fp:(web|body) -->\n/g, ''));
   fs.writeFileSync(path.join(site, 'styles.css'), themeCSS(ev, fontName) + '\n' + styles + eventCSS);
   fs.writeFileSync(path.join(site, 'data.js'), dataJS('web', imgName));
   fs.writeFileSync(path.join(site, 'app.js'), app);
   for (const f of CORE_JS) if (f !== 'app.js') fs.copyFileSync(path.join(CORE, f), path.join(site, f));
   writeManifest(site, ev, icon, themeColor);
-  writeServiceWorker(site, slug, build, files);
+  writeServiceWorker(site, slug, build, files, { homePath: ev.features?.homePath });
+  writeHomePage(site, ev);
 
   writeRouting(out);
 
@@ -563,7 +598,7 @@ export function buildEvent(loaded, { releaseArtifact = false, out = path.join(RO
     if (!imgURIs.has(rel)) imgURIs.set(rel, `data:${MIME[path.extname(rel).toLowerCase()] || 'application/octet-stream'};base64,${fs.readFileSync(path.join(dir, rel)).toString('base64')}`);
     return imgURIs.get(rel);
   };
-  const body = /<!-- fp:body -->\n([\s\S]*?)<!-- \/fp:body -->/.exec(fill(template, { ...common, mapBtn: mapBtn(false), head: '', scripts: '', static: '' }))[1]
+  const body = /<!-- fp:body -->\n([\s\S]*?)<!-- \/fp:body -->/.exec(fill(template, { ...common, mapBtn: mapBtn(false), homePath: '', head: '', scripts: '', static: '' }))[1]
     .replace(/ *<!-- fp:web -->[\s\S]*?<!-- \/fp:web -->\n/g, '');
   const single = [
     `<title>${esc(ev.name)}</title>`,
