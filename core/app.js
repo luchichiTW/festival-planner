@@ -11,7 +11,8 @@
   // draw) with a sample layout (data/tryout.json) exactly as it will with the timetable: hours, times and all. What it adds
   // is 暫定 on every stage and 待公布 beside every time, so no picture of it can pass for the festival's timetable.
   const TBC = !!EVT.tryout;
-  // event.json features.simple: less on screen. A name and when it starts; stage, end time and links are in the card.
+  // event.json features.simple: less on screen, laid out like the lists of a music app. The timetable has when and who,
+  // 陣容 who the act is, 我的 when, who and which stage; end time, players and links are in the card.
   const SIMPLE = !!EVT.features?.simple;
   const key = (name) => `fp:${EVT.slug}:${name}`;
   const KEY_HINT = key('hint-seen');
@@ -49,6 +50,7 @@
     return vars ? s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')) : s;
   }
   const listSep = lang === 'zh' ? '、' : ', ';
+  const comma = lang === 'zh' ? '，' : ', ';
   const subtitle = (lang === 'en' && EVT.subtitleEn) || EVT.subtitle || '';
   const sourceNote = (lang === 'en' && EVT.sourceNoteEn) || EVT.sourceNote || '';
   const dur = (m) => m >= 60 ? (m % 60 ? t('{h} 小時 {m} 分', { h: Math.floor(m / 60), m: m % 60 }) : t('{h} 小時', { h: m / 60 })) : t('{n} 分', { n: m });
@@ -247,7 +249,8 @@
   // A Thai word in a timetable block stays whole and breaks from what follows it: ผ้าอ้อม / 99999. So does a name with a
   // dot inside: 馬克 / SAVAGE.M.
   const blockName = (label) => esc(label).replace(/[\u0e00-\u0e7f]+/g, (w) => `<span class="nb">${w}</span><wbr>`)
-    .replace(/[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)+/g, (w) => `<wbr><span class="nb">${w}</span>`);
+    .replace(/[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)+/g, (w) => `<wbr><span class="nb">${w}</span>`)
+    .replace(/(\s)(-[A-Z][A-Z ]*-)$/, '$1<span class="nb">$2</span>'); // -BAND SET-
   function renderGrid() {
     const d = DAYS[state.day];
     grid.innerHTML = '';
@@ -295,8 +298,9 @@
         b.setAttribute('aria-label', TBC ? t('{name}，暫定 {stage}，{start} 到 {end}，待公布', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }) + (hears(s) ? t('，可試聽') : '') : t('{name}，{stage}，{start} 到 {end}', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }));
         b.innerHTML =
           (s.note ? `<span class="nt${CJK.test(s.note) ? ' cjk' : ''}">${esc(s.note)}</span>` : '') +
+          (SIMPLE ? `<span class="tm">${fmt(s.start)}</span>` : '') +
           `<span class="nm${s.label.length > 18 ? ' sm' : ''}${CJK.test(s.label) ? ' cjk' : ''}">${blockName(s.label)}</span>` +
-          (SIMPLE ? `<span class="tm">${fmt(s.start)}</span>` : `<span class="tm">${span(s)}</span>${TBC ? `<span class="tba">${t('待公布')}${hears(s) ? ' ♫' : ''}</span>` : ''}`);
+          (SIMPLE ? '' : `<span class="tm">${span(s)}</span>${TBC ? `<span class="tba">${t('待公布')}${hears(s) ? ' ♫' : ''}</span>` : ''}`);
         col.append(b);
         blockEls.set(s.id, b);
       }
@@ -351,10 +355,12 @@
     for (const b of blockEls.values()) {
       b.querySelectorAll('.nm, .nt').forEach((x) => { x.style.fontSize = ''; });
       b.classList.remove('fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6');
+      const pad = getComputedStyle(b);
+      const room = SIMPLE ? parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom) : 6;
       const fits = () => {
         const kids = [...b.children].filter((c) => !c.classList.contains('hit-tag') && !c.classList.contains('bprog'));
         const used = kids.reduce((n, c) => n + c.getBoundingClientRect().height, 0) + 2 * Math.max(0, kids.length - 1);
-        return used <= b.clientHeight - 6 && kids.every((c) => c.scrollWidth <= c.clientWidth + 1);
+        return used <= b.clientHeight - room && kids.every((c) => c.scrollWidth <= c.clientWidth + 1);
       };
       for (let step = 1; step <= 6 && !fits(); step++) b.classList.add(`fit${step}`);
       for (const x of b.querySelectorAll('.nm, .nt')) {
@@ -512,9 +518,11 @@
       ? `<button type="button" class="choose" data-choose="${s.id}">${t('選這場')}</button>`
       : opt.chosen ? `<span class="go-tag">${t('要去')}</span>` : '';
     if (SIMPLE) {
-      return `<article class="item${opt.choosable ? ' choosable' : ''}" data-id="${s.id}"${opt.choosable ? ` data-choose="${s.id}"` : ''} style="--c:${s.stage.c}">
+      // opt.radio: one of a clash — 'on' (going), 'off' (not), 'open' (not decided). The whole row chooses.
+      const radio = opt.radio ? ` role="radio" tabindex="0" aria-checked="${opt.radio === 'on'}" data-${opt.radio === 'on' ? 'reopen' : 'choose'}="${s.id}"` : '';
+      return `<article class="item${opt.radio === 'off' ? ' off' : ''}" data-id="${s.id}"${radio} style="--c:${s.stage.c}">
       <div class="it"><b>${fmt(s.start)}</b></div>
-      <div class="im"><h3>${esc(s.label)}</h3><div class="imeta"><span class="stg">${esc(s.stage.short)}</span></div></div>${extra}
+      <div class="im"><h3>${esc(s.label)}</h3><div class="imeta"><span class="stg">${esc(s.stage.short)}</span><span class="dur">${t('{n} 分鐘', { n: s.end - s.start })}</span></div></div>${opt.radio ? TICK : ''}
     </article>`;
     }
     return `<article class="item${opt.choosable ? ' choosable' : ''}" data-id="${s.id}"${opt.choosable ? ` data-choose="${s.id}"` : ''} style="--c:${s.stage.c}">
@@ -539,7 +547,7 @@
   }
 
   function gapHTML(gap) {
-    if (SIMPLE && (TBC || gap > 10)) return ''; // only a tight change of stage is worth a line, once the times are real
+    if (SIMPLE && gap < 30 && (TBC || gap > 10)) return ''; // half an hour is a break; a tight change of stage counts once the times are real
     if (gap <= 0) return `<div class="gap tight">${t('無縫接下一場')}</div>`;
     if (gap <= 10) return `<div class="gap tight">${t('{n} 分鐘換場，提早移動', { n: gap })}</div>`;
     return `<div class="gap">${t('空檔 {d}', { d: dur(gap) })}</div>`;
@@ -549,13 +557,13 @@
     const out = [];
     const perDay = DAY_NUMS.map((n) => `${DAYS[n].label} ${[...picks].filter((id) => BYID.get(id).day === n).length}`).join('・');
     const k = conflictCount();
-    if (SIMPLE) out.push(`<div class="mine-head"><div class="mine-sum"><b>${t('我的')}</b><span>${TBC ? t('舞台和時間尚未公布') : esc(subtitle)}</span></div></div>`);
+    if (SIMPLE) out.push(`<div class="mine-head"><div class="mine-sum"><b>${t('我的')}</b><span${TBC ? ' class="tbc-pill"' : ''}>${TBC ? t('舞台和時間尚未公布') : esc(subtitle)}</span></div></div>`);
     else out.push(`<div class="mine-head"><div class="mine-sum"><b>${t('我的')}</b><span>${t('已選 {n} 組（{days}）', { n: picks.size, days: perDay })}${k ? ` · <button type="button" class="warn">${t('{n} 處撞場', { n: k })}</button>` : ''}</span><span>${esc(subtitle)}</span></div></div>`);
     for (const day of DAY_NUMS) {
       const d = DAYS[day];
       const cl = clusters(day);
       const n = cl.reduce((a, c) => a + c.length, 0);
-      if (SIMPLE) out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${d.date}</span><span class="dd">${t('星期{d}', { d: d.dow })}</span></h2>`);
+      if (SIMPLE) out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${d.date} ${t('星期{d}', { d: d.dow })}</span></h2>`);
       else out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${d.label}</span><span class="dd">${lang === 'en' ? `${d.dow} ${d.date}` : `${d.date}（${d.dow}）`}</span><span class="dn">${t('{n} 組', { n })}</span></h2>`);
       if (!n) out.push(`<p class="empty">${SIMPLE ? t('還沒選任何演出') : t('這天還沒選。點下方的「{day}」，在時間表上點表演就會加進來。', { day: d.label })}</p>`);
       let prevEnd = null;
@@ -565,6 +573,13 @@
         if (prevEnd !== null) out.push(gapHTML(Math.min(...span.map((s) => s.start)) - prevEnd));
         if (c.length > 1) {
           const open = info.clashing.length > 0;
+          if (SIMPLE) {
+            const draws = open ? info.clashing : c;
+            out.push(`<div class="cluster${open ? '' : ' done'}" role="radiogroup" aria-label="${t('時間撞場')}"><div class="ch"><b>${open ? t('時間撞場，選一組') : t('撞場已決定')}</b><button type="button" class="draw" data-ids="${draws.map((s) => s.id).join(',')}">${open ? t('🎲 抽') : t('🎲 重抽')}</button></div>`
+              + c.map((s) => itemHTML(s, { radio: info.alts.includes(s) ? 'off' : info.clashing.includes(s) ? 'open' : 'on' })).join('') + '</div>');
+            prevEnd = Math.max(...span.map((s) => s.end));
+            continue;
+          }
           const head = open
             ? `<div class="ch"><span><b>${t('時間撞場')}</b>${SIMPLE ? '' : t('點選想去的演出，其他會變成備選')}</span><button type="button" class="draw" data-ids="${info.clashing.map((s) => s.id).join(',')}">${t('🎲 抽')}</button></div>`
             : `<div class="ch done"><span><b>${t('已決定')}</b>${SIMPLE ? '' : t('撞場 {all} 選 {going}', { all: c.length, going: info.going.length })}</span><button type="button" class="redo" data-ids="${c.map((s) => s.id).join(',')}">${t('重新選擇')}</button></div>`;
@@ -582,7 +597,7 @@
     if (picks.size && backup) actions.push(`<button type="button" class="pill-btn" id="backupBtn">${t('複製備份連結')}</button>`);
     if (backup) actions.push(`<button type="button" class="pill-btn quiet" id="importBtn">${t('從備份連結還原')}</button>`);
     if (picks.size) actions.push(`<button type="button" class="pill-btn quiet" id="clearBtn">${t('清除所有選取')}</button>`);
-    out.push(`<div class="keep"><p class="sync" id="syncNote" data-state="${sync.state}">${esc(sync.text)}</p>${actions.length ? `<div class="keep-actions">${actions.join('')}</div>` : ''}</div>`);
+    out.push(`<div class="keep">${SIMPLE ? `<h2>${t('備份')}</h2>` : ''}<p class="sync" id="syncNote" data-state="${sync.state}">${esc(sync.text)}</p>${actions.length ? `<div class="keep-actions">${actions.join('')}</div>` : ''}</div>`);
     out.push(`<p class="src">${esc(sourceNote)}</p>`);
     out.push(`<p class="src src-links"><button type="button" class="about-link" id="aboutBtn">${t('關於・自己做一個')}</button>${EVT.about ? `<button type="button" class="about-link" id="privacyBtn">${t('隱私說明')}</button>` : ''}</p>`);
     mineIn.innerHTML = out.join('');
@@ -637,6 +652,8 @@
       toast(t('已重新打開，點一場要去的'));
       return;
     }
+    const again = e.target.closest('[data-reopen]');
+    if (again) { prefs.delete(again.dataset.reopen); commit(); return; }
     const plain = e.target.closest('.item[data-id]:not([data-choose])');
     if (plain) { openArtist(plain.dataset.id, plain, false); return; }
     const ch = e.target.closest('[data-choose]');
@@ -671,6 +688,15 @@
         clearTimer = setTimeout(() => { cb.classList.remove('armed'); cb.textContent = t('清除所有選取'); }, 3000);
       }
     }
+  });
+
+  mineIn.addEventListener('keydown', (e) => {
+    const row = e.target.closest('[role="radio"]');
+    if (!row || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    const { id } = row.dataset;
+    row.click();
+    mineIn.querySelector(`.item[data-id="${id}"]`)?.focus({ preventScroll: true });
   });
 
   /* ---------- views & counts ---------- */
@@ -717,6 +743,14 @@
   }
 
   // 陣容: every act on the bill, the newest announced first. 想看 adds it to the picks; the name opens its card.
+  // features.simple: plus, and a check once picked, in a circle that takes the stage's colour (styles.css .tick).
+  const TICK = '<svg class="tick" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path class="add" d="M14 9v10M9 14h10"/><path class="yes" d="M8.8 14.4l3.6 3.6 6.8-7.6"/></svg>';
+  // Who the act is, in one line: the first sentence of its intro (the intros are in Chinese).
+  const whoIs = (s) => {
+    if (lang !== 'zh') return '';
+    const a = [s.name, ...(ARTISTS[s.name]?.members || splitArtists(s.name))].map((n) => ARTISTS[n]?.bio).find(Boolean);
+    return a ? a.split('。')[0] : '';
+  };
   function renderActs() {
     if (lang === 'en') { $('actsDisclaimer').textContent = EVT.tryout.disclaimerEn; $('actsSource').textContent = sourceNote; }
     const list = [...SHOWS].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
@@ -727,7 +761,9 @@
         day = s.added;
         const on = picks.has(s.id);
         const en = s.en && lang !== 'en' && !SIMPLE ? `<i>${esc(s.en)}</i>` : '';
-        return `${head}<li class="act" data-id="${s.id}"><button type="button" class="act-open"><b>${esc(s.label)}</b>${en}${hears(s) ? `<small>♫ ${t('可試聽')}</small>` : ''}</button><button type="button" class="act-want" aria-pressed="${on}" aria-label="${esc(t('想看：{name}', { name: s.label }))}">${on ? '✓' : '＋'} ${t('想看')}</button></li>`;
+        const want = esc(t('想看：{name}', { name: s.label }));
+        if (SIMPLE) return `${head}<li class="act" data-id="${s.id}" style="--c:${s.stage.c}"><button type="button" class="act-open"><b>${esc(s.label)}</b>${whoIs(s) ? `<small>${esc(whoIs(s))}</small>` : ''}</button><button type="button" class="act-want" aria-pressed="${on}" aria-label="${want}">${TICK}</button></li>`;
+        return `${head}<li class="act" data-id="${s.id}"><button type="button" class="act-open"><b>${esc(s.label)}</b>${en}${hears(s) ? `<small>♫ ${t('可試聽')}</small>` : ''}</button><button type="button" class="act-want" aria-pressed="${on}" aria-label="${want}">${on ? '✓' : '＋'} ${t('想看')}</button></li>`;
       }).join('') + '</ul>';
   }
   if (actsView) {
@@ -749,7 +785,7 @@
       const on = picks.has(li.dataset.id);
       const b = li.querySelector('.act-want');
       b.setAttribute('aria-pressed', String(on));
-      b.textContent = `${on ? '✓' : '＋'} ${t('想看')}`;
+      if (!SIMPLE) b.textContent = `${on ? '✓' : '＋'} ${t('想看')}`;
     });
   }
 
@@ -877,9 +913,15 @@
     const d = DAYS[s.day];
     const tag = !picks.has(s.id) ? '' : isAlt(s.id) ? `<span class="sp-tag">${t('備選')}</span>` : `<span class="sp-tag on">${t('已選')}</span>`;
     const en = s.en && !s.name.toLowerCase().includes(s.en.toLowerCase()) ? `<span class="sp-en">${mark(s.en, raw)}</span>` : '';
+    if (SIMPLE) { // the same row as in 我的: who, on which stage, when, and a check once picked
+      const on = !picks.has(s.id) ? '' : isAlt(s.id) ? `<span class="sp-tag">${t('備選')}</span>` : `<span class="sp-on">${TICK}<span class="sr-only">${t('已選')}</span></span>`;
+      return `<button type="button" class="sp-item" data-loc="${s.id}" style="--c:${s.stage.c}">
+        <span class="sp-nm">${mark(s.name, raw)}${en}</span>
+        <span class="sp-meta"><span class="stg">${esc(s.stage.short)}</span><span class="dur">${d.date} ${fmt(s.start)}</span></span>${on}</button>`;
+    }
     return `<button type="button" class="sp-item" data-loc="${s.id}" style="--c:${s.stage.c}">
       <i></i><span class="sp-nm">${mark(s.name, raw)}${en}</span>
-      <span class="sp-meta">${SIMPLE ? d.date : d.label} · <span class="mono">${fmt(s.start)}</span> · ${esc(s.stage.short)}${TBC && !SIMPLE ? ` · ${t('待公布')}` : ''}${tag}</span></button>`;
+      <span class="sp-meta">${d.label} · <span class="mono">${fmt(s.start)}</span> · ${esc(s.stage.short)}${TBC ? ` · ${t('待公布')}` : ''}${tag}</span></button>`;
   }
   const spRes = $('spRes');
   const spInput = $('spInput');
@@ -1505,16 +1547,21 @@
       ? `<div class="lp-tabs" role="tablist" aria-label="${t('演出者')}">${lpArtists.map((a, i) => `<button type="button" role="tab" data-lp-tab="${i}" aria-selected="${i === 0}">${esc(a)}</button>`).join('')}</div>`
       : '';
     // .lp-main holds everything but the intro: one column on a phone, the left of two on a wide, short screen.
+    // features.simple: the name, the stage and time, and what to press, together at the top (.lp-top); the way out first.
+    const close = `<button type="button" class="sr-only" data-lp="close">${t('關閉')}</button>`;
+    const when = `${span(s, ' – ')}`;
     lpCard.innerHTML = `<div class="lp-main">
-      <div class="lp-head" style="--c:${s.stage.c}">
+      ${SIMPLE ? `<div class="lp-top" style="--c:${s.stage.c}">${close}<h2 class="lp-name${s.label.length > 12 ? ' long' : ''}" id="lpName">${esc(s.label)}</h2>
+        <p class="lp-when"><span class="stg">${esc(s.stage.short)}</span><span>${when}${comma}</span><span>${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span></p>
+        <div class="lp-act" id="lpAct"></div></div>` : `<div class="lp-head" style="--c:${s.stage.c}">
         <span class="pill">${esc(s.stage.short)}</span>
-        <span class="lp-time">${span(s, ' – ')}</span>
+        <span class="lp-time">${when}</span>
         <span class="lp-dur">${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span>
-        <button type="button" class="sr-only" data-lp="close">${t('關閉')}</button>
+        ${close}
       </div>
       <h2 class="lp-name" id="lpName">${esc(s.label)}</h2>
       ${s.note ? `<p class="lp-note">${esc(s.note)}</p>` : ''}
-      <div class="lp-act" id="lpAct"></div>
+      <div class="lp-act" id="lpAct"></div>`}
       ${lpArtists.length ? `${tabs}<h3 class="lp-sec" id="lpListenHead" hidden>${t('串流')}</h3><div class="lp-embed" id="lpEmbed" hidden></div><div class="lp-plat" id="lpPlat"></div>
       <h3 class="lp-sec" id="lpSocialHead" hidden>${t('社群與官網')}</h3><div class="lp-plat" id="lpSocial" hidden></div>` : ''}
       </div><div class="lp-bio" id="lpBio" hidden></div>`;

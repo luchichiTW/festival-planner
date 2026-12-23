@@ -141,7 +141,7 @@
       "bg-2": "#2C2C2E",
       "surface": "#1C1C1E",
       "surface-2": "#3A3A3C",
-      "block-base": "#2A2A2D",
+      "block-base": "#1C1C1E",
       "line": "rgb(255 255 255 / .07)",
       "line-2": "rgb(255 255 255 / .13)",
       "fg": "#FFFFFF",
@@ -176,11 +176,11 @@
       "glass-ink-glow": "transparent"
     },
     "light": {
-      "bg": "#F2F2F7",
+      "bg": "#FFFFFF",
       "bg-2": "#E5E5EA",
       "surface": "#FFFFFF",
       "surface-2": "#FFFFFF",
-      "block-base": "#FFFFFF",
+      "block-base": "#F2F2F7",
       "line": "rgb(0 0 0 / .06)",
       "line-2": "rgb(0 0 0 / .12)",
       "fg": "#1C1C1E",

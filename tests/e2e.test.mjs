@@ -2486,7 +2486,7 @@ test('我的 footer: 關於・自己做一個 and 隱私說明 side by side; the
 
 // The planner on a sample layout, while the acts are announced but not their stages or times (event.json "tryout").
 // The sample times look like the timetable's, so each screen that shows them says they are not announced: once, not per set.
-const SAYS_TBA = () => { const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length).map((e) => e.textContent).join(); return /尚未公布/.test(seen('.tbc-note, .mine-sum')) || /待公布/.test(seen('.lp-card .lp-head')) || /時間表公布後再抽/.test(seen('#lotResult')); };
+const SAYS_TBA = () => { const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length).map((e) => e.textContent).join(); return /尚未公布/.test(seen('.tbc-note, .mine-sum')) || /待公布/.test(seen('.lp-card .lp-head, .lp-card .lp-when')) || /時間表公布後再抽/.test(seen('#lotResult')); };
 const TRY_SEEN = { 'fp:megaport2027:onboard': '1', 'fp:megaport2027:onboard-tbc': '1', 'fp:megaport2027:install-hint': FULL };
 let tryRoot;
 const artistsOf27 = loadEvent('megaport2027').artists;
@@ -2524,7 +2524,7 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     await clean('我的');
     // The words: a performer may be one person, so a set is 這場, never 這團.
     const says = (sel) => page.eval((q) => [...document.querySelectorAll(q)].map((x) => x.textContent.trim()), sel);
-    assert.deepEqual(await says('.ch b, .ch button, .mine-in .choose'), ['時間撞場', '🎲 抽', '選這場', '選這場']);
+    assert.deepEqual(await says('.ch b, .ch button'), ['時間撞場，選一組', '🎲 抽']);
     assert.deepEqual(await says('#clearBtn'), ['清除所有選取']);
     assert.deepEqual(await says('#grid .hit-tag'), ['撞場', '撞場']);
     assert.equal(await page.eval(() => document.getElementById('spInput').placeholder), '搜尋表演者...');
@@ -2541,8 +2541,7 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     await page.until(() => document.getElementById('sheet').hidden, { ms: 5000 });
     // 陣容: newest announcement first; 想看 is a pick; the name opens the card.
     await page.tap('#tabActs');
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#actsIn .act')].filter((b) => b.textContent.includes('♫')).map((b) => b.dataset.id).sort()), tryoutPlanner(loadEvent('megaport2027')).schedule.filter((x) => (artistsOf27[x.name]?.members || (artistsOf27[x.name] ? [x.name] : x.name.split(/\s+(?:ft\.|×)\s+/))).some((n) => artistsOf27[n]?.embeds)).map((x) => x.id).sort(), '陣容 marks the sets whose card plays music');
-    const rows = await page.eval(() => ({ heads: [...document.querySelectorAll('#actsIn h2')].map((h) => h.textContent), n: document.querySelectorAll('.act').length, on: document.querySelectorAll('.act-want[aria-pressed="true"]').length, foot: document.querySelector('.acts-foot').textContent }));
+        const rows = await page.eval(() => ({ heads: [...document.querySelectorAll('#actsIn h2')].map((h) => h.textContent), n: document.querySelectorAll('.act').length, on: document.querySelectorAll('.act-want[aria-pressed="true"]').length, foot: document.querySelector('.acts-foot').textContent }));
     assert.equal(rows.n, loadEvent('megaport2027').tryout.length);
     assert.equal(rows.on, 2);
     assert.match(rows.heads[0], /公布$/);
@@ -2551,7 +2550,7 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     assert.equal(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).picks.includes('act-the-hu')), true);
     await page.eval(() => document.querySelector('.act[data-id="act-enno-cheng"] .act-open').click());
     await page.until(() => !document.getElementById('lpCard').hidden);
-    assert.match(await page.eval(() => document.getElementById('lpCard').textContent), /\d\d:\d\d – \d\d:\d\d\s*待公布/);
+    assert.match(await page.eval(() => document.getElementById('lpCard').textContent), /\d\d:\d\d – \d\d:\d\d，待公布/);
     await clean('card');
     // Where to listen and where to follow the act are two blocks; the players take the place of the streaming links.
     await page.eval(() => document.getElementById('lpBackdrop').click());
@@ -2629,9 +2628,9 @@ test('megaport2027: the artist card pops up in the middle and holds still while 
   } finally { await srv.close(); }
 });
 
-// Chi: the timetable looked like a box inside the page. Each stage's colour is one strip, from its name to the bottom of
-// the window (behind the dock), and the last one runs on to the window's side; the hours stand on the page colour and nothing frames the board.
-test('megaport2027: the stage colours run from the names to every edge of the window, with no frame around the board', { skip: SKIP }, async () => {
+// Chi: the timetable looked like a box inside the page. Nothing frames the board, it reaches every edge of the window, and
+// the page has one flat colour: a stage's colour is a small square before its name.
+test('megaport2027: the board reaches every edge of the window, with no frame and no stripes', { skip: SKIP }, async () => {
   const srv = await trySite();
   try {
     for (const [width, height, opt] of [[390, 844, {}], [874, 402, { safeArea: { top: 0, bottom: 21, left: 62, right: 62 } }], [1024, 1366, {}], [1440, 900, { mobile: false }], [1920, 1300, { mobile: false }]]) {
@@ -2648,11 +2647,110 @@ test('megaport2027: the stage colours run from the names to every edge of the wi
           rail: Math.round(box(document.querySelector('.times')).left), railClear: ['.times', '.corner'].every((q) => css(document.querySelector(q)).backgroundColor === 'rgba(0, 0, 0, 0)' && css(document.querySelector(q)).backgroundImage === 'none'),
           headsMeetCols: heads.every((h, i) => Math.abs(box(h).left - box(cols[i]).left) < 1 && box(h).bottom >= box(cols[i]).top),
           toBottom: cols.every((c) => box(c).bottom >= innerHeight - 1),
+          plain: cols.every((c) => css(c).backgroundColor === 'rgba(0, 0, 0, 0)'), squares: new Set(heads.map((h) => css(h.querySelector('b'), '::before').backgroundColor)).size,
         };
         b.scrollTo(b.scrollWidth, b.scrollHeight);
         return { ...out, right: end(), lastClear: Math.max(...[...document.querySelectorAll('.block')].map((x) => box(x).bottom)) <= box(document.getElementById('dock')).top, colsStillToBottom: cols.every((c) => box(c).bottom >= innerHeight - 1) };
       });
-      assert.deepEqual(look, { frame: [0, 0, 0], board: [0, 0, 0], header: [0, 0, 0], rail: 0, railClear: true, headsMeetCols: true, toBottom: true, right: width, lastClear: true, colsStillToBottom: true }, at);
+      assert.deepEqual(look, { frame: [0, 0, 0], board: [0, 0, 0], header: [0, 0, 0], rail: 0, railClear: true, headsMeetCols: true, toBottom: true, plain: true, squares: 6, right: width, lastClear: true, colsStillToBottom: true }, at);
+      await closePage(page);
+    }
+  } finally { await srv.close(); }
+});
+
+// Chi's pick (2026-12-23): when first, then who in big letters, to the left; a pick is its stage's colour with a check.
+test('megaport2027: a set says when, then who, to the left; a pick has a check, not only a colour; one flat page colour', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    for (const [theme, bg, base] of [['light', 'rgb(255, 255, 255)', 'rgb(242, 242, 247)'], ['dark', 'rgb(0, 0, 0)', 'rgb(28, 28, 30)']]) {
+      const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width: 390, theme, seed: TRY_SEEN });
+      await page.tap('.block[data-id="act-the-hu"]');
+      await sleep(400);
+      const look = await page.eval(() => {
+        const css = (q, p) => getComputedStyle(typeof q === 'string' ? document.querySelector(q) : q, p);
+        const b = document.querySelector('.block[data-id="act-obsess"]'); const [tm, nm] = ['.tm', '.nm'].map((q) => b.querySelector(q));
+        const left = (e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().left - b.getBoundingClientRect().left); };
+        return { page: css('body').backgroundColor, block: css(b).backgroundColor, over: tm.getBoundingClientRect().bottom <= nm.getBoundingClientRect().top + 1, lefts: [left(tm), left(nm)], name: [css(nm).fontSize, css(nm).fontWeight],
+          check: [css('.block[data-id="act-the-hu"] .tm', '::before').content, css(tm, '::before').content] };
+      });
+      assert.deepEqual({ ...look, lefts: Math.abs(look.lefts[0] - look.lefts[1]) <= 1 && look.lefts[0] < 14 }, { page: bg, block: base, over: true, lefts: true, name: ['17px', '700'], check: ['""', 'none'] }, theme);
+      await page.eval(() => localStorage.removeItem('fp:megaport2027:picks'));
+      await closePage(page);
+    }
+  } finally { await srv.close(); }
+});
+
+test('megaport2027: 陣容 is a list: who the act is under its name, one tap marks it, nothing cut off', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    for (const [width, lang] of [[390, 'zh'], [320, 'zh'], [390, 'en'], [1280, 'zh']]) {
+      const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width, height: 844, mobile: width < 700, theme: 'light', seed: { ...TRY_SEEN, 'fp:megaport2027:lang': lang } });
+      const at = `${width} ${lang}`;
+      await page.eval(() => document.getElementById('tabActs').click());
+      const rows = await page.eval(() => [...document.querySelectorAll('.act')].map((a) => { const r = a.getBoundingClientRect(); const w = a.querySelector('.act-want').getBoundingClientRect(); return { id: a.dataset.id, who: a.querySelector('small')?.textContent || '', left: Math.round(r.left), tap: Math.min(w.width, w.height), inside: w.right <= r.right + 1, cut: [...a.querySelectorAll('b, small')].some((x) => x.scrollWidth > x.clientWidth + 1 || getComputedStyle(x).textOverflow === 'ellipsis') }; }));
+      if (width < 700) assert.equal(new Set(rows.map((r) => r.left)).size, 1, `${at}: one column`);
+      else assert.ok(new Set(rows.map((r) => r.left)).size > 1, `${at}: room for more than one`);
+      assert.deepEqual(rows.filter((r) => r.cut || !r.inside || r.tap < 44).map((r) => r.id), [], at);
+      const hu = rows.find((r) => r.id === 'act-the-hu').who;
+      assert.equal(hu, lang === 'zh' ? `${artistsOf27['The HU'].bio.split('。')[0]}` : '', at); // the intros are in Chinese
+      assert.ok(lang === 'en' || rows.every((r) => r.who), `${at}: every act`);
+      const colour = () => getComputedStyle(document.querySelector('.act[data-id="act-the-hu"] .act-want svg circle')).fill;
+      const before = await page.eval(colour);
+      await page.eval(() => document.querySelector('.act[data-id="act-the-hu"] .act-want').click());
+      assert.notEqual(await page.eval(colour), before, `${at}: marked`);
+      assert.equal(await page.eval(() => document.querySelector('.act[data-id="act-the-hu"] .act-want').getAttribute('aria-pressed')), 'true');
+      await page.eval(() => localStorage.clear());
+      await closePage(page);
+    }
+  } finally { await srv.close(); }
+});
+
+test('megaport2027: a clash in 我的 is settled by tapping a set, changed by tapping another, opened again by tapping the same', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  const sets = tryoutPlanner(loadEvent('megaport2027')).schedule;
+  const a = sets.find((x) => x.id === 'act-a0');
+  const b = sets.find((x) => x.id !== a.id && x.day === a.day && x.start < a.end && a.start < x.end);
+  const late = sets.filter((x) => x.day === a.day && x.start > '19:00').sort((x, y) => x.start.localeCompare(y.start))[0];
+  try {
+    const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width: 390, seed: { ...TRY_SEEN, 'fp:megaport2027:picks': JSON.stringify({ v: 1, picks: [a.id, b.id, late.id], prefs: [], tbc: true, t: 1 }) } });
+    await page.tap('#tabMine');
+    const state = () => ({ head: document.querySelector('.ch b').textContent, button: document.querySelector('.ch button').textContent, going: [...document.querySelectorAll('.cluster .item')].filter((x) => x.getAttribute('aria-checked') === 'true').map((x) => x.dataset.id), off: [...document.querySelectorAll('.cluster .item.off')].map((x) => x.dataset.id), n: document.querySelectorAll('.cluster .item').length, tab: document.getElementById('mineSub').textContent });
+    const tap = async (id) => { await page.tap(`.cluster .item[data-id="${id}"]`); return page.eval(state); };
+    const open0 = { head: '時間撞場，選一組', button: '🎲 抽', going: [], off: [], n: 2, tab: '撞 1' };
+    assert.deepEqual(await page.eval(state), open0);
+    assert.deepEqual(await tap(a.id), { head: '撞場已決定', button: '🎲 重抽', going: [a.id], off: [b.id], n: 2, tab: '' });
+    assert.deepEqual(await tap(b.id), { head: '撞場已決定', button: '🎲 重抽', going: [b.id], off: [a.id], n: 2, tab: '' });
+    await page.tap('.ch button');
+    assert.equal(await page.eval(() => document.querySelectorAll('#sheet .cand').length), 2, 'drawing again takes both');
+    await page.tap('[data-act="close"]');
+    await page.until(() => document.getElementById('sheet').hidden);
+    assert.deepEqual(await tap(b.id), open0);
+    // A long gap is said, and every set says its stage in that stage's colour.
+    assert.match(await page.eval(() => document.querySelector('.gap').textContent), /^空檔 /);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.item .stg')].map((x) => [x.textContent, getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)'])).then((x) => x.every(([n, c]) => n && c)), true);
+    assert.ok(await page.eval(() => [...document.querySelectorAll('.mday h2')].some((h) => h.textContent === '3/20 星期六')));
+    await closePage(page);
+  } finally { await srv.close(); }
+});
+
+test('megaport2027: the card is glass, not coloured: the name, the stage’s tag with the time, and what to press come first', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    for (const [width, height, opt] of [[390, 844, {}], [320, 568, {}], [874, 402, { safeArea: { top: 0, bottom: 21, left: 62, right: 62 } }]]) {
+      const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width, height, seed: { ...TRY_SEEN, 'fp:megaport2027:picks': JSON.stringify({ v: 1, picks: ['act-a1'], prefs: [], tbc: true, t: 1 }) }, ...opt });
+      const at = `${width}×${height}`;
+      for (const id of ['act-enno-cheng', 'act-a0', 'act-imdifficult']) {
+        await page.eval((x) => { document.getElementById('tabActs').click(); document.querySelector(`.act[data-id="${x}"] .act-open`).click(); }, id);
+        await page.eval(CARD_IN);
+        const look = await page.eval(() => {
+          const box = (q) => document.querySelector(q).getBoundingClientRect(); const c = box('#lpCard'); const top = box('.lp-top'); const css = (q) => getComputedStyle(document.querySelector(q)); const none = 'rgba(0, 0, 0, 0)';
+          const inside = ['#lpName', '.lp-when', '#lpAct'].every((q) => box(q).top >= top.top && box(q).bottom <= top.bottom && box(q).left >= top.left && box(q).right <= top.right);
+          return { first: top.top - c.top < 40, plain: css('.lp-top').backgroundColor === none, tag: css('.lp-when .stg').backgroundColor !== none, glass: /blur/.test(css('#lpCard').backdropFilter), inside, fits: [...document.querySelectorAll('.lp-top *:not(.sr-only)')].every((x) => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline'), tap: [...document.querySelectorAll('.lp-btns button')].every((b) => b.getBoundingClientRect().height >= 44) };
+        });
+        assert.deepEqual(look, { first: true, plain: true, tag: true, glass: true, inside: true, fits: true, tap: true }, `${at} ${id}`);
+        await page.eval(() => document.getElementById('lpBackdrop').click());
+        await page.until(() => document.getElementById('lpCard').hidden);
+      }
       await closePage(page);
     }
   } finally { await srv.close(); }
