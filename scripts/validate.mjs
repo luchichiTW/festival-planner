@@ -83,6 +83,12 @@ export function listEvents() {
 
 export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
+// Width and height of a PNG, or null when the file is not one.
+export function pngSize(file) {
+  const b = fs.readFileSync(file);
+  return b.toString('latin1', 1, 4) === 'PNG' ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null;
+}
+
 // What the homepage (fp-home, dist-site/) serves at the top of chiparashi.tw. tests/site.test.mjs checks the list
 // against the build.
 export const HOME_PATHS = ['claude', 'privacy', 'icons', 'index.html', 'llms.txt', 'og.png', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png'];
@@ -280,7 +286,11 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
   // The two lines right of the wordmark (date over place); the year then leaves the wordmark.
   if (ev.header !== undefined && (!ev.header?.date || !ev.header?.place)) err('event.json: header 要有 date 和 place（標題右邊的兩行）');
   checkInstallSteps(ev, dir, err);
-  for (const f of [ev.css, ev.fonts?.display?.file, ev.fonts?.mono?.file, ev.icons?.svg, ev.icons?.maskable, ...Object.values(ev.icons?.png || {})]) {
+  if (ev.ogImage && fs.existsSync(path.join(dir, ev.ogImage))) {
+    const [w, h] = pngSize(path.join(dir, ev.ogImage)) || [];
+    if (!w || w < 1200 || Math.abs(w / h - 1200 / 630) > 0.01) err(`event.json: ogImage 要是 PNG，1200×630 或同比例的整數倍（現在 ${w ? `${w}×${h}` : '不是 PNG'}）`);
+  }
+  for (const f of [ev.ogImage, ev.css, ev.fonts?.display?.file, ev.fonts?.mono?.file, ev.icons?.svg, ev.icons?.maskable, ...Object.values(ev.icons?.png || {})]) {
     if (f && !fs.existsSync(path.join(dir, f))) err(`event.json: 找不到檔案 ${f}`);
   }
 

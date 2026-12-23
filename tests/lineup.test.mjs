@@ -114,6 +114,15 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   // Chinese beside Latin letters or digits gets a space: 大港開唱 2027 已公布.
   assert.ok(desc.startsWith(`${ev.name}${/[A-Za-z0-9]$/.test(ev.name) ? ' ' : ''}已公布 ${lineup.length} 組`), desc);
   assert.equal(unesc(/<meta property="og:description" content="([^"]*)">/.exec(html)[1]), desc, 'the link preview says the same');
+  // A shared link shows event.json's ogImage: a wide picture, by its full address and under its own file name.
+  const tags = Object.fromEntries([...html.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  assert.equal(tags['og:image'], `${ev.urls.site}og-image.png`);
+  const og = fs.readFileSync(path.join(site, 'og-image.png'));
+  assert.equal(og.toString('latin1', 1, 4), 'PNG');
+  assert.deepEqual([tags['og:image:width'], tags['og:image:height']], [String(og.readUInt32BE(16)), String(og.readUInt32BE(20))], 'its real size');
+  assert.equal(og.readUInt32BE(16) / og.readUInt32BE(20), 1200 / 630, 'the shape link previews show');
+  assert.ok(tags['og:image:alt'].includes(ev.name));
+  assert.equal(tags['twitter:card'], 'summary_large_image');
   assert.ok(desc.includes(slash(ev.dataDate)), 'data date in the description');
   assert.ok(desc.includes(lineup[0].name), 'names the first acts');
   assert.match(html, new RegExp(`<link rel="canonical" href="${ev.urls.site}">`));
@@ -127,9 +136,9 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.match(sw, /const CACHE = "fp-megaport2027-lineup-test";/);
   assert.match(sw, /const PREFIX = "fp-megaport2027-";/);
   const files = JSON.parse(/const FILES = (.*);\n/.exec(sw)[1]);
-  // (Not the Markdown copy: the page never shows it. Not home/index.html and home/first/index.html, the same page at its Home Screen addresses:
+  // (Not the Markdown copy or the link-preview picture: the page never shows them. Not home/index.html and home/first/index.html, the same page at its Home Screen addresses:
   // the service worker answers it with './', tests/home-path.test.mjs.)
-  const shown = fs.readdirSync(site, { recursive: true }).filter((f) => fs.statSync(path.join(site, f)).isFile() && !['index.html', 'index.md', 'sw.js', path.join('home', 'index.html'), path.join('home', 'first', 'index.html')].includes(f));
+  const shown = fs.readdirSync(site, { recursive: true }).filter((f) => fs.statSync(path.join(site, f)).isFile() && !['index.html', 'index.md', 'og-image.png', 'sw.js', path.join('home', 'index.html'), path.join('home', 'first', 'index.html')].includes(f));
   assert.deepEqual(files.filter((f) => f !== './').sort(), shown.map((f) => f.split(path.sep).join('/')).sort(), 'every file of the page is cached');
   assert.ok(files.includes('./'));
   assert.doesNotMatch(html, /application\/ld\+json/, 'no structured data until the dates are official');

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, lineupOrder, LINEUP_LINKS, host } from './validate.mjs';
+import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, lineupOrder, LINEUP_LINKS, host, pngSize } from './validate.mjs';
 import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES, mdEsc } from './lib/pages.mjs';
 import { aboutForPage, webAppJsonLd, PRIVACY_PATH, PRIVACY_UPDATED } from './lib/copy.mjs';
 
@@ -231,8 +231,17 @@ function writeHomePage(site, ev) {
   }
 }
 
+// event.json "ogImage", the wide picture a shared link shows: copied next to the page under its own file name.
+function copyOgImage(ev, dir, site) {
+  if (!ev.ogImage) return null;
+  const name = path.basename(ev.ogImage);
+  const [width, height] = pngSize(path.join(dir, ev.ogImage));
+  fs.copyFileSync(path.join(dir, ev.ogImage), path.join(site, name));
+  return { name, width, height };
+}
+
 // The pages built before the timetable is out ("status" tba or lineup): a fresh folder with the event's icons and
-// fonts, and the <head> lines they share — title, description, canonical, a link preview with the square icon.
+// fonts, and the <head> lines they share — title, description, canonical, a link preview with ogImage or the square icon.
 // No artifact. The tba page has no service worker; the lineup page adds the planner's (buildLineup).
 function onePage({ event: ev, dir }, out, { title, description }) {
   const site = path.join(out, ev.slug);
@@ -248,17 +257,20 @@ function onePage({ event: ev, dir }, out, { title, description }) {
     if (f) { fs.mkdirSync(path.join(site, 'fonts'), { recursive: true }); copy(f, fontName(f)); }
   }
   const base = ev.urls?.site || '';
+  const og = copyOgImage(ev, dir, site);
+  const preview = og ? { ...og, alt: `${ev.name} 排團工具：手機上的時間表，和自己選好的團`, card: 'summary_large_image' }
+    : icon['512'] ? { name: icon['512'], width: 512, height: 512, alt: `${ev.name} 的圖示`, card: 'summary' } : null;
   const head = `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="${esc(ev.icons?.themeColor || ev.theme.dark.bg)}">
 ${base ? `<link rel="canonical" href="${esc(base)}">\n<meta property="og:type" content="website">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(description)}">\n<meta property="og:url" content="${esc(base)}">` : ''}
-${base && icon['512'] ? `<meta property="og:image" content="${esc(base)}icon-512.png">\n<meta property="og:image:width" content="512">\n<meta property="og:image:height" content="512">\n<meta property="og:image:alt" content="${esc(ev.name)} 的圖示">\n<meta name="twitter:card" content="summary">` : ''}
+${base && preview ? `<meta property="og:image" content="${esc(base)}${preview.name}">\n<meta property="og:image:width" content="${preview.width}">\n<meta property="og:image:height" content="${preview.height}">\n<meta property="og:image:alt" content="${esc(preview.alt)}">\n<meta name="twitter:card" content="${preview.card}">` : ''}
 ${icon.svg ? '<link rel="icon" href="icon.svg" type="image/svg+xml">' : icon['192'] ? '<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">' : ''}
 ${icon['180'] ? '<link rel="apple-touch-icon" href="icon-180.png">' : ''}`;
   const css = (file) => `${themeCSS({ ...ev, stages: ev.stages || [] }, fontName)}\n${read(path.join(CORE, file))}${ev.css ? '\n' + read(path.join(dir, ev.css)) : ''}`;
-  return { site, head, css, icon };
+  return { site, head, css, icon, og };
 }
 
 // "status": "tba": one page in the event's colours saying the details are on the way.
@@ -331,7 +343,7 @@ function buildLineup(loaded, out) {
   const n = lineup.length;
   const title = `${ev.name} 陣容・排團工具`;
   const description = `${spaced(ev.name)}已公布 ${n} 組陣容：${firstNames(lineup.map((a) => a.name))}（${slashDate(ev.dataDate)} 更新）。時間表公布後，這裡會變成排團工具。`;
-  const { site, head, css, icon } = onePage(loaded, out, { title, description });
+  const { site, head, css, icon, og } = onePage(loaded, out, { title, description });
   const build = buildId(); // once: the page and its service worker carry the same version
   // It can go on the Home Screen as the planner it will become; on an iPhone the 想看 card shows Safari's steps.
   writeManifest(site, ev, icon, ev.icons?.themeColor || ev.theme.dark.bg);
@@ -487,8 +499,9 @@ ${read(path.join(CORE, 'offline.js'))}
     // Where the facts come from. Not the footer's 非官方 line: only the page itself says that (tests/site.test.mjs).
     ev.sourceNote,
   ].join('\n') + '\n');
-  // Offline like the planner: the page and every file next to it (icons, manifest, pictures), not the Markdown copy.
-  const files = fs.readdirSync(site, { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => fs.statSync(path.join(site, f)).isFile() && f !== 'index.html' && f !== 'index.md').sort();
+  // Offline like the planner: the page and every file next to it (icons, manifest, pictures), not the Markdown copy
+  // or the link-preview picture, which the page itself never shows.
+  const files = fs.readdirSync(site, { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => fs.statSync(path.join(site, f)).isFile() && f !== 'index.html' && f !== 'index.md' && f !== og?.name).sort();
   writeServiceWorker(site, ev.slug, build, ['./', ...files], { homePath: ev.features?.homePath });
   writeHomePage(site, ev);
   writeRouting(out);
@@ -587,10 +600,10 @@ export function buildEvent(loaded, { releaseArtifact = false, out = path.join(RO
   }
   const scripts = ['data.js', ...CORE_JS].map((f) => `<script src="${f}"></script>`).join('\n');
   // features.pages: the timetable as text in the page, artist pages, the Claude page, metadata (scripts/lib/pages.mjs).
+  const og = ev.features?.pages ? copyOgImage(ev, dir, site) : null;
   const pg = ev.features?.pages
-    ? makePages({ ev, schedule, artists, site, out, pageCSS: themeCSS(ev, fontName) + '\n' + read(path.join(CORE, 'page.css')) })
+    ? makePages({ ev, og, schedule, artists, site, out, pageCSS: themeCSS(ev, fontName) + '\n' + read(path.join(CORE, 'page.css')) })
     : null;
-  if (pg && ev.ogImage) fs.copyFileSync(path.join(dir, ev.ogImage), path.join(site, 'og.png'));
   const page = pg
     ? { title: esc(pg.appTitle), description: esc(pg.appDesc), head: `${head}\n${pg.appHead}`, static: pg.staticBlock }
     : { static: '' };

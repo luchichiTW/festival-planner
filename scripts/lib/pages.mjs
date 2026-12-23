@@ -70,7 +70,7 @@ export const CLAUDE_FEATURES = [
 
 export function hasPage(a) { return !!(a && a.slug && (a.bio || Object.keys(a.links || {}).length)); }
 
-export function makePages({ ev, schedule, artists, site, out, pageCSS }) {
+export function makePages({ ev, og, schedule, artists, site, out, pageCSS }) {
   const base = ev.urls.site;
   const stage = (id) => ev.stages.find((s) => s.id === id);
   const dayOf = (s) => ev.days[s.day - 1];
@@ -139,9 +139,7 @@ export function makePages({ ev, schedule, artists, site, out, pageCSS }) {
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:url" content="${base + p}">`,
-    `<meta property="og:image" content="${base}og.png">`,
-    '<meta property="og:image:width" content="1200">',
-    '<meta property="og:image:height" content="630">',
+    ...(og ? [`<meta property="og:image" content="${base}${og.name}">`, `<meta property="og:image:width" content="${og.width}">`, `<meta property="og:image:height" content="${og.height}">`] : []),
     '<meta property="og:locale" content="zh_TW">',
     '<meta name="twitter:card" content="summary_large_image">',
     `<script type="application/ld+json">${ld({ '@context': 'https://schema.org', '@graph': graph })}</script>`,

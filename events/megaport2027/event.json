@@ -20,6 +20,7 @@
       "blow.streetvoice.com"
     ]
   },
+  "ogImage": "assets/og-image.png",
   "status": "lineup",
   "features": { "homePath": true },
   "demo": "vagabond2026",

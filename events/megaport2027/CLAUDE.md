@@ -30,8 +30,13 @@
 2. 有新增或改動：`node scripts/lineup.mjs megaport2027 --write`（新的組 `added` 記今天），新的組照上面的規則寫簡介（先官網、再吹音樂），`node scripts/validate.mjs megaport2027`、`npm test`。
 3. 做預覽給 Chi 看，Chi 說發版才部署（只換內容，部署後跟 chiparashi session 回報）。
 
+## 分享預覽圖
+
+`assets/og-image.png`（2400×1260，1200×630 的兩倍，小字才不會糊）。四周留 60px，深色底加橘紅光暈。左邊「大港開唱 2027」漸層大字、「排團工具」、「撞團幫你抽籤・免登入・離線可用」；右邊兩支一樣大的 iPhone（照實機比例）：後面橫的是時間表，前面直的是選好的團（有撞團）。現在的舞台沿用 2026、時間是隨便排的，所以右下角寫「手機畫面為示意，舞台與時間以官方公布為準」。
+
 ## 時間表公布後
 
 1. 照 `events/megaport2026/` 的做法轉時間表（資料規則見 [megaport2026 的 CLAUDE.md](../megaport2026/CLAUDE.md)），放進 `data/schedule.json`；簡介沿用這裡的規則，不改回照貼官方原文。
 2. `event.json` 補 `days`、`stages`、`subtitle` 等，拿掉 `status`、`demo`、`urls.lineup`。`data/lineup.json` 留著：大家在陣容頁標的「想看」要靠它換成團序，`node scripts/validate.mjs megaport2027` 會列出對不上場次的組，在那一場加 `"lineup": "<id>"`。
-3. 照根目錄 CLAUDE.md「新增一個活動」的檢查與測試做完再部署；再部署一次 `site`，首頁的票券才會換成日期與倒數。
+3. 分享預覽圖換成 2027 真正的時間表，拿掉「示意」那行；標題改成「大港開唱 2027 時間表・排團工具」。
+4. 照根目錄 CLAUDE.md「新增一個活動」的檢查與測試做完再部署；再部署一次 `site`，首頁的票券才會換成日期與倒數。
