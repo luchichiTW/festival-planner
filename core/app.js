@@ -1253,8 +1253,8 @@
     else if (act === 'spin') spin();
     else if (act === 'accept') accept();
     else if (act === 'import') runImport();
-    else if (act === 'ob-next' && ob) showStep(ob.i + 1);
-    else if (act === 'ob-back' && ob) showStep(ob.i - 1);
+    else if (act === 'ob-next' && ob) showStep(ob.i + 1, !e.detail);
+    else if (act === 'ob-back' && ob) showStep(ob.i - 1, !e.detail);
     else if (act === 'ob-skip') closeSheet();
     else if (act === 'ob-done') closeSheet();
     else if (act === 'privacy') openPrivacySheet();
@@ -1279,6 +1279,8 @@
   const obAddOns = []; // { id, icon, keep, title(), body(), cta?() → { act, label }, act?(name, button), due?(), seen?() }
   let ob = null; // { steps, i, shown }
 
+  // features.simple: the card's second line, on which stage and when.
+  const whenLine = (s) => `<p class="lp-when"><span class="stg">${esc(s.stage.short)}</span><span>${span(s, ' – ')}${comma}</span><span>${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span></p>`;
   // The example artist card: event.json "onboardExample" (a show id), else the first set with players.
   function exampleShow() {
     return BYID.get(EVT.onboardExample) || SHOWS.find((s) => ARTISTS[s.name]?.embeds) || SHOWS[0];
@@ -1294,8 +1296,8 @@
       const plats = E ? [...new Set(E.platforms.filter((k) => embeds[k]).map((k) => E.label(k)))] : [];
       return `<p class="ob-desc">${TBC && !playable() ? t('長按任一演出，就能看表演者介紹和官方連結。') : t('長按任一演出，就能看表演者介紹、試聽串流音樂。')}</p>
         <div class="ob-mock" aria-hidden="true">
-          <div class="lp-head" style="--c:${s.stage.c}"><span class="pill">${esc(s.stage.short)}</span><span class="lp-time">${span(s, ' – ')}</span><span class="lp-dur">${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span></div>
-          <p class="lp-name">${esc(s.label)}</p>
+          ${SIMPLE ? `<div class="lp-top" style="--c:${s.stage.c}"><p class="lp-name">${esc(s.label)}</p>${whenLine(s)}</div>` : `<div class="lp-head" style="--c:${s.stage.c}"><span class="pill">${esc(s.stage.short)}</span><span class="lp-time">${span(s, ' – ')}</span><span class="lp-dur">${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span></div>
+          <p class="lp-name">${esc(s.label)}</p>`}
           ${plats.length > 1 ? `<div class="emb-seg ob-seg">${plats.map((p, i) => `<button type="button" tabindex="-1" aria-selected="${i === 0}">${esc(p)}</button>`).join('')}</div>` : ''}
           ${playable() ? `<button type="button" class="ob-player ob-play" data-act="ob-play">▶ ${t('點一下試聽')}</button><div class="lp-embed ob-embed" hidden></div>` : TBC ? '' : `<div class="ob-player">♫ ${t('串流音樂預覽')}</div>`}
         </div>`;
@@ -1334,7 +1336,7 @@
     body: () => `<p class="ob-desc">${t('切換「我的」看已選的演出和撞場，撞在一起可以抽籤決定。')}${$('mapBtn') ? t(window.FP_VENUE?.info?.length ? '下方的 i 按鈕可以看場地圖和入場資訊。' : '下方的地圖按鈕可以看場地圖。') : ''}${hasBigInt ? t('換手機前，到「我的」按「複製備份連結」就能搬過去。') : ''}</p>`,
   };
 
-  function showStep(i) {
+  function showStep(i, byKey) { // byKey: Enter or space pressed the button (a click without a pointer)
     if (!ob || i < 0 || i >= ob.steps.length) return;
     ob.i = i;
     ob.shown.add(i);
@@ -1353,7 +1355,7 @@
       ${steps.length > 1 ? `<div class="ob-dots" role="img" aria-label="${esc(t('第 {i} 步，共 {n} 步', { i: i + 1, n: steps.length }))}">${steps.map((_, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
       <div class="sheet-actions">${left ? `<button type="button" class="ghost" data-act="${left[0]}">${esc(left[1])}</button>` : ''}<button type="button" class="primary" data-act="${esc(right[0])}"${right[2] ? ` aria-label="${esc(right[2])}"` : ''}>${esc(right[1])}</button></div>`;
     sheet.scrollTop = 0;
-    if (!sheet.hidden) sheet.querySelector('.primary').focus({ preventScroll: true });
+    if (!sheet.hidden) (byKey ? sheet.querySelector('.primary') : sheet).focus({ preventScroll: true }); // after a tap, no button wears a focus ring
   }
 
   function startOnboard() {
@@ -1549,13 +1551,12 @@
     // .lp-main holds everything but the intro: one column on a phone, the left of two on a wide, short screen.
     // features.simple: the name, the stage and time, and what to press, together at the top (.lp-top); the way out first.
     const close = `<button type="button" class="sr-only" data-lp="close">${t('關閉')}</button>`;
-    const when = `${span(s, ' – ')}`;
     lpCard.innerHTML = `<div class="lp-main">
       ${SIMPLE ? `<div class="lp-top" style="--c:${s.stage.c}">${close}<h2 class="lp-name${s.label.length > 12 ? ' long' : ''}" id="lpName">${esc(s.label)}</h2>
-        <p class="lp-when"><span class="stg">${esc(s.stage.short)}</span><span>${when}${comma}</span><span>${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span></p>
+        ${whenLine(s)}
         <div class="lp-act" id="lpAct"></div></div>` : `<div class="lp-head" style="--c:${s.stage.c}">
         <span class="pill">${esc(s.stage.short)}</span>
-        <span class="lp-time">${when}</span>
+        <span class="lp-time">${span(s, ' – ')}</span>
         <span class="lp-dur">${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span>
         ${close}
       </div>
@@ -1593,12 +1594,12 @@
     const on = picks.has(s.id);
     const alt = on && isAlt(s.id);
     const others = [...picks].filter((id) => id !== s.id && !isAlt(id)).map((id) => BYID.get(id)).filter((o) => overlap(o, s));
-    const names = (list) => list.map((o) => `${fmt(o.start)} ${esc(o.label)}`).join(listSep);
+    const names = (list) => list.map((o) => `${fmt(o.start)}&nbsp;${esc(o.label)}`).join(listSep); // a line never ends between a time and its act
     const btn = (act, label, cls) => `<button type="button" class="${cls}" data-lp-act="${act}">${label}</button>`;
     let html;
-    if (!on && others.length) {
+    if (!on && others.length) { // features.simple: one button; the other set stays in 我的 as the alternate, a tap away
       html = `<div class="lp-warn"><b>${t('時間撞場')}</b>${t('你選了 {list}', { list: names(others) })}</div>
-        <div class="lp-btns">${btn('add', t('也加入，之後再選'), 'ghost')}${btn('choose-add', t('選這場'), 'primary')}</div>`;
+        <div class="lp-btns">${SIMPLE ? '' : btn('add', t('也加入，之後再選'), 'ghost')}${btn('choose-add', t('選這場'), 'primary')}</div>`;
     } else if (!on) {
       html = `<div class="lp-btns">${btn('add', t('聽這個'), 'primary')}</div>`;
     } else if (alt) {

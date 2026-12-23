@@ -2615,12 +2615,13 @@ test('megaport2027: the artist card pops up in the middle and holds still while 
       assert.deepEqual(await press('[data-lp-act="remove"]'), first, `${at}: taken out`);
       await page.eval(() => document.getElementById('lpBackdrop').click());
       await page.until(() => document.getElementById('lpCard').hidden);
-      // A set that clashes with a pick: adding it and settling the clash leave the buttons where they are.
+      // A set that clashes with a pick: choosing it settles the clash and leaves the buttons where they are.
       await page.eval((id) => { document.querySelector(`.act[data-id="${id}"] .act-want`).click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); }, clashing);
       await page.eval(CARD_IN);
       const clash = await page.eval(look);
-      assert.deepEqual(await press('[data-lp-act="add"]'), clash, `${at}: both picked`);
-      assert.deepEqual(await press('[data-lp-act="choose"]'), clash, `${at}: decided`);
+      assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.lp-btns button')].map((b) => b.textContent)), ['選這場'], `${at}: one thing to press`);
+      assert.deepEqual(await press('[data-lp-act="choose-add"]'), clash, `${at}: picked and decided`);
+      assert.deepEqual(await page.eval(() => { const v = JSON.parse(localStorage.getItem('fp:megaport2027:picks')); return [v.picks.length, v.prefs]; }), [2, ['act-a0']], `${at}: the other one stays, as the alternate`);
       assert.equal(await page.eval(() => [...document.querySelectorAll('.lp-btns button')].every((b) => b.scrollWidth <= b.clientWidth + 1)), true, `${at}: button labels fit`);
       await page.eval(() => localStorage.removeItem('fp:megaport2027:picks'));
       await closePage(page);
@@ -2644,7 +2645,7 @@ test('megaport2027: the board reaches every edge of the window, with no frame an
           frame: [px(css(b).borderTopWidth), px(css(b).borderLeftWidth), px(css(b).borderTopLeftRadius)],
           board: [Math.round(box(b).left), innerWidth - Math.round(box(b).right), innerHeight - Math.round(box(b).bottom)],
           header: css(top).display === 'none' ? [0, 0, 0] : [Math.round(box(top).left), innerWidth - Math.round(box(top).right), Math.round(box(b).top - box(top).bottom)],
-          rail: Math.round(box(document.querySelector('.times')).left), railClear: ['.times', '.corner'].every((q) => css(document.querySelector(q)).backgroundColor === 'rgba(0, 0, 0, 0)' && css(document.querySelector(q)).backgroundImage === 'none'),
+          rail: Math.round(box(document.querySelector('.times')).left), railClear: css(document.querySelector('.times')).backgroundColor === 'rgba(0, 0, 0, 0)' && css(document.querySelector('.times')).backgroundImage === 'none' && box(document.querySelector('.corner')).bottom <= box(document.querySelector('.sh')).bottom, // the corner hides the hours behind the stage names, and nothing below them
           headsMeetCols: heads.every((h, i) => Math.abs(box(h).left - box(cols[i]).left) < 1 && box(h).bottom >= box(cols[i]).top),
           toBottom: cols.every((c) => box(c).bottom >= innerHeight - 1),
           plain: cols.every((c) => css(c).backgroundColor === 'rgba(0, 0, 0, 0)'), squares: new Set(heads.map((h) => css(h.querySelector('b'), '::before').backgroundColor)).size,
@@ -2729,6 +2730,72 @@ test('megaport2027: a clash in 我的 is settled by tapping a set, changed by ta
     assert.match(await page.eval(() => document.querySelector('.gap').textContent), /^空檔 /);
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.item .stg')].map((x) => [x.textContent, getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)'])).then((x) => x.every(([n, c]) => n && c)), true);
     assert.ok(await page.eval(() => [...document.querySelectorAll('.mday h2')].some((h) => h.textContent === '3/20 星期六')));
+    await closePage(page);
+  } finally { await srv.close(); }
+});
+
+// Chi's phone, 2026-12-23: the hours ran over the stage names, and the note's whole row hid the timetable beside the pill.
+test('megaport2027: scrolled down, the hours pass under the stage names, and the note floats without hiding what is beside it', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    for (const [width, height, opt] of [[375, 812, {}], [874, 402, { safeArea: { top: 0, bottom: 21, left: 62, right: 62 } }]]) {
+      const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width, height, seed: TRY_SEEN, ...opt });
+      const got = await page.eval(() => {
+        const b = document.getElementById('board'); const box = (q) => document.querySelector(q).getBoundingClientRect();
+        // What shows counts, not what takes a tap: a see-through corner does not hide an hour.
+        const paints = getComputedStyle(document.querySelector('.corner')).backgroundImage !== 'none';
+        const st = document.createElement('style'); st.textContent = `.times, .hl { pointer-events: auto !important; } .corner { pointer-events: ${paints ? 'auto' : 'none'} !important; }`; document.head.append(st);
+        const over = []; let seen = 0;
+        for (const x of [0, 90, 201]) for (let y = 0; y <= b.scrollHeight - b.clientHeight; y += 15) {
+          b.scrollTo({ left: x, top: y, behavior: 'instant' });
+          const top = b.getBoundingClientRect().top;
+          for (const h of document.querySelectorAll('.hl')) { const r = h.getBoundingClientRect(); const cy = (r.top + r.bottom) / 2; if (cy < top + 2 || cy > top + 36) continue; seen++; if (document.elementFromPoint((r.left + r.right) / 2, cy)?.closest('.hl, .times')) over.push([x, y, h.textContent]); }
+        }
+        // Beside the pill, at its middle: a set there shows and takes the tap.
+        let beside = 0; const pill = box('.tbc-note b'); const cy = (pill.top + pill.bottom) / 2;
+        for (let y = 0; y <= b.scrollHeight - b.clientHeight; y += 15) { b.scrollTo({ left: 0, top: y, behavior: 'instant' }); if (document.elementFromPoint(pill.left - 12, cy)?.closest('.block')) beside++; }
+        b.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+        const firstSet = Math.min(...[...document.querySelectorAll('.block')].map((x) => x.getBoundingClientRect().top));
+        return { seen: seen > 0, over: over.slice(0, 5), beside: beside > 0, row: Math.round(box('.tbc-note').height), clearAtRest: pill.bottom <= firstSet };
+      });
+      assert.deepEqual(got, { seen: true, over: [], beside: true, row: 0, clearAtRest: true }, `${width}×${height}`);
+      await closePage(page);
+    }
+  } finally { await srv.close(); }
+});
+
+test('megaport2027: the card’s buttons keep to one line in every state, on a small phone and in English too', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    for (const [width, lang] of [[402, 'zh'], [390, 'zh'], [320, 'zh'], [390, 'en'], [320, 'en']]) {
+      const picks = (ids, prefs = []) => JSON.stringify({ v: 1, picks: ids, prefs, tbc: true, t: 1 });
+      const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width, height: 844, seed: { ...TRY_SEEN, 'fp:megaport2027:lang': lang } });
+      const seen = new Set();
+      for (const p of [picks([]), picks(['act-a1']), picks(['act-a1', 'act-a0']), picks(['act-a1', 'act-a0'], ['act-a1']), picks(['act-a1', 'act-a0'], ['act-a0'])]) {
+        await page.eval((v) => localStorage.setItem('fp:megaport2027:picks', v), p);
+        await page.reload();
+        await page.until(() => document.querySelector('.act, #tabActs'));
+        await page.eval(() => { document.getElementById('tabActs').click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); });
+        await page.eval(CARD_IN);
+        const b = await page.eval(() => { const row = document.querySelector('.lp-btns').getBoundingClientRect(); return [...document.querySelectorAll('.lp-btns button')].map((x) => { const r = x.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(x); const t = range.getBoundingClientRect(); return { text: x.textContent, one: r.height <= 45 && range.getClientRects().length === 1, inside: r.left >= row.left - 1 && r.right <= row.right + 1 && t.left >= r.left + 4 && t.right <= r.right - 4 }; }); });
+        for (const x of b) { seen.add(x.text); assert.ok(x.one && x.inside, `${width} ${lang} ${JSON.stringify(x)}`); }
+      }
+      assert.deepEqual([...seen].sort(), (lang === 'zh' ? ['聽這個', '選這場', '移除'] : ['Catch this', 'Pick this', 'Remove']).sort(), 'three words for every state');
+      await page.eval(() => localStorage.clear()); // the next page starts from its own language
+      await closePage(page);
+    }
+  } finally { await srv.close(); }
+});
+
+test('megaport2027: the walkthrough’s example card looks like the real one, and a tapped step wears no focus ring', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width: 390, height: 844, onboard: true, ua: UA.iphone });
+    await onStep(page, '先玩玩看怎麼排團');
+    await page.tap('#sheet [data-act="ob-next"]');
+    await onStep(page, '長按查看表演者資訊');
+    const look = await page.eval(() => { const m = document.querySelector('.ob-mock'); const css = (q) => getComputedStyle(m.querySelector(q)); return { stage: !!m.querySelector('.lp-top .stg'), old: !!m.querySelector('.pill, .lp-head'), centred: css('.lp-top').textAlign, dashed: css('.ob-play').borderTopStyle, border: getComputedStyle(m).borderTopWidth, ring: getComputedStyle(document.activeElement).outlineStyle, inSheet: document.getElementById('sheet').contains(document.activeElement) }; });
+    assert.deepEqual(look, { stage: true, old: false, centred: 'center', dashed: 'none', border: '0px', ring: 'none', inSheet: true });
     await closePage(page);
   } finally { await srv.close(); }
 });
