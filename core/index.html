@@ -23,10 +23,10 @@
   </header>
 
   <main class="view">
-    <section class="pick" id="pickView" aria-label="時間表" data-i18n-attr="aria-label">
+    <section class="pick" id="pickView"{{unquoted}} aria-label="時間表" data-i18n-attr="aria-label">
       <div class="board" id="board"><div class="grid" id="grid"></div></div>
     </section>
-    <section class="mine" id="mineView" aria-label="我的" data-i18n-attr="aria-label" hidden>
+    <section class="mine" id="mineView"{{unquoted}} aria-label="我的" data-i18n-attr="aria-label" hidden>
       <div class="mine-in" id="mineIn"></div>
     </section>
 {{actsView}}{{static}}
@@ -49,10 +49,10 @@
 </div>
 
 <div class="scrim" id="scrim" hidden></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1" hidden></div>
+<div class="sheet" id="sheet"{{unquoted}} role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1" hidden></div>
 <div class="sp-scrim" id="spScrim" hidden></div>
 <div class="sp" id="sp" role="dialog" aria-modal="true" aria-label="搜尋藝人" data-i18n-attr="aria-label" hidden>
-  <div class="sp-res" id="spRes"></div>
+  <div class="sp-res" id="spRes"{{unquoted}}></div>
   <div class="sp-bar">
     <label class="sp-field">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none"/><path d="M20 20l-4.2-4.2"/></svg>
@@ -62,7 +62,7 @@
   </div>
 </div>
 <div class="lp-backdrop" id="lpBackdrop" hidden></div>
-<div class="lp-card" id="lpCard" role="dialog" aria-modal="true" aria-labelledby="lpName" hidden></div>
+<div class="lp-card" id="lpCard"{{unquoted}} role="dialog" aria-modal="true" aria-labelledby="lpName" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!-- /fp:body -->
 {{scripts}}

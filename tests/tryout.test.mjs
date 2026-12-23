@@ -13,6 +13,9 @@ import { syncTryout } from '../scripts/lineup.mjs';
 
 const SLUG = 'megaport2027';
 const clone = (o) => JSON.parse(JSON.stringify(o));
+// Every element marked data-nosnippet, by id, and the ones that show a set's time. Google takes it on span, div and section.
+const noSnippet = (html) => [...html.matchAll(/<(\w+)([^>]*)\sdata-nosnippet(?=[\s>])[^>]*>/g)].map((m) => { assert.match(m[1], /^(span|div|section)$/); return /\sid="([^"]+)"/.exec(m[0])[1]; }).sort();
+const TIMED = ['lpCard', 'mineView', 'pickView', 'sheet', 'spRes'];
 const CLOCK = /\b\d{1,2}[:：]\d{2}\b/;
 
 test('the sample layout validates, and says no clock time', () => {
@@ -76,6 +79,10 @@ test('the page: the planner, with only announced facts in its text, head and Mar
       assert.doesNotMatch(t, /DAY \d/);
     }
     assert.match(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /\/megaport2027\/\n {2}Link: <index\.md>/);
+    // The made-up times are drawn by script into these; search engines run it, so they are told not to quote them.
+    // What is announced (the acts, their intros) stays quotable.
+    assert.deepEqual(noSnippet(html), TIMED);
+    assert.doesNotMatch(text, /nosnippet/);
     assert.equal(read('home/index.html'), html);
     const sw = read('sw.js');
     assert.ok(!sw.includes('og-image.png') && !sw.includes('index.md'), 'neither goes into the offline cache');
@@ -92,6 +99,18 @@ test('the page: the planner, with only announced facts in its text, head and Mar
     const starts = win.FP_DATA.schedule.map((s) => s.start);
     assert.ok(starts.every((t) => t >= '13:00' && t < '22:00'), 'on the board: afternoon and evening, like the real one');
   } finally { delete process.env.FP_BUILD; fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(`${out}-art`, { recursive: true, force: true }); }
+});
+
+test('a real timetable may be quoted: no data-nosnippet once there is no sample layout', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-tryout-real-'));
+  try {
+    for (const slug of ['vagabond2026', 'megaport2026']) {
+      buildEvent(loadEvent(slug), { out, artifactOut: `${out}-art` });
+      const html = fs.readFileSync(path.join(out, slug, 'index.html'), 'utf8');
+      assert.doesNotMatch(html, /nosnippet/, slug);
+      for (const id of TIMED) assert.ok(html.includes(` id="${id}"`), `${slug}: ${id}`);
+    }
+  } finally { fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(`${out}-art`, { recursive: true, force: true }); }
 });
 
 test('the homepage ticket still waits for dates, and counts the same acts as the page', () => {

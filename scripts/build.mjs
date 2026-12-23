@@ -620,6 +620,9 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     // event.json "header": the year moves from beside the wordmark to the right, as two lines (date over place).
     wordmark: esc(ev.wordmark?.text || ev.shortName), wordmarkSub: ev.header ? '' : esc(ev.wordmark?.sub || ''),
     subtitle: ev.header ? `<span class="ts-l">${esc(ev.header.date)}</span><span class="ts-l">${esc(ev.header.place)}</span>` : esc(ev.subtitle || ''), dayTabs: dayTabs(ev),
+    // The sample layout's times are made up: search engines run the script that draws them, so the boxes they are drawn
+    // into ask not to be quoted in search results. In the HTML from the start, not added by script.
+    unquoted: ev.tryout ? ' data-nosnippet' : '',
     // event.json "tryout": the 陣容 tab (core/app.js) with the lineup page's footer.
     actsView: ev.tryout ? `    <section class="acts" id="actsView" aria-label="陣容" data-i18n-attr="aria-label" hidden><div class="acts-in"><div id="actsIn"></div><footer class="acts-foot"><p id="actsDisclaimer">${UNOFFICIAL.zh}</p><p id="actsSource">${esc(ev.sourceNote)}</p><p>${tryoutFoot(ev)}</p></footer></div></section>\n` : '',
     actsTab: ev.tryout ? `\n        <button type="button" class="tab" id="tabActs" aria-pressed="false"><b data-i18n>陣容</b>${ev.features?.simple ? '' : `<span class="tab-sub">${schedule.length}</span>`}</button>` : '',

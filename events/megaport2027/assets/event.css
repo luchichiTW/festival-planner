@@ -1,10 +1,10 @@
 /* megaport2027 only. The look: like an app that follows Apple's guidelines, and as little on screen as possible (event.json
    features.simple). System type, 11px and up; 44px to tap; a stage's colour means that stage, and fills what you picked;
-   everything else is black, white and grey. No gradients, glows or outlines. */
+   everything else is black, white and grey. No gradients, glows or outlines, but for the wordmark, which keeps its own. */
 :root { --hour: color-mix(in srgb, var(--fg) 82%, var(--bg)); --sys: -apple-system, BlinkMacSystemFont, system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; --body: var(--sys); --display: var(--sys); --mono: var(--sys); }
 body { font-variant-numeric: tabular-nums; }
-.wordmark { color: var(--fg); font: 700 22px/1.2 var(--sys); letter-spacing: 0; text-shadow: none; }
-.wordmark small { margin-left: 6px; color: var(--muted); font: 600 22px/1.2 var(--sys); }
+.wordmark { background: linear-gradient(135deg, #FF6B6B 0%, #F4A261 50%, #FFD93D 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font: 700 22px/1.2 var(--sys); letter-spacing: 0; text-shadow: none; }
+.wordmark small { margin-left: 6px; color: var(--muted); -webkit-text-fill-color: var(--muted); font: 600 22px/1.2 var(--sys); }
 .hdr-btn { box-shadow: none; }
 .hdr-lang { font: 600 15px/1 var(--sys); }
 @media (max-width: 500px) { .top .top-sub { visibility: hidden; } } /* the dates are in the bar below */
