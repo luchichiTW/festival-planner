@@ -196,6 +196,8 @@ function writeServiceWorker(site, slug, build, files, { homePath = false } = {})
 // phone shows /<slug>/home/first/, so the count also says how many phones: the phone keeps one mark in localStorage
 // (fp:<slug>:home-counted = "1"), never sent anywhere. No cookie, no id. If localStorage is blocked it counts as /home/,
 // never as a first open it could not remember.
+// A load in the background (core/offline.js switches a new version in there) is never the first open: nobody opened it,
+// and its report may not leave the phone. It counts as /home/ and leaves the mark for the next open on screen.
 // <base> keeps every relative address (icons, manifest, service worker, pictures) at /<slug>/ whatever the page shows.
 // Goes right after <meta charset>, before anything with a relative address.
 export const HOME_PATHS = ['home/', 'home/first/'];
@@ -211,7 +213,7 @@ function homePathHead(ev) {
   var want = root;
   if (standalone) {
     want = home;
-    try { if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); want = first; } }
+    try { if (document.visibilityState !== 'hidden' && !localStorage.getItem(key)) { localStorage.setItem(key, '1'); want = first; } }
     catch (e) { console.warn('[fp] no localStorage: this Home Screen open counts under ' + home, e); }
   }
   if (p === want) return;

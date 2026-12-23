@@ -22,13 +22,14 @@ function built(e) {
 }
 
 // Runs the page's own head script with a made-up address and display mode; returns the address it leaves.
-function run(html, { path: p, standalone, search = '', hash = '', store = new Map() }) {
+function run(html, { path: p, standalone, search = '', hash = '', store = new Map(), visibility = 'visible' }) {
   const src = /<script>(\(function \(\) \{ \/\* homePath[\s\S]*?)<\/script>/.exec(html)?.[1];
   assert.ok(src, 'the head script');
   const loc = { pathname: p, search, hash };
   const calls = [];
   vm.runInNewContext(src, {
     location: loc,
+    document: { visibilityState: visibility },
     navigator: { standalone: standalone === 'ios' ? true : undefined },
     matchMedia: (q) => ({ matches: standalone === 'android' && q === '(display-mode: standalone)' }),
     window: {},
@@ -71,6 +72,13 @@ test('from the Home Screen the lineup page is /<slug>/home/; in the browser it s
     assert.deepEqual(run(html, { path: '/megaport2027/home/first/', standalone: 'ios', store: first.store }).calls, ['/megaport2027/home/']);
     assert.deepEqual(run(html, { path: '/megaport2027/home/', standalone: 'ios', store: first.store }).calls, [], 'a reload changes nothing');
     assert.equal(run(html, { path: '/megaport2027/', standalone: 'android' }).path, '/megaport2027/home/first/');
+    // Loaded while the app is in the background (offline.js switches a new version in there): nobody opened it and the
+    // report may never leave the phone, so it is not the first open. The next open on screen is, once.
+    const bg = run(html, { path: '/megaport2027/home/', standalone: 'ios', visibility: 'hidden' });
+    assert.equal(bg.path, '/megaport2027/home/');
+    assert.equal(bg.store.size, 0, 'the mark is still free');
+    assert.equal(run(html, { path: '/megaport2027/home/', standalone: 'ios', store: bg.store }).path, '/megaport2027/home/first/');
+    assert.equal(run(html, { path: '/megaport2027/', standalone: 'ios', store: bg.store }).path, '/megaport2027/home/');
     // No localStorage (blocked): counted as a plain Home Screen open, never as a first one it cannot remember.
     const blocked = new Map(); blocked.get = blocked.has = () => { throw new Error('SecurityError'); };
     assert.deepEqual(run(html, { path: '/megaport2027/', standalone: 'ios', store: blocked }).calls, ['/megaport2027/home/']);
