@@ -985,10 +985,16 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
   white-space: nowrap;
 }
 .lp-plat a + a { border-left: 1px solid var(--line); border-radius: 0 9px 9px 0; }
-.lp-plat a:not(:first-child):not(:last-child) { border-radius: 0; }
+.lp-plat:not(.icons) a:not(:first-child):not(:last-child) { border-radius: 0; }
 .lp-plat a:first-child { border-radius: 9px 0 0 9px; }
 @media (hover: hover) { .lp-plat a:hover { background: var(--surface-2); } }
 .lp-plat a:active { background: var(--surface-2); }
+/* features.simple: round icons (core/glyph.js), their names for screen readers only. */
+.lp-plat.icons { flex-wrap: wrap; gap: 10px; padding: 0; border: 0; border-radius: 0; background: none; }
+.lp-plat.icons a { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--bg-2); }
+.lp-plat.icons svg { width: 22px; height: 22px; }
+@media (hover: hover) { .lp-plat.icons a:hover { background: var(--line-2); } }
+.lp-plat.icons a:active { background: var(--line-2); }
 .lp-bio { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
 .lp-bio p { margin: 0; font-size: 13.5px; line-height: 1.75; color: color-mix(in srgb, var(--fg) 82%, var(--bg)); }
 .lp-bio p.lp-none { font-size: 13px; color: var(--muted); }

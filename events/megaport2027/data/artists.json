@@ -249,6 +249,16 @@
     ],
     "social": {
       "instagram": "https://www.instagram.com/enno_cheng/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/0mVEQWHpQc30NdVqwtj8WJ",
+      "apple": "https://music.apple.com/tw/artist/%E9%84%AD%E5%AE%9C%E8%BE%B2/981821881",
+      "youtube": "https://www.youtube.com/channel/UC-qEXmOl78qlMa0Pgj8MkIw"
+    },
+    "embeds": {
+      "spotify": "0mVEQWHpQc30NdVqwtj8WJ",
+      "appleMusic": "1810635857",
+      "youtube": "fe4quGwyJ5s"
     }
   },
   "昆蟲白": {

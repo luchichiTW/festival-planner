@@ -243,7 +243,7 @@ function copyOgImage(ev, dir, site) {
 }
 
 // What a shared link and a search result show: the page's address, its title and description, and the picture.
-const OG_ALT = (ev) => `${ev.name} 排團工具：手機上的時間表，和自己選好的團`;
+const OG_ALT = (ev) => `${ev.name} 排團工具：手機上的時間表，和自己選好的演出`;
 const shareHead = (base, { title, description, preview }) => (base ? [
   `<link rel="canonical" href="${esc(base)}">`,
   '<meta property="og:type" content="website">',
@@ -311,7 +311,7 @@ ${css('tba.css')}
   <h1 class="wordmark"><span>${esc(ev.wordmark?.text || ev.shortName)}</span><small>${esc(ev.wordmark?.sub || '')}</small></h1>
   <p class="tba-notice">${esc(ev.notice)}</p>
   ${ev.noticeEn ? `<p class="tba-en" lang="en">${esc(ev.nameEn || '')}${ev.nameEn ? ' — ' : ''}${esc(ev.noticeEn)}</p>` : ''}
-  <p class="tba-text">陣容和時間表公布後，這裡會變成排團工具：看時間表、選想看的團、撞團時抽籤，加到手機主畫面後沒訊號也能開。</p>
+  <p class="tba-text">陣容和時間表公布後，這裡會變成排團工具：看時間表、選想看的演出、撞場時抽籤，加到手機主畫面後沒訊號也能開。</p>
   ${links.length ? `<p class="tba-links">${links.map(([l, u]) => `<a href="${esc(u)}">${esc(l)}</a>`).join('')}</p>` : ''}
   <p class="tba-foot">活動資訊以主辦方公告為準。<a href="/privacy/">隱私說明</a></p>
 </main>
@@ -431,7 +431,7 @@ function buildLineup(loaded, out) {
           <h2 class="lu-demo-title" id="luDemoTitle" data-i18n>時間表公布後可以這樣用</h2>
           <ul class="lu-feats">
             <li data-i18n>看各舞台的時間表</li>
-            <li data-i18n>選想看的團，撞團時抽籤</li>
+            <li data-i18n>選想看的演出，撞場時抽籤</li>
             <li data-i18n>加到主畫面，沒網路也能看</li>
           </ul>
         </div>
@@ -462,7 +462,7 @@ ${read(path.join(CORE, 'lineup.css'))}
         <h2 class="lu-title" id="luTitle">已公布陣容</h2>
         <p class="lu-sub" id="luSub">${n} 組・${slashDate(ev.dataDate)} 更新</p>
       </div>${demoCard}
-      <p class="lu-intro" id="luIntro" hidden>先標想看的團，時間表公布後會自動加進「我的」。</p>
+      <p class="lu-intro" id="luIntro" hidden>先標想看的演出，時間表公布後會自動加進「我的」。</p>
       <ul class="lu-grid" id="luGrid">
 ${tiles}
       </ul>
@@ -492,6 +492,7 @@ ${read(path.join(CORE, 'i18n.js'))}
 </script>
 <script>
 ${read(path.join(CORE, 'a2hs.js'))}
+${read(path.join(CORE, 'glyph.js'))}
 </script>
 <script>
 ${read(path.join(CORE, 'lineup.js'))}
@@ -557,7 +558,7 @@ const tryoutFoot = (ev) => `<a href="/claude/" data-i18n>用 Claude 做你自己
 function tryoutPage({ event: ev, artists, tryout }, site, og) {
   const rows = [...tryout].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
   const title = lineupTitle(ev);
-  const next = '舞台和時間都還沒公布，可以先用示範排法選團、撞團抽籤，時間表公布後會換上。';
+  const next = '舞台和時間都還沒公布，可以先用示範排法選演出、撞場抽籤，時間表公布後會換上。';
   const description = lineupDescription(ev, rows.map((r) => r.name), next);
   const who = (r) => artists[r.name]?.members || splitArtists(r.name);
   const each = (r, one, many) => (who(r).length === 1 ? one(artists[r.name]) : who(r).flatMap((n) => many(n, artists[n])));
@@ -656,7 +657,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   const site = path.join(out, slug);
   fs.rmSync(site, { recursive: true, force: true });
   fs.mkdirSync(site, { recursive: true });
-  const CORE_JS = ['i18n.js', 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
+  const CORE_JS = ['i18n.js', 'glyph.js', 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
   const files = ['./', 'styles.css', 'data.js', ...CORE_JS, 'manifest.webmanifest'];
   const copy = (rel, name) => {
     fs.mkdirSync(path.dirname(path.join(site, name)), { recursive: true });

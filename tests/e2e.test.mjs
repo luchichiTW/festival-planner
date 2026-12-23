@@ -165,7 +165,7 @@ test('AC-02 festival day: opens on today (festival time zone), now line, playing
   await page.tap(`.block[data-id="${later}"]`);
   const bar = await page.eval(`document.getElementById('nextBar').innerText`);
   assert.match(bar, /演出中/);
-  assert.match(bar, /下一團/);
+  assert.match(bar, /下一場/);
   // One capsule, two lines; a tap goes to the next show (you're already at the one playing).
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#nextBar .nx')].map((b) => [b.dataset.go, b.querySelectorAll('.nx-line').length])), [[later, 2]]);
   await page.tap('#nextBar .nx');
@@ -195,7 +195,7 @@ test('AC-03 picks, clashes, deciding, lottery, search, card, theme — and they 
     clash: document.querySelector('.block[data-id="d1-multiverse-music"]').classList.contains('clash'),
     mineSub: document.getElementById('mineSub').textContent,
   }));
-  assert.deepEqual(marks, { sel: ['d1-ggteens', 'd1-sunny-day-service'], tags: ['撞', '撞'], clash: true, mineSub: '2 團 · 撞 1' });
+  assert.deepEqual(marks, { sel: ['d1-ggteens', 'd1-sunny-day-service'], tags: ['撞', '撞'], clash: true, mineSub: '2 組 · 撞 1' });
 
   await page.tap('#tabMine');
   await page.until(() => document.querySelector('.cluster .draw'));
@@ -208,7 +208,7 @@ test('AC-03 picks, clashes, deciding, lottery, search, card, theme — and they 
   await page.tap('[data-act="spin"]');
   await page.until(() => document.querySelector('[data-act="accept"]'), { ms: 15000 });
   await page.tap('[data-act="accept"]');
-  await page.until(() => document.querySelectorAll('.alt-row').length === 1 && document.getElementById('mineSub').textContent === '2 團');
+  await page.until(() => document.querySelectorAll('.alt-row').length === 1 && document.getElementById('mineSub').textContent === '2 組');
 
   // Search: Chinese, English, and the near-miss row (ana → ano).
   await page.tap('#searchBtn');
@@ -329,7 +329,7 @@ test('TD-01 backup links made by the artifact restore on the website, by link an
   const page = await open(`${main.base}/${SLUG}/#${token}`);
   assert.deepEqual(await page.eval(`FP.snapshot().picks.sort()`), [...ids].sort());
   assert.equal(await page.eval('location.hash'), '', 'the token is dropped from the address');
-  assert.match(await page.eval(`document.getElementById('toast').textContent`), /已從連結還原 4 團/);
+  assert.match(await page.eval(`document.getElementById('toast').textContent`), /已從連結還原 4 組/);
 
   // Paste: with picks already there, it asks before replacing.
   await page.tap('#tabMine');
@@ -514,7 +514,7 @@ test('?try (a lineup page’s 用〇〇試玩): a past festival to try — nothi
   // A first visit (another origin: the plain visit above left this one's walkthrough done).
   const fresh = await origin();
   const page = await open(`${fresh.base}/${SLUG}/?try`, { time: AFTER, onboard: true, ua: UA.iphone });
-  await onStep(page, '長按看表演者資訊');
+  await onStep(page, '長按查看表演者資訊');
   assert.equal((await page.eval(readOnboard)).dots, 2, 'the walkthrough, without the add-to-home-screen card');
   assert.equal(await page.eval(`document.querySelectorAll('#grid .block.ended, #grid .block.playing, .nowline').length`), 0, 'nothing has ended yet');
   assert.equal(await page.eval('location.search'), '?try', 'kept for a reload');
@@ -525,7 +525,7 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   const srv = await origin();
   const url = `${srv.base}/${SLUG}/`;
   const page = await open(url, { onboard: true, ua: UA.iphone });
-  await onStep(page, '長按看表演者資訊');
+  await onStep(page, '長按查看表演者資訊');
   assert.deepEqual(await page.eval(() => [document.getElementById('coach'), document.getElementById('installHint')]), [null, null], 'the old one-line hints are gone');
   let s = await page.eval(readOnboard);
   assert.equal(s.dots, 3);
@@ -542,7 +542,7 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   assert.equal(await page.eval(() => document.querySelector('#sheet [data-act="ob-play"]')), null, 'the tap target gives way to the player');
 
   await page.tap('#sheet [data-act="ob-next"]');
-  await onStep(page, '選團、時間表與地圖');
+  await onStep(page, '行程、時刻表與地圖');
   s = await page.eval(readOnboard);
   assert.deepEqual(s.buttons, ['上一步', '下一步']);
   for (const w of [/抽籤/, /地圖/, /複製備份連結/]) assert.match(s.text, w);
@@ -555,7 +555,7 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   assert.deepEqual(s.buttons, ['上一步', '開始使用']);
   assert.equal(await page.eval(() => document.querySelectorAll('#sheet .ob a[href]').length), 0, 'no links on the card: nothing to leave the steps for');
   await page.tap('#sheet [data-act="ob-back"]');
-  await onStep(page, '選團、時間表與地圖');
+  await onStep(page, '行程、時刻表與地圖');
   await page.tap('#sheet [data-act="ob-next"]');
   await onStep(page, IOS_INSTALL);
   await page.tap('#sheet [data-act="ob-done"]');
@@ -651,7 +651,7 @@ test('跳過 closes it, as in 大港撞團; the add-to-home-screen card comes ba
   const srv = await origin();
   const url = `${srv.base}/${SLUG}/`;
   const first = await open(url, { onboard: true, ua: UA.android });
-  await onStep(first, '長按看表演者資訊');
+  await onStep(first, '長按查看表演者資訊');
   await first.tap('#sheet [data-act="ob-skip"]');
   await first.until(() => document.getElementById('sheet').hidden);
   await closePage(first);
@@ -700,10 +700,10 @@ test('from the home screen and in the Claude artifact: the two how-to cards, no 
   for (const [path, opts] of [[`/${SLUG}/`, { ua: UA.iphone, standalone: true }], ['/art/', {}]]) {
     const srv = await origin();
     const page = await open(`${srv.base}${path}`, { onboard: true, ...opts });
-    await onStep(page, '長按看表演者資訊');
+    await onStep(page, '長按查看表演者資訊');
     assert.equal((await page.eval(readOnboard)).dots, 2, path);
     await page.tap('#sheet [data-act="ob-next"]');
-    await onStep(page, '選團、時間表與地圖');
+    await onStep(page, '行程、時刻表與地圖');
     const s = await page.eval(readOnboard);
     assert.deepEqual(s.buttons, ['上一步', '開始使用'], path);
     assert.doesNotMatch(s.text, /主畫面/, path);
@@ -977,7 +977,7 @@ test('the walkthrough speaks English when the page does', { skip: SKIP }, async 
   const page = await open(`${srv.base}/${SLUG}/`, { onboard: true, ua: UA.iphone, seed: { [`fp:${SLUG}:lang`]: 'en' } });
   await onStep(page, 'Press and hold for artist info');
   assert.deepEqual((await page.eval(readOnboard)).buttons, ['Skip', 'Next']);
-  for (const title of ['Picks, timetable and map', 'Add to Home Screen first!']) {
+  for (const title of ['Schedule, timetable and map', 'Add to Home Screen first!']) {
     await page.tap('#sheet [data-act="ob-next"]');
     await onStep(page, title);
   }
@@ -1402,7 +1402,7 @@ test('controls live at the bottom: day tabs, 我的 and search in the dock; head
   await page.tap('#day1');
   await page.tap('.block[data-id="d1-sunny-day-service"]');
   await page.tap('.block[data-id="d1-ggteens"]');
-  assert.equal(await page.eval(`document.getElementById('mineSub').textContent`), '4 團 · 撞 1', 'count and clash as the tab\'s second line');
+  assert.equal(await page.eval(`document.getElementById('mineSub').textContent`), '4 組 · 撞 1', 'count and clash as the tab\'s second line');
   await page.tap('#tabMine');
   assert.equal(await page.eval(`[document.getElementById('tabMine').getAttribute('aria-pressed'), document.getElementById('day1').getAttribute('aria-pressed')].join()`), 'true,false');
   await page.tap('#day2');
@@ -1567,7 +1567,7 @@ test('no × buttons: tap a 我的 item for its card (remove from there); tap out
   assert.deepEqual(card, { name: 'NELL', remove: true, closeVisible: false });
   await page.tap('[data-lp-act="remove"]');
   await page.until(() => !document.querySelector('.item[data-id="d1-nell"]'));
-  assert.equal(await page.eval(`document.getElementById('mineSub').textContent`), '1 團');
+  assert.equal(await page.eval(`document.getElementById('mineSub').textContent`), '1 組');
   // Tap outside the card closes it.
   await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 8, y: 120, button: 'left', clickCount: 1 });
   await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 8, y: 120, button: 'left', clickCount: 1 });
@@ -1690,7 +1690,7 @@ test('megaport lottery: 巧虎 always wins, and drawing again earns a telling-of
     await page.tap('[data-act="spin"]');
     await page.until(() => document.querySelector('.lot-scold'));
     assert.equal(await page.eval(`document.querySelector('.lot-scold').textContent`), '小朋友就是要看巧虎！');
-    assert.deepEqual(await page.eval(`[...document.querySelectorAll('#lotActions button')].map((b) => b.textContent)`), ['接受結果']);
+    assert.deepEqual(await page.eval(`[...document.querySelectorAll('#lotActions button')].map((b) => b.textContent)`), ['接受結果 ✓']);
     await page.tap('[data-act="accept"]');
   }
   assert.equal(await page.eval(`document.querySelector('.go-tag') && document.querySelector('.go-tag').closest('.item').dataset.id`), 'd1-kd-1');
@@ -2157,7 +2157,7 @@ test('想看: a button on each act marks it, the count sits at the bottom, kept 
     ids: JSON.parse(localStorage.getItem('fp:megaport2027:want') || '{"ids":[]}').ids,
     card: !document.getElementById('lpCard').hidden,
   });
-  assert.deepEqual(await page.eval(state), { pressed: lineup.map(() => false), shown: true, bar: '', intro: '先標想看的團，時間表公布後會自動加進「我的」。', ids: [], card: false });
+  assert.deepEqual(await page.eval(state), { pressed: lineup.map(() => false), shown: true, bar: '', intro: '先標想看的演出，時間表公布後會自動加進「我的」。', ids: [], card: false });
   await page.tap('.lu-tile[data-i="1"] .lu-want');
   await page.until(() => !document.getElementById('luBar').hidden);
   await page.tap(`.lu-tile[data-i="${last}"] .lu-want`);
@@ -2489,6 +2489,7 @@ test('我的 footer: 關於・自己做一個 and 隱私說明 side by side; the
 const SAYS_TBA = () => { const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length).map((e) => e.textContent).join(); return /尚未公布/.test(seen('.tbc-note, .mine-sum')) || /待公布/.test(seen('.lp-card .lp-head')) || /時間表公布後再抽/.test(seen('#lotResult')); };
 const TRY_SEEN = { 'fp:megaport2027:onboard': '1', 'fp:megaport2027:onboard-tbc': '1', 'fp:megaport2027:install-hint': FULL };
 let tryRoot;
+const artistsOf27 = loadEvent('megaport2027').artists;
 const trySite = () => {
   if (!tryRoot) { tryRoot = path.join(tmp, 'tryout'); process.env.FP_BUILD = 'e2e-try'; try { build('megaport2027', { out: tryRoot, artifactOut: path.join(tmp, 'tryout-art') }); } finally { delete process.env.FP_BUILD; } }
   return serve({ root: tryRoot, port: 0 });
@@ -2517,18 +2518,26 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     await page.tap('#tabMine');
     await page.until(() => !!document.querySelector('.draw'));
     await clean('我的');
+    // The words: a performer may be one person, so a set is 這場, never 這團.
+    const says = (sel) => page.eval((q) => [...document.querySelectorAll(q)].map((x) => x.textContent.trim()), sel);
+    assert.deepEqual(await says('.ch b, .ch button, .mine-in .choose'), ['時間撞場', '🎲 抽', '選這場', '選這場']);
+    assert.deepEqual(await says('#clearBtn'), ['清除所有選取']);
+    assert.deepEqual(await says('#grid .hit-tag'), ['撞場', '撞場']);
+    assert.equal(await page.eval(() => document.getElementById('spInput').placeholder), '搜尋表演者...');
     await page.tap('.draw');
+    assert.deepEqual(await says('#sheetTitle, #sheet .sub, #lotActions button'), ['撞團抽籤', '2 組演出撞場，交給命運決定！', '取消', '🎲 抽！']);
     await page.tap('[data-act="spin"]');
     await page.until(() => !!document.querySelector('[data-act="accept"]') && !document.getElementById('lotResult').hidden, { ms: 9000 });
     assert.match(await page.eval(() => document.getElementById('lotResult').textContent), /示範抽籤，時間表公布後再抽一次/);
     await clean('draw');
+    assert.deepEqual(await says('#lotActions button'), ['再抽一次', '接受結果 ✓']);
     await page.tap('[data-act="accept"]');
     await page.until(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).prefs.length === 1, { ms: 5000 });
     assert.equal(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).tbc), true);
     await page.until(() => document.getElementById('sheet').hidden, { ms: 5000 });
     // 陣容: newest announcement first; 想看 is a pick; the name opens the card.
     await page.tap('#tabActs');
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#actsIn .act')].filter((b) => b.textContent.includes('♫')).map((b) => b.dataset.id).sort()), ['act-a0', 'act-the-hu'], '陣容 marks the sets whose card plays music');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#actsIn .act')].filter((b) => b.textContent.includes('♫')).map((b) => b.dataset.id).sort()), tryoutPlanner(loadEvent('megaport2027')).schedule.filter((x) => (artistsOf27[x.name]?.members || (artistsOf27[x.name] ? [x.name] : x.name.split(/\s+(?:ft\.|×)\s+/))).some((n) => artistsOf27[n]?.embeds)).map((x) => x.id).sort(), '陣容 marks the sets whose card plays music');
     const rows = await page.eval(() => ({ heads: [...document.querySelectorAll('#actsIn h2')].map((h) => h.textContent), n: document.querySelectorAll('.act').length, on: document.querySelectorAll('.act-want[aria-pressed="true"]').length, foot: document.querySelector('.acts-foot').textContent }));
     assert.equal(rows.n, loadEvent('megaport2027').tryout.length);
     assert.equal(rows.on, 2);
@@ -2544,17 +2553,17 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     await page.eval(() => document.getElementById('lpBackdrop').click());
     await page.eval(() => document.querySelector('.act[data-id="act-the-hu"] .act-open').click());
     await page.until(() => !!document.querySelector('#lpEmbed iframe'));
-    const blocks = () => ({ players: [...document.querySelectorAll('#lpEmbed [data-emb]')].map((b) => b.textContent), links: [...document.querySelectorAll('#lpPlat a')].length, social: [...document.querySelectorAll('#lpSocial a')].map((a) => a.textContent), heads: [...document.querySelectorAll('.lp-sec')].filter((h) => !h.hidden).map((h) => h.textContent) });
-    assert.deepEqual(await page.eval(blocks), { players: ['Spotify', 'Apple Music', 'YouTube'], links: 0, social: ['IG', 'Facebook', '官方網站'], heads: ['串流', '社群與官網'] });
+    const blocks = () => ({ players: [...document.querySelectorAll('#lpEmbed [data-emb]')].map((b) => b.textContent), links: [...document.querySelectorAll('#lpPlat a')].length, social: [...document.querySelectorAll('#lpSocial a')].map((a) => a.textContent + a.getAttribute('aria-label') + a.querySelectorAll('svg').length + a.offsetHeight + getComputedStyle(a).borderRadius), heads: [...document.querySelectorAll('.lp-sec')].filter((h) => !h.hidden).map((h) => h.textContent) });
+    assert.deepEqual(await page.eval(blocks), { players: ['Spotify', 'Apple Music', 'YouTube'], links: 0, social: ['Instagram14450%', 'Facebook14450%', '官方網站14450%'], heads: ['串流', '社群與官網'] });
     // Increase Contrast: a solid bar.
     await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-contrast', value: 'more' }] });
     assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.dock .tabbar')).backdropFilter), 'none');
     await closePage(page);
-    // Without players (offline, or a page that cannot load them) the streaming links stand in their own row, inside the card.
+    // Without players (offline, or a page that cannot load them) the streaming links lead the row of icons, inside the card.
     const plain = await open(`${base}/megaport2027/`, { seed: TRY_SEEN, width: 390 });
     await plain.eval(() => { FP_EVENT.features.embeds = false; document.getElementById('tabActs').click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); });
-    const rows2 = await plain.eval(() => ({ listen: [...document.querySelectorAll('#lpPlat a')].map((a) => a.textContent), social: [...document.querySelectorAll('#lpSocial a')].map((a) => a.textContent), inside: [...document.querySelectorAll('.lp-plat a')].every((a) => a.getBoundingClientRect().right <= a.parentElement.getBoundingClientRect().right && a.scrollWidth <= a.clientWidth + 1) }));
-    assert.deepEqual(rows2, { listen: ['Spotify', 'Apple Music', 'YouTube'], social: ['IG', 'Facebook', '官方網站'], inside: true });
+    const rows2 = await plain.eval(() => ({ listen: [...document.querySelectorAll('#lpPlat a')].map((a) => a.textContent), social: [...document.querySelectorAll('#lpSocial a')].map((a) => a.getAttribute('aria-label')), inside: [...document.querySelectorAll('.lp-plat a')].every((a) => a.getBoundingClientRect().right <= a.parentElement.getBoundingClientRect().right && a.scrollWidth <= a.clientWidth + 1) }));
+    assert.deepEqual(rows2, { listen: [], social: ['Spotify', 'Apple Music', 'YouTube', 'Instagram', 'Facebook', '官方網站'], inside: true });
     await closePage(plain);
     // English: no Chinese left in the page's own words.
     const en = await open(`${base}/megaport2027/`, { seed: { ...TRY_SEEN, 'fp:megaport2027:lang': 'en' }, width: 320 });
@@ -2583,6 +2592,9 @@ test('megaport2027: the artist card pops up in the middle and holds still while 
       const first = await page.eval(look);
       assert.ok(Math.abs(first.card[0] - (height - first.card[1])) <= 1, `${at}: in the middle ${first.card}`);
       assert.ok(first.card[0] >= 12, `${at}: room around it ${first.card}`);
+      // It scrolls as far as its tallest act needs, and no further.
+      const [kept, own] = await page.eval(() => { const m = document.querySelector('.lp-main'); const s = getComputedStyle(m).display === 'contents' ? document.getElementById('lpCard') : m; const k = s.scrollHeight; const v = m.style.getPropertyValue('--tall'); m.style.removeProperty('--tall'); const n = s.scrollHeight; m.style.setProperty('--tall', v); return [k, n]; });
+      assert.ok(Math.abs(kept - own) <= 1, `${at}: no blank at the end (${kept}, content ${own})`);
       const press = async (q) => { await page.eval((x) => document.querySelector(x).click(), q); return page.eval(look); };
       assert.deepEqual(await press('[data-lp-tab="1"]'), first, `${at}: 王識賢, who has no players`);
       assert.match(await page.eval(() => document.getElementById('lpBio').textContent), /金曲獎台語歌王/);

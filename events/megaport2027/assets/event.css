@@ -99,6 +99,11 @@ body { font-variant-numeric: tabular-nums; }
 .tab b { font: 600 15px/1.2 var(--sys); }
 .tab-sub:empty { display: none; }
 .tab-sub { font: 600 12px/1.2 var(--sys); white-space: nowrap; }
+/* English: “Picks Clash 1” is the longest label, and every tab stays on one line. */
+:lang(en) .dock .tab { padding-inline: 1px; }
+:lang(en) .dock .tab b { font-size: 14px; }
+:lang(en) .dock .tab-sub { font-size: 11px; }
+:lang(en) #tabMine { flex-grow: 1.35; }
 
 /* ---------- 我的 and 陣容: grouped lists ---------- */
 .app[data-view="mine"] .top { box-shadow: none; }
@@ -168,9 +173,8 @@ body { font-variant-numeric: tabular-nums; }
 .emb-seg button { position: relative; min-height: 32px; color: var(--fg); font: 500 13px/18px var(--sys); }
 .emb-seg button::after { content: ""; position: absolute; inset: -8px 0; }
 .emb-seg button[aria-selected="true"] { background: var(--block-base); box-shadow: 0 1px 4px rgb(0 0 0 / .16); }
-.lp-plat { border: 0; }
 /* One column, and the intro comes right under the acts' own line: no second line. */
 @media not ((orientation: landscape) and (max-height: 700px) and (min-width: 640px)) {
   .lp-main:has(> .lp-tabs):not(:has(> .lp-embed:not([hidden]), > .lp-plat:not([hidden]))) + .lp-bio { border-top: 0; padding-top: 0; }
 }
-.lp-plat a { min-height: 44px; font: 400 15px/20px var(--sys); }
+.lp-state, .lp-warn { word-break: keep-all; overflow-wrap: anywhere; } /* a name stays in one piece */

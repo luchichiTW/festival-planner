@@ -16,7 +16,7 @@
   const note = () => `
         <div class="ob-icon" aria-hidden="true">🗺️</div>
         <h2 id="mvWaitTitle">${t('場地圖')}</h2>
-        <p>${t('官方還沒公布場地圖。公布後會放在這裡：點舞台就能看接下來的團、一鍵導航。')}</p>
+        <p>${t('官方還沒公布場地圖。公布後會放在這裡：點舞台就能看接下來的演出、一鍵導航。')}</p>
         ${V.pending.url ? `<a class="pill-btn" href="${esc(V.pending.url)}" target="_blank" rel="noopener">${t('官網的場地資訊')}</a>` : ''}`;
   if (V.pending && !(V.images && V.images.length)) {
     const wait = document.createElement('div');

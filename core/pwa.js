@@ -55,9 +55,9 @@
       return `<p class="ob-desc">${t('你現在用的是 App 裡的瀏覽器，沒辦法加到主畫面。點右上角的三個點，選「用瀏覽器開啟」；或複製網址，貼到 Safari 或 Chrome，再加到主畫面。')}${offline}</p>
         <p class="ob-url">${esc(url)}</p><button type="button" class="pill-btn ob-copy" data-act="ob-copy">${t('複製網址')}</button>`;
     }
-    const moved = isIOS && FP.snapshot().picks.length ? `<p class="ob-desc">${t('已經選好的團，到「我的」按「複製備份連結」，再到主畫面版的「我的」選「從備份連結還原」。')}</p>` : '';
-    if (pictures) return `<p class="ob-desc">${t('在 Safari 選好的團，到主畫面還要再選一次。照下面 5 步加到主畫面，之後點圖示打開，離線也能用、不蒐集任何資料。')}</p>${guide()}${moved}`;
-    if (isIOS) desc = t('記得先點「分享」→「加入主畫面」再開始排團，不然在 Safari 選好的團，到主畫面還要再選一次喔！（新版 Safari 長按網址就有「分享」）');
+    const moved = isIOS && FP.snapshot().picks.length ? `<p class="ob-desc">${t('已經選好的演出，到「我的」按「複製備份連結」，再到主畫面版的「我的」選「從備份連結還原」。')}</p>` : '';
+    if (pictures) return `<p class="ob-desc">${t('在 Safari 選好的演出，到主畫面還要再選一次。照下面 5 步加到主畫面，之後點圖示打開，離線也能用、不蒐集任何資料。')}</p>${guide()}${moved}`;
+    if (isIOS) desc = t('記得先點「分享」→「加入主畫面」再開始排團，不然在 Safari 選好的演出，到主畫面還要再選一次喔！（新版 Safari 長按網址就有「分享」）');
     else if (offer) desc = phone ? t('點下面的「安裝」，就會加到主畫面，之後從圖示打開。') : t('點下面的「安裝」，就會裝到電腦上，之後從圖示打開。');
     else if (isAndroid) desc = t('點瀏覽器右上角的三個點（⋮），選「加到主畫面」或「安裝應用程式」，之後從主畫面的圖示打開。');
     else if (isMacSafari) desc = t('在選單列點「檔案」→「加入 Dock」，之後從 Dock 打開。');

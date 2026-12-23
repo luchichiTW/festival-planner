@@ -9,8 +9,8 @@
 
   const TEXT = {
     syncing: '同步到你的 Claude 帳號中…',
-    synced: '選好的團已同步到你的 Claude 帳號，換手機或電腦登入打開都還在。',
-    error: '暫時連不上，選好的團先存在這台裝置，下次修改時會再同步。',
+    synced: '選好的演出已同步到你的 Claude 帳號，換手機或電腦登入打開都還在。',
+    error: '暫時連不上，選好的演出先存在這台裝置，下次修改時會再同步。',
   };
   const cloud = { ref: null, writing: false, dirty: false, timer: null };
   const set = (s) => FP.setSync(s, TEXT[s]);

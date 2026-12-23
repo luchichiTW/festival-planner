@@ -91,7 +91,7 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   // The card on top says what the page becomes, in the page itself (readable without JavaScript), and links the
   // demo event's real timetable. The 想看 line sits right above the acts.
   const demo = /<section class="lu-demo"[\s\S]*?<\/section>/.exec(html)?.[0] || '';
-  for (const line of ['時間表公布後可以這樣用', '看各舞台的時間表', '選想看的團，撞團時抽籤', '加到主畫面，沒網路也能看', '已結束的活動，用當時公布的時間表']) assert.ok(demo.includes(line), line);
+  for (const line of ['時間表公布後可以這樣用', '看各舞台的時間表', '選想看的演出，撞場時抽籤', '加到主畫面，沒網路也能看', '已結束的活動，用當時公布的時間表']) assert.ok(demo.includes(line), line);
   const demoEv = loadEvent(ev.demo).event;
   assert.match(demo, new RegExp(`<a class="lu-demo-btn" id="luDemoBtn" href="/${ev.demo}/\\?try">用${demoEv.name}${/[A-Za-z0-9]$/.test(demoEv.name) ? " " : ""}試玩</a>`));
   for (const theme of ['light', 'dark']) {
@@ -103,7 +103,7 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
     assert.ok(Number(img[2]) > Number(img[1]), 'a phone-shaped picture');
   }
   assert.ok(html.indexOf('class="lu-demo"') < html.indexOf('id="luGrid"'), 'the card comes before the acts');
-  assert.match(html, /<p class="lu-intro" id="luIntro" hidden>先標想看的團，時間表公布後會自動加進「我的」。<\/p>\s*<ul class="lu-grid"/);
+  assert.match(html, /<p class="lu-intro" id="luIntro" hidden>先標想看的演出，時間表公布後會自動加進「我的」。<\/p>\s*<ul class="lu-grid"/);
   assert.doesNotMatch(html, /這裡會變成排團工具。<\/p>/, 'the card replaces the old line');
   assert.match(html, /<div class="lu-dock" id="luDock"><p class="lu-bar" id="luBar" role="status" hidden><\/p>/, 'the 想看 count sits at the bottom');
   assert.equal(html.includes('id="luSearch"'), lineup.length >= LINEUP_SEARCH_MIN, `search under it once the lineup is long (${lineup.length} acts)`);
