@@ -937,7 +937,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .lp-name { margin: 0; font: 700 18px/1.4 var(--body); color: var(--fg); overflow-wrap: anywhere; text-wrap: balance; }
 .lp-note { margin: -4px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
 /* 04 decide clashes right from the card */
-.lp-act { display: flex; flex-direction: column; gap: 8px; }
+.lp-act { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
 .lp-warn { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--alert) 12%, transparent); color: color-mix(in srgb, var(--alert) 55%, var(--fg)); font-size: 13px; line-height: 1.55; }
 .lp-warn b { color: var(--alert); margin-right: 4px; }
 .lp-state { font-size: 13px; color: var(--muted); }
@@ -998,6 +998,8 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
    phone on its side, a short window) it sits side by side: the stage, time, name, buttons and players on the left, the
    intro and its sources on the right, each scrolling on its own if it must. */
 .lp-main { display: contents; }
+.lp-card > *, .lp-main > * { flex-shrink: 0; } /* a card taller than its limit scrolls; its rows don't get squeezed */
+.lp-main::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: var(--tall, 0); visibility: hidden; } /* app.js holdCard */
 @media (orientation: landscape) and (max-height: 700px) and (min-width: 640px) {
   .lp-card:has(> .lp-main) {
     width: min(calc(100% - 48px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 760px);
@@ -1007,7 +1009,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
     padding: 0;
     overflow: hidden;
   }
-  .lp-card > .lp-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow: auto; padding: 16px 18px 18px; }
+  .lp-card > .lp-main { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow: auto; padding: 16px 18px 18px; }
   .lp-card > .lp-bio { flex: 1 1 0; min-width: 0; overflow: auto; margin: 0; padding: 16px 18px 18px; border-top: 0; border-left: 1px solid var(--line); }
 }
 

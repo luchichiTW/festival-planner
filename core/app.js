@@ -1379,6 +1379,9 @@
   // release that never reaches the board (it landed elsewhere) can't swallow the next real tap.
   const press = { timer: null, vis: null, x: 0, y: 0, el: null, fired: 0, type: '' };
   const lpCard = $('lpCard');
+  let byKeys = false; // the keyboard or a finger, whichever was used last
+  document.addEventListener('keydown', () => { byKeys = true; }, true);
+  document.addEventListener('pointerdown', () => { byKeys = false; }, true);
   const lpBackdrop = $('lpBackdrop');
   let lpArtists = [];
   let lpOpener = null;
@@ -1399,12 +1402,12 @@
   // "A ft. B" and "A × B" are separate artists; scripts/validate.mjs splits the same way.
   function splitArtists(name) { return name.split(/\s+(?:ft\.|×)\s+/).map((a) => a.trim()).filter(Boolean); }
 
-  function renderPlat(i) {
+  function renderPlat(i, dry) {
     const a = lpArtists[i];
     const entry = ARTISTS[a] || {};
     // Players inside the card (website, events with features.embeds); otherwise plain links to the artist pages.
     const embedded = !!(EVT.features && EVT.features.embeds && EVT.mode !== 'artifact' && window.FP_EMBED && entry.embeds)
-      && window.FP_EMBED.render($('lpEmbed'), entry.embeds, { dark: effectiveTheme() === 'dark', label: t });
+      && window.FP_EMBED.render($('lpEmbed'), entry.embeds, { dark: effectiveTheme() === 'dark', label: t, dry });
     if (!embedded && $('lpEmbed')) { $('lpEmbed').hidden = true; $('lpEmbed').innerHTML = ''; }
     // A platform with a player in the card needs no link button; one without a player keeps its link.
     const played = new Set(embedded ? Object.keys(entry.embeds).map((k) => EMBED_LINK[k]).filter(Boolean) : []);
@@ -1423,6 +1426,49 @@
     lpCard.querySelectorAll('[data-lp-tab]').forEach((b) => b.setAttribute('aria-selected', String(Number(b.dataset.lpTab) === i)));
     renderBio(a);
   }
+
+  // Nothing in the open card jumps when another act of the billing is chosen: it opens as tall as its tallest act needs,
+  // and scrolls as far (--tall, a strut in .lp-main).
+  let lpHeld = false;
+  function holdCard() {
+    freeCard();
+    if (!lpArtists.length) return;
+    const main = lpCard.querySelector('.lp-main');
+    let tall = 0;
+    let far = 0;
+    lpArtists.forEach((a, i) => {
+      renderPlat(i, true);
+      tall = Math.max(tall, parseFloat(getComputedStyle(lpCard).height));
+      roomForPlayers();
+      far = Math.max(far, scroller().scrollHeight);
+    });
+    lpCard.style.minHeight = `${tall}px`;
+    main.style.setProperty('--tall', `${far}px`);
+    lpHeld = true;
+  }
+  function showPlat(i) { renderPlat(i); roomForPlayers(); }
+  const scroller = () => { const main = lpCard.querySelector('.lp-main'); return getComputedStyle(main).display === 'contents' ? lpCard : main; };
+  // Room kept for the tallest player must not be what makes a card scroll that would fit without it (an iPhone Duo open).
+  function roomForPlayers() {
+    const box = $('lpEmbed');
+    const s = scroller();
+    if (!box || !box.style.minHeight || s.scrollHeight <= s.clientHeight + 1) return;
+    const kept = box.style.minHeight;
+    box.style.minHeight = '';
+    if (s.scrollHeight > s.clientHeight + 1) box.style.minHeight = kept;
+  }
+  function freeCard() {
+    lpHeld = false;
+    lpCard.style.minHeight = '';
+    lpCard.querySelector('.lp-main')?.style.removeProperty('--tall');
+  }
+  // Turned or resized: the kept heights belong to the old width. The player goes on playing.
+  addEventListener('resize', () => {
+    if (lpCard.hidden) return;
+    freeCard();
+    $('lpAct').style.minHeight = '';
+    if ($('lpEmbed') && window.FP_EMBED) window.FP_EMBED.steady($('lpEmbed'));
+  });
 
   // A member without an intro of their own shows the billing's intro (official intros are often per billing).
   function renderBio(name) {
@@ -1470,8 +1516,11 @@
       <h3 class="lp-sec" id="lpSocialHead" hidden>${t('社群與官網')}</h3><div class="lp-plat" id="lpSocial" hidden></div>` : ''}
       </div><div class="lp-bio" id="lpBio" hidden></div>`;
     lpShowId = s.id;
+    lpBackdrop.hidden = false;
+    lpCard.hidden = false; // shown first: the heights below are measured
     renderLpAct();
-    if (lpArtists.length) renderPlat(0);
+    holdCard();
+    if (lpArtists.length) showPlat(0);
     else renderBio(s.name);
     lpBackdrop.classList.remove('out');
     lpCard.classList.remove('out');
@@ -1482,8 +1531,6 @@
     lpBackdrop.style.pointerEvents = pe;
     lpCard.style.pointerEvents = pe;
     if (holding) setTimeout(releaseHold, 1500);
-    lpBackdrop.hidden = false;
-    lpCard.hidden = false;
     lpCard.setAttribute('tabindex', '-1');
     lpCard.focus({ preventScroll: true });
   }
@@ -1509,14 +1556,17 @@
       html = `<div class="lp-state">${t('目前是備選，要去的是 {list}', { list: names(chosen) })}</div>
         <div class="lp-btns">${btn('remove', t('移出團序'), 'ghost')}${btn('choose', t('改去這團'), 'primary')}</div>`;
     } else if (others.length) {
-      html = `<div class="lp-warn"><b>${t('撞時段，還沒決定')}</b>${t('同時選了 {list}', { list: names(others) })}</div>
+      html = `<div class="lp-warn">${SIMPLE ? `<b>${t('撞時段')}</b>${t('你選了 {list}', { list: names(others) })}` : `<b>${t('撞時段，還沒決定')}</b>${t('同時選了 {list}', { list: names(others) })}`}</div>
         <div class="lp-btns">${btn('remove', t('移出團序'), 'ghost')}${btn('choose', t('就去這團'), 'primary')}</div>`;
     } else {
       // In the picks, nothing to decide: the 移出團序 button says it all (a decided clash still says so).
       html = `${prefs.has(s.id) ? `<div class="lp-state"><span class="go">${t('要去')}</span>${t('撞團已決定')}</div>` : ''}
         <div class="lp-btns">${btn('remove', t('移出團序'), 'ghost')}</div>`;
     }
+    const tall = () => parseFloat(getComputedStyle(box).height) || 0; // to the fraction, and not scaled by the way the card comes in
+    const had = tall();
     box.innerHTML = html;
+    box.style.minHeight = `${Math.max(had, tall())}px`; // a shorter state leaves the buttons and what follows in place
   }
   function lpAct(act) {
     const s = BYID.get(lpShowId);
@@ -1535,30 +1585,27 @@
   document.addEventListener('pointerup', releaseHold, true);
   document.addEventListener('pointercancel', releaseHold, true);
 
-  function closeArtist(now) {
+  function closeArtist() {
     if (lpCard.hidden) return;
     const done = () => {
       lpBackdrop.hidden = true;
       lpCard.hidden = true;
       lpCard.innerHTML = '';
-      lpCard.style.animation = '';
       lpShowId = null;
-      if (lpOpener && document.contains(lpOpener)) lpOpener.focus({ preventScroll: true });
+      if (lpOpener && document.contains(lpOpener)) lpOpener.focus({ preventScroll: true, focusVisible: byKeys }); // after a tap, no ring left on it
     };
-    if (now === true || reduceMotion()) { done(); return; }
+    if (reduceMotion()) { done(); return; }
     lpBackdrop.classList.add('out');
     lpCard.classList.add('out');
     lpCloseTimer = setTimeout(done, 200);
   }
   lpBackdrop.addEventListener('click', closeArtist);
-  // With features.simple the card is a sheet on a phone (the event's own CSS), so it pulls down like one.
-  if (SIMPLE) pullDown(lpCard, () => matchMedia('(max-width: 700px)').matches, () => closeArtist(true));
   lpCard.addEventListener('click', (e) => {
     if (e.target.closest('[data-lp="close"]')) { closeArtist(); return; }
     const act = e.target.closest('[data-lp-act]');
     if (act) { lpAct(act.dataset.lpAct); return; }
     const tab = e.target.closest('[data-lp-tab]');
-    if (tab) renderPlat(Number(tab.dataset.lpTab));
+    if (tab) { if (!lpHeld) holdCard(); showPlat(Number(tab.dataset.lpTab)); }
   });
 
   const pressTarget = (e) => e.target.closest('.block, .item, .alt-row, .act');

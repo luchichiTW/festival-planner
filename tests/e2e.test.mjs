@@ -2564,6 +2564,52 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
   } finally { await srv.close(); }
 });
 
+// Chi: the long-press card is the centred pop-up, not a sheet, and nothing in it may jump: another act of the billing, another
+// player or a button pressed leaves the card, its tabs and its buttons where they were.
+test('megaport2027: the artist card pops up in the middle and holds still while its tabs, players and buttons are used', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    for (const [width, height, opt] of [[390, 844, {}], [320, 568, {}], [874, 402, { safeArea: { top: 0, bottom: 21, left: 62, right: 62 } }], [1440, 900, { mobile: false }]]) {
+      const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width, height, seed: TRY_SEEN, ...opt });
+      const at = `${width}×${height}`;
+      await page.send('Network.setBlockedURLs', { urls: ['*open.spotify.com*', '*embed.music.apple.com*', '*youtube-nocookie.com*'] });
+      await page.eval(() => { document.getElementById('tabActs').click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); });
+      await page.until(() => !!document.querySelector('#lpEmbed iframe'));
+      await page.eval(CARD_IN);
+      const look = () => {
+        const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.top, r.bottom].map(Math.round); };
+        return { card: box('#lpCard'), tabs: box('.lp-tabs'), name: box('#lpName'), button: box('.lp-btns')[1], scroll: ['#lpCard', '.lp-main'].map((q) => document.querySelector(q).scrollTop) };
+      };
+      const first = await page.eval(look);
+      assert.ok(Math.abs(first.card[0] - (height - first.card[1])) <= 1, `${at}: in the middle ${first.card}`);
+      assert.ok(first.card[0] >= 12, `${at}: room around it ${first.card}`);
+      const press = async (q) => { await page.eval((x) => document.querySelector(x).click(), q); return page.eval(look); };
+      assert.deepEqual(await press('[data-lp-tab="1"]'), first, `${at}: 王識賢, who has no players`);
+      assert.match(await page.eval(() => document.getElementById('lpBio').textContent), /金曲獎台語歌王/);
+      assert.deepEqual(await press('[data-lp-tab="0"]'), first, `${at}: back to 美秀集團`);
+      await page.eval(() => { for (const q of ['#lpCard', '.lp-main']) document.querySelector(q).scrollTop = 60; });
+      const down = await page.eval(look);
+      assert.deepEqual(await press('[data-lp-tab="1"]'), down, `${at}: the same with the card scrolled`);
+      await press('[data-lp-tab="0"]');
+      await page.eval(() => { for (const q of ['#lpCard', '.lp-main']) document.querySelector(q).scrollTop = 0; });
+      for (const k of ['appleMusic', 'youtube', 'spotify']) assert.deepEqual(await press(`[data-emb="${k}"]`), first, `${at}: ${k}`);
+      assert.deepEqual(await press('[data-lp-act="add"]'), first, `${at}: picked`);
+      assert.deepEqual(await press('[data-lp-act="remove"]'), first, `${at}: taken out`);
+      await page.eval(() => document.getElementById('lpBackdrop').click());
+      await page.until(() => document.getElementById('lpCard').hidden);
+      // A set that clashes with a pick: adding it and settling the clash leave the buttons where they are.
+      await page.eval(() => { document.querySelector('.act[data-id="act-the-hu"] .act-want').click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); });
+      await page.eval(CARD_IN);
+      const clash = await page.eval(look);
+      assert.deepEqual(await press('[data-lp-act="add"]'), clash, `${at}: both picked`);
+      assert.deepEqual(await press('[data-lp-act="choose"]'), clash, `${at}: decided`);
+      assert.equal(await page.eval(() => [...document.querySelectorAll('.lp-btns button')].every((b) => b.scrollWidth <= b.clientWidth + 1)), true, `${at}: button labels fit`);
+      await page.eval(() => localStorage.removeItem('fp:megaport2027:picks'));
+      await closePage(page);
+    }
+  } finally { await srv.close(); }
+});
+
 // Chi: the timetable looked like a box inside the page. Each stage's colour is one strip, from its name to the bottom of
 // the window (behind the dock), and the last one runs on to the window's side; the hours stand on the page colour and nothing frames the board.
 test('megaport2027: the stage colours run from the names to every edge of the window, with no frame around the board', { skip: SKIP }, async () => {
@@ -2580,16 +2626,29 @@ test('megaport2027: the stage colours run from the names to every edge of the wi
           frame: [px(css(b).borderTopWidth), px(css(b).borderLeftWidth), px(css(b).borderTopLeftRadius)],
           board: [Math.round(box(b).left), innerWidth - Math.round(box(b).right), innerHeight - Math.round(box(b).bottom)],
           header: css(top).display === 'none' ? [0, 0, 0] : [Math.round(box(top).left), innerWidth - Math.round(box(top).right), Math.round(box(b).top - box(top).bottom)],
-          rail: Math.round(box(document.querySelector('.times')).left), railColour: css(document.querySelector('.times')).backgroundColor === css(top).backgroundColor,
+          rail: Math.round(box(document.querySelector('.times')).left), railClear: ['.times', '.corner'].every((q) => css(document.querySelector(q)).backgroundColor === 'rgba(0, 0, 0, 0)' && css(document.querySelector(q)).backgroundImage === 'none'),
           headsMeetCols: heads.every((h, i) => Math.abs(box(h).left - box(cols[i]).left) < 1 && box(h).bottom >= box(cols[i]).top),
           toBottom: cols.every((c) => box(c).bottom >= innerHeight - 1),
         };
         b.scrollTo(b.scrollWidth, b.scrollHeight);
         return { ...out, right: end(), lastClear: Math.max(...[...document.querySelectorAll('.block')].map((x) => box(x).bottom)) <= box(document.getElementById('dock')).top, colsStillToBottom: cols.every((c) => box(c).bottom >= innerHeight - 1) };
       });
-      assert.deepEqual(look, { frame: [0, 0, 0], board: [0, 0, 0], header: [0, 0, 0], rail: 0, railColour: true, headsMeetCols: true, toBottom: true, right: width, lastClear: true, colsStillToBottom: true }, at);
+      assert.deepEqual(look, { frame: [0, 0, 0], board: [0, 0, 0], header: [0, 0, 0], rail: 0, railClear: true, headsMeetCols: true, toBottom: true, right: width, lastClear: true, colsStillToBottom: true }, at);
       await closePage(page);
     }
+  } finally { await srv.close(); }
+});
+
+// Chi: the black strip under the hours hid the stages and their names when the board is scrolled sideways.
+test('megaport2027: scrolled sideways, the stages reach the left edge, the floating hours let taps through and no stage name is cut there', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width: 402, height: 874, seed: TRY_SEEN });
+    const names = await page.eval(() => { const b = document.getElementById('board'); const out = []; for (let x = 0; x <= b.scrollWidth - b.clientWidth; x += 20) { b.scrollLeft = x; for (const h of document.querySelectorAll('.sh')) { const c = h.getBoundingClientRect(); const n = h.querySelector('b').getBoundingClientRect(); if (c.right >= n.width + 14 && n.left < 0) out.push([x, h.textContent, n.left]); } } return out; });
+    assert.deepEqual(names, [], 'names cut on the left');
+    const under = await page.eval(() => { const b = document.getElementById('board'); b.scrollTo(150, 0); const hit = [...document.querySelectorAll('.block')].map((x) => [x, x.getBoundingClientRect()]).find(([, r]) => r.left < 10 && r.right > 60 && r.bottom < innerHeight - 120); return hit && document.elementFromPoint(14, hit[1].top + hit[1].height / 2)?.closest('.block') === hit[0]; });
+    assert.equal(under, true, 'a set under the hours takes the tap');
+    await closePage(page);
   } finally { await srv.close(); }
 });
 

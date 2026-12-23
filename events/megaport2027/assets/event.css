@@ -1,7 +1,7 @@
 /* megaport2027 only. The look: like an app that follows Apple's guidelines, and as little on screen as possible (event.json
    features.simple). System type, 11px and up; 44px to tap; a stage's colour means that stage, and fills what you picked;
    everything else is black, white and grey. No gradients, glows or outlines. */
-:root { --sys: -apple-system, BlinkMacSystemFont, system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; --body: var(--sys); --display: var(--sys); --mono: var(--sys); }
+:root { --hour: color-mix(in srgb, var(--fg) 82%, var(--bg)); --sys: -apple-system, BlinkMacSystemFont, system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; --body: var(--sys); --display: var(--sys); --mono: var(--sys); }
 body { font-variant-numeric: tabular-nums; }
 .wordmark { color: var(--fg); font: 700 22px/1.2 var(--sys); letter-spacing: 0; text-shadow: none; }
 .wordmark small { margin-left: 6px; color: var(--muted); font: 600 22px/1.2 var(--sys); }
@@ -42,8 +42,10 @@ body { font-variant-numeric: tabular-nums; }
   .sh, .item { --name: oklch(from var(--c) var(--nl) c h); }
 }
 .times, .col { height: auto; }
-.times { z-index: 4; border-right: 0; background-color: var(--bg); } /* over the fading end of the names that slide behind it */
-.corner { border-bottom: 0; }
+/* Nothing stands in front of the stages: scrolled sideways they run on to the window's left side, the hours float over
+   them on a faint patch, and a stage's name stays whole for as long as its column has room for it. */
+.times, .corner { border: 0; background: none; pointer-events: none; }
+.times { z-index: 4; }
 .col { border-left: 0; background-color: var(--strip); background-size: 100% var(--H); background-repeat: no-repeat; }
 /* The names start in the header's colour and ease into the strip; what scrolls up under them fades out. */
 .sh {
@@ -62,7 +64,7 @@ body { font-variant-numeric: tabular-nums; }
 .grid.tbc .sh { height: calc(var(--names) + var(--note) + var(--fade)); margin-bottom: calc(-1 * (var(--note) + var(--fade))); padding: 10px 4px calc(var(--note) + var(--fade) + 8px); }
 .tbc-note { z-index: 5; border: 0; background: transparent; }
 .tbc-note::after { content: none; }
-@media (max-width: 500px) { .grid { --cw: max(88px, calc((100vw - 40px) / 3.6)); } }
+@media (max-width: 500px) { .grid { --tw: 30px; --cw: max(88px, 25vw); } .grid .hl { right: auto; left: 8px; } .grid .nowtag { right: auto; left: 3px; } } /* at the very side, clear of the words in the sets */
 @media (min-width: 701px) {
   .grid { --tw: calc(48px + max(0px, var(--side))); --er: max(16px, env(safe-area-inset-right, 0px), var(--side)); }
 }
@@ -76,8 +78,9 @@ body { font-variant-numeric: tabular-nums; }
 }
 
 /* ---------- timetable ---------- */
-.sh b { color: var(--name); font: 700 15px/1.25 var(--sys); letter-spacing: 0; }
-.hl { font: 500 12px/1 var(--sys); }
+.sh b { position: sticky; left: 10px; color: var(--name); font: 700 15px/1.25 var(--sys); letter-spacing: 0; }
+.hl { color: var(--hour); font: 500 12px/1 var(--sys); }
+.hl::before { content: ""; position: absolute; z-index: -1; inset: -4px -5px; border-radius: 7px; background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 .tbc-note b { padding: 5px 0; background: none; color: var(--muted); font: 400 13px/1.4 var(--sys); }
 .block { left: 3px; right: 3px; gap: 2px; padding: 5px 3px; border: 0; border-radius: 10px; background: var(--block-base); }
 .block .nm { font: 600 14px/1.25 var(--sys); }
@@ -145,6 +148,8 @@ body { font-variant-numeric: tabular-nums; }
 .ob-desc { font: 400 15px/22px var(--sys); }
 .ob:not(:has(.a2hs)) .ob-desc { font: 400 17px/25px var(--sys); } /* the Home Screen steps need the room for their picture */
 .sheet-actions button, .lp-btns button { min-height: 50px; border-radius: 25px; font: 600 17px/22px var(--sys); }
+.lp-btns button { position: relative; min-height: 40px; padding: 8px 6px; border-radius: 20px; font: 600 15px/20px var(--sys); } /* a small card, not a sheet; 44px to tap */
+.lp-btns button::after { content: ""; position: absolute; inset: -2px 0; }
 .ghost, .lp-btns .ghost { border: 0; background: var(--bg-2); }
 .cand { grid-template-columns: minmax(0, 1fr) auto; min-height: 52px; padding: 12px 16px; border: 0; }
 .cand .cn { font: 600 17px/22px var(--sys); }
@@ -153,7 +158,7 @@ body { font-variant-numeric: tabular-nums; }
 .cand.win .ct { color: #000; }
 .lot-result b { font: 700 28px/34px var(--sys); }
 .lot-result small { font: 400 13px/18px var(--sys); }
-.lp-card { gap: 14px; padding: 26px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 28px; }
+.lp-card { gap: 14px; padding: 20px; border: 0; border-radius: 28px; }
 .lp-head .pill { padding: 3px 8px; border-radius: 6px; background: var(--pick); color: #000; font: 600 13px/18px var(--sys); letter-spacing: 0; }
 .lp-time, .lp-dur { font: 400 15px/20px var(--sys); }
 .lp-name { font: 700 28px/34px var(--sys); }
@@ -164,11 +169,8 @@ body { font-variant-numeric: tabular-nums; }
 .emb-seg button::after { content: ""; position: absolute; inset: -8px 0; }
 .emb-seg button[aria-selected="true"] { background: var(--block-base); box-shadow: 0 1px 4px rgb(0 0 0 / .16); }
 .lp-plat { border: 0; }
-.lp-plat a { min-height: 44px; font: 400 15px/20px var(--sys); }
-@media (max-width: 700px) {
-  .lp-card { left: 0; top: auto; bottom: 0; width: 100%; max-height: 88%; border-radius: 28px 28px 0 0; transform: none; animation: sheet-up .42s cubic-bezier(.32, .72, 0, 1) both; }
-  .lp-card.out { animation: sheet-down .2s ease-in forwards; }
-  .lp-card::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--line-2); }
+/* One column, and the intro comes right under the acts' own line: no second line. */
+@media not ((orientation: landscape) and (max-height: 700px) and (min-width: 640px)) {
+  .lp-main:has(> .lp-tabs):not(:has(> .lp-embed:not([hidden]), > .lp-plat:not([hidden]))) + .lp-bio { border-top: 0; padding-top: 0; }
 }
-@keyframes sheet-up { from { transform: translateY(100%); } }
-@keyframes sheet-down { to { transform: translateY(100%); } }
+.lp-plat a { min-height: 44px; font: 400 15px/20px var(--sys); }

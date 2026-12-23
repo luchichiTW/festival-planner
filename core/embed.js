@@ -31,8 +31,10 @@
 
   // Fills box with a platform switcher (when there is more than one) and the first player. Returns false when the
   // entry has nothing playable, so the caller can fall back to plain links.
-  function render(box, embeds, { dark = true, label = (s) => s } = {}) {
+  // dry: the same boxes with nothing loaded in them, to measure.
+  function render(box, embeds, { dark = true, label = (s) => s, dry = false } = {}) {
     const avail = PLATFORMS.filter(([k]) => embeds && embeds[k]);
+    box.style.minHeight = '';
     if (!avail.length || navigator.onLine === false) { box.hidden = true; box.innerHTML = ''; return false; }
     box.hidden = false;
     box.innerHTML = (avail.length > 1
@@ -42,14 +44,26 @@
     const show = (k) => {
       const name = label(k);
       frame.className = `emb-frame emb-${k}`;
-      frame.innerHTML = `<iframe src="${src(k, embeds[k], dark)}" title="${name}" loading="lazy" allow="autoplay *; encrypted-media *; clipboard-write; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      frame.innerHTML = `<iframe ${dry ? '' : `src="${src(k, embeds[k], dark)}" `}title="${name}" loading="lazy" allow="autoplay *; encrypted-media *; clipboard-write; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
       box.querySelectorAll('[data-emb]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.emb === k)));
     };
     box.onclick = (e) => { const b = e.target.closest('[data-emb]'); if (b) show(b.dataset.emb); };
     show(avail[0][0]);
+    steady(box, avail.map(([k]) => k));
     return true;
   }
 
+  // The players differ in height: the box keeps the tallest one's, so switching moves nothing below or around it.
+  function steady(box, keys = [...box.querySelectorAll('[data-emb]')].map((b) => b.dataset.emb)) {
+    const frame = box.querySelector('.emb-frame');
+    if (!frame) return;
+    const now = frame.className;
+    box.style.minHeight = '';
+    const tall = Math.max(0, ...keys.map((k) => { frame.className = `emb-frame emb-${k}`; return box.offsetHeight; }));
+    frame.className = now;
+    box.style.minHeight = tall ? `${tall}px` : '';
+  }
+
   const label = (k) => (PLATFORMS.find(([x]) => x === k) || [k, k])[1];
-  window.FP_EMBED = { render, src, label, platforms: PLATFORMS.map(([k]) => k) };
+  window.FP_EMBED = { render, steady, src, label, platforms: PLATFORMS.map(([k]) => k) };
 })();
