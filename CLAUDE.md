@@ -86,7 +86,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 其他選用欄位：`embeds`（試聽 ID：整個藝人或專輯用 `spotify`、`appleMusic`；單首推薦曲用 `spotifyTrack`、`appleMusicSong`（`<專輯 ID>?i=<歌曲 ID>`）、`youtube`（影片）；另有 `spotifyPodcast`、`streetvoice`。一個平台只放一個播放器，事件要開 `features.embeds`）、`picks`（每個試聽的推薦說明：`title`、`why`、`sources`，只留在 repo 給人審，不會進網頁）、`members`（一個演出底下的演出者，各自是 `artists.json` 的鍵）、`social`（只在官方社群公布、官網還沒有頁面的組：官方貼文標的帳號，種類同 `lineup.json` 的 `links`；官網有了就以 `lineup.json` 為準）。
 
-`event.json` 的選用設定：`languages`（`["zh", "en"]` 時出現 EN／中 切換，英文名放 `nameEn`、`subtitleEn`、`sourceNoteEn`、舞台 `en`、演出 `en`）、`features`（`embeds`、`map`、`pages`、`homePath`：從主畫面打開時網址顯示成 `/<slug>/home/`，一支手機第一次從主畫面打開是 `/<slug>/home/first/`（在背景載入的不算，例如切到背景時換新版），匿名流量統計就能把主畫面、瀏覽器和有幾支手機分開算；手機只在 localStorage 存 `fp:<slug>:home-counted`，不送出、不用 cookie、不產生識別碼；`/home/`、`/home/first/` 都是同一頁，canonical 照舊）、`organizer`（主辦單位 `name`、`url`）、`venue`（場地 `name`、`locality`、`region`、`country`）、`ogImage`（分享預覽圖，PNG，1200×630 或同比例的整數倍；`scripts/og.mjs` 產生 `og.png`，也可以放自己做的圖，網站上沿用檔名；陣容頁有設就用它，沒設用圖示）、`urls.official`、`urls.tickets`、`lottery`（抽籤彩蛋：`favorite` 那一場一定抽中）、`rules`（`minBioSources`、`minBioChars`，預設 2 與 40；`picks: true` 時每個試聽都要有 `picks` 說明，而且同一組藝人每個平台放不同首）、`css`（活動專屬的少量樣式，例如字標漸層）。
+`event.json` 的選用設定：`languages`（`["zh", "en"]` 時出現 EN／中 切換，英文名放 `nameEn`、`subtitleEn`、`sourceNoteEn`、舞台 `en`、演出 `en`）、`features`（`embeds`、`map`、`pages`、`homePath`：從主畫面打開時網址顯示成 `/<slug>/home/`，一支手機第一次從主畫面打開是 `/<slug>/home/first/`（在背景載入的不算，例如切到背景時換新版），匿名流量統計就能把主畫面、瀏覽器和有幾支手機分開算；手機只在 localStorage 存 `fp:<slug>:home-counted`，不送出、不用 cookie、不產生識別碼；`/home/`、`/home/first/` 都是同一頁，canonical 照舊；`simple`：畫面只留必要的資訊，時間表一格只有團名和開始時間，結束時間、舞台、連結點開卡片才看，「我的」、陣容、底部列也跟著精簡，樣式放活動自己的 `css`）、`organizer`（主辦單位 `name`、`url`）、`venue`（場地 `name`、`locality`、`region`、`country`）、`ogImage`（分享預覽圖，PNG，1200×630 或同比例的整數倍；`scripts/og.mjs` 產生 `og.png`，也可以放自己做的圖，網站上沿用檔名；陣容頁有設就用它，沒設用圖示）、`urls.official`、`urls.tickets`、`lottery`（抽籤彩蛋：`favorite` 那一場一定抽中）、`rules`（`minBioSources`、`minBioChars`，預設 2 與 40；`picks: true` 時每個試聽都要有 `picks` 說明，而且同一組藝人每個平台放不同首）、`css`（活動專屬的少量樣式，例如字標漸層）。
 
 `validate.mjs` 會擋：ID／seq 重複、時間格式、同舞台時間重疊、超出當天時段、未知舞台、簡介少於兩個不同網站的來源（Last.fm 不算）、不是藝人頁格式的平台連結、活動代號開頭和別的活動相同。
 
@@ -144,7 +144,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 - `n` 是那一欄的第幾個。**資料檔不寫任何時間**：這個 repo 是公開的，編出來的時間會被當成流出的時間表。畫面上的示範時間由 build 從 `n` 算（`tryoutPlanner`，每天 13:00 起，一場 40 分鐘）。
 - 團名、英文名、公布日期從 `lineup.json` 來，只寫 `lineup`（id）；幾組同台寫 `name` 和 id 的陣列；只在官方社群公布的寫 `name`、`added`，連結放 `artists.json` 的 `social`。
-- 操作和正式的時間表一樣：有時間軸、每場的時間、空檔、撞團時段。只多了提示：舞台名稱正下方一行「舞台和時間尚未公布」（捲動時跟著舞台列固定）、每個舞台名稱標「暫定」、出現時間的地方（時間表、我的、搜尋、卡片）旁邊標「待公布」，第一次打開有一張說明（每個人都看一次，`fp:<slug>:onboard-tbc`）。文案寫「已公布／還沒公布」。
+- 操作和正式的時間表一樣：有時間軸、每場的時間、空檔、撞團時段。只多了提示：舞台名稱正下方一行「舞台和時間尚未公布」（捲動時跟著舞台列固定）、每個舞台名稱標「暫定」、出現時間的地方（時間表、我的、搜尋、卡片）旁邊標「待公布」，第一次打開有一張說明（每個人都看一次，`fp:<slug>:onboard-tbc`）。文案寫「已公布／還沒公布」。 開了 `features.simple` 時，每個畫面只提示一次：時間表和「我的」各一行「舞台和時間尚未公布」，卡片的時間旁邊「待公布」。
 - 底部多一個「陣容」分頁：新公布的在前，點團名開卡片，「想看」等於選進「我的」。頁尾和陣容頁一樣（非官方、來源、連結）。
 - 標題、描述、`index.md`、不執行 JavaScript 的文字版只寫已公布的事：陣容、簡介、連結，不寫哪天、哪個舞台、幾點。沒有結構化資料。
 - 陣容頁標過的「想看」第一次打開時加進「我的」。選好的團記著 `tbc`：時間表公布後團會留著，示範撞團的選擇和抽籤結果不留。所以 **`tryout.json` 的 `id` 和 `seq` 之後要原樣搬進 `schedule.json`**（`act-…` 的 id 可以用），`tryout.json` 留著讓 validate 檢查。
@@ -192,7 +192,7 @@ service worker 只把工具頁本身當 App；其他頁面直接走網路，不�
 - 不顯示捲軸。
 - iPhone 主畫面版的頁面畫到狀態列底下（`black-translucent`），不要在狀態列下方墊單色條：頁首從螢幕最上緣開始、用頁面底色（iOS 依頁面底色畫狀態列底下那一區，兩者才接得起來），自己加 `safe-area-inset-top`；頁首不要用 sticky／fixed（iOS 26 會在上面疊一層模糊，字標會糊掉）；不要在整頁外圍加內距。
 - iOS 27 主畫面版在 `black-translucent` 下，系統會在畫面上方疊一層霧（圖片放大時最明顯）。實測只有 `default` 狀態列加不透明的固定頂條去得掉，但內容就畫不到狀態列底下，已安裝的人也要刪掉重加才生效，所以維持現狀。
-- 手機橫放時，時間表貼齊螢幕左右兩邊：左邊安全區給時間軸和格線，右邊安全區給最後一個舞台的底色，文字和演出卡都避開動態島。
+- 手機橫放時，時間表貼齊螢幕左右兩邊：左邊安全區給時間軸和格線，右邊安全區給最後一個舞台的底色，文字和演出卡都避開動態島。`features.simple` 的活動只在動態島那一側留空間：app.js 在 `<html>` 標 `data-island="left|right"`，另一側貼邊。橫放的改動要用加到主畫面的版本，動態島在左、在右都看過。
 - 頁首按鈕 44pt（Apple 的最小觸控尺寸）。看得懂才有用的次要文字（空檔、來源、說明）至少 13px、用 `--muted`；`--faint` 只給刻意淡化的東西（例如已結束的演出）。
 - 節日當天的「演出中」和「下一團」是同一條膠囊：上一行演出中、下一行下一團，點一下帶到下一團（沒有下一團才帶到演出中）。
 - 常用操作都放在底部的 dock（拇指範圍）：各天的分頁、我的、搜尋；頁首只放品牌、日期地點與深淺色切換。dock 懸浮在 Home 橫條上方，內容延伸到螢幕底；可捲動的內容底部要留 `--dock-space`（app.js 會依 dock 實際高度更新）。

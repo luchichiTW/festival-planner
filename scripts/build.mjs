@@ -114,7 +114,7 @@ function dayTabs(ev) {
   return ev.days.map((d, i) => {
     const [y, m, dd] = d.date.split('-').map(Number);
     const dow = DOW[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
-    return `        <button type="button" class="tab" id="day${i + 1}" aria-pressed="${i === 0}"><b>${esc(d.label)}</b><span class="tab-sub">${m}/${dd} ${dow}</span></button>`;
+    return `        <button type="button" class="tab" id="day${i + 1}" aria-pressed="${i === 0}">${ev.features?.simple ? `<b>${m}/${dd} ${dow}</b>` : `<b>${esc(d.label)}</b><span class="tab-sub">${m}/${dd} ${dow}</span>`}</button>`;
   }).join('\n');
 }
 
@@ -622,7 +622,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     subtitle: ev.header ? `<span class="ts-l">${esc(ev.header.date)}</span><span class="ts-l">${esc(ev.header.place)}</span>` : esc(ev.subtitle || ''), dayTabs: dayTabs(ev),
     // event.json "tryout": the 陣容 tab (core/app.js) with the lineup page's footer.
     actsView: ev.tryout ? `    <section class="acts" id="actsView" aria-label="陣容" data-i18n-attr="aria-label" hidden><div class="acts-in"><div id="actsIn"></div><footer class="acts-foot"><p id="actsDisclaimer">${UNOFFICIAL.zh}</p><p id="actsSource">${esc(ev.sourceNote)}</p><p>${tryoutFoot(ev)}</p></footer></div></section>\n` : '',
-    actsTab: ev.tryout ? `\n        <button type="button" class="tab" id="tabActs" aria-pressed="false"><b data-i18n>陣容</b><span class="tab-sub">${schedule.length}</span></button>` : '',
+    actsTab: ev.tryout ? `\n        <button type="button" class="tab" id="tabActs" aria-pressed="false"><b data-i18n>陣容</b>${ev.features?.simple ? '' : `<span class="tab-sub">${schedule.length}</span>`}</button>` : '',
   };
   // Venue images: on the website they're files next to the page (img/…); in the single file, data: URIs of the
   // Chinese versions only (the English ones would double the size). The page shows the map from its images entry

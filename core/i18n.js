@@ -5,6 +5,9 @@ window.FP_I18N = {
   en: {
     // lineup page ("status": "lineup", core/lineup.js)
     '已公布陣容': 'Lineup so far',
+    '已公布 {n} 組': '{n} sets announced',
+    '星期{d}': '{d}',
+    '還沒選團': 'Nothing picked yet',
     '{n} 組・{date} 更新': '{n} acts · updated {date}',
     '時間表公布後可以這樣用': 'What it does once the timetable is out',
     '看各舞台的時間表': 'See every stage’s timetable',

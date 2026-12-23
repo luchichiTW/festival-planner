@@ -11,6 +11,8 @@
   // draw) with a sample layout (data/tryout.json) exactly as it will with the timetable: hours, times and all. What it adds
   // is 暫定 on every stage and 待公布 beside every time, so no picture of it can pass for the festival's timetable.
   const TBC = !!EVT.tryout;
+  // event.json features.simple: less on screen. A name and when it starts; stage, end time and links are in the card.
+  const SIMPLE = !!EVT.features?.simple;
   const key = (name) => `fp:${EVT.slug}:${name}`;
   const KEY_HINT = key('hint-seen');
   const KEY_PICKS = key('picks');
@@ -263,7 +265,7 @@
     for (const st of STAGES) {
       const h = el('div', 'sh' + (st.long ? ' long' : ''));
       h.style.setProperty('--c', st.c);
-      h.innerHTML = `<b>${esc(st.name)}</b>${TBC ? `<small class="tbd">${t('暫定')}</small>` : ''}`;
+      h.innerHTML = `<b>${esc(st.name)}</b>${TBC && !SIMPLE ? `<small class="tbd">${t('暫定')}</small>` : ''}`;
       grid.append(h);
     }
 
@@ -294,7 +296,7 @@
         b.innerHTML =
           (s.note ? `<span class="nt${CJK.test(s.note) ? ' cjk' : ''}">${esc(s.note)}</span>` : '') +
           `<span class="nm${s.label.length > 18 ? ' sm' : ''}${CJK.test(s.label) ? ' cjk' : ''}">${blockName(s.label)}</span>` +
-          `<span class="tm">${span(s)}</span>${TBC ? `<span class="tba">${t('待公布')}${hears(s) ? ' ♫' : ''}</span>` : ''}`;
+          (SIMPLE ? `<span class="tm">${fmt(s.start)}</span>` : `<span class="tm">${span(s)}</span>${TBC ? `<span class="tba">${t('待公布')}${hears(s) ? ' ♫' : ''}</span>` : ''}`);
         col.append(b);
         blockEls.set(s.id, b);
       }
@@ -372,6 +374,18 @@
   try { document.fonts.ready.then(fitBlocks); } catch (e) { /* no font loading API: fitted after the first render */ }
   addEventListener('resize', () => requestAnimationFrame(fitBlocks));
 
+  // An iPhone on its side reports the island's inset on both sides, whichever side it is on. Which way the phone was
+  // turned says where it is: data-island="left" or "right" on <html>, for the event's styles to use the other side.
+  function markIsland() {
+    const o = Number(window.orientation);
+    if (o === 90) root.dataset.island = 'left';
+    else if (o === -90 || o === 270) root.dataset.island = 'right';
+    else delete root.dataset.island;
+  }
+  markIsland();
+  addEventListener('orientationchange', markIsland);
+  addEventListener('resize', markIsland);
+
   // Fade the board's right edge while more stages are off to the right.
   function updateEdge() {
     pickView.classList.toggle('more-right', board.scrollLeft + board.clientWidth < board.scrollWidth - 2);
@@ -437,13 +451,13 @@
       b.classList.toggle('alt', alt);
       b.classList.toggle('clash', !on && touches);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      const label = alt ? t('備選') : on && touches ? t('撞') : '';
+      const label = alt ? t('備選') : on && touches ? t(SIMPLE ? '撞團' : '撞') : '';
       let tag = b.querySelector('.hit-tag');
       if (label) {
-        if (!tag) { tag = el('span', 'hit-tag'); tag.setAttribute('aria-hidden', 'true'); b.append(tag); }
+        if (!tag) { tag = el('span', 'hit-tag'); tag.setAttribute('aria-hidden', 'true'); if (SIMPLE) b.querySelector('.tm').prepend(tag, ' '); else b.append(tag); }
         tag.textContent = label;
         tag.classList.toggle('alt-tag', alt);
-      } else if (tag) tag.remove();
+      } else if (tag) { if (SIMPLE) b.querySelector('.tm').textContent = fmt(s.start); else tag.remove(); }
     }
   }
 
@@ -497,6 +511,12 @@
     const extra = opt.choosable
       ? `<button type="button" class="choose" data-choose="${s.id}">${t('去這團')}</button>`
       : opt.chosen ? `<span class="go-tag">${t('要去')}</span>` : '';
+    if (SIMPLE) {
+      return `<article class="item${opt.choosable ? ' choosable' : ''}" data-id="${s.id}"${opt.choosable ? ` data-choose="${s.id}"` : ''} style="--c:${s.stage.c}">
+      <div class="it"><b>${fmt(s.start)}</b></div>
+      <div class="im"><h3>${esc(s.label)}</h3><div class="imeta"><span class="stg">${esc(s.stage.short)}</span></div></div>${extra}
+    </article>`;
+    }
     return `<article class="item${opt.choosable ? ' choosable' : ''}" data-id="${s.id}"${opt.choosable ? ` data-choose="${s.id}"` : ''} style="--c:${s.stage.c}">
       <div class="it"><b>${fmt(s.start)}</b><span>${fmt(s.end)}</span>${TBC ? `<span class="it-tbc">${t('待公布')}</span>` : ''}</div>
       <div class="im">
@@ -511,7 +531,7 @@
     return `<div class="alt-row" data-id="${s.id}" style="--c:${s.stage.c}">
       <button type="button" class="alt-main" data-choose="${s.id}" aria-label="${esc(t('改去 {name}', { name: s.label }))}">
         <span class="alt-label">${t('備選')}</span>
-        <span class="alt-time">${span(s)}</span>
+        ${SIMPLE ? '' : `<span class="alt-time">${span(s)}</span>`}
         <span class="alt-name">${esc(s.label)}</span>
         <span class="alt-act">${t('改去這團')}</span>
       </button>
@@ -519,6 +539,7 @@
   }
 
   function gapHTML(gap) {
+    if (SIMPLE && (TBC || gap > 10)) return ''; // only a tight change of stage is worth a line, once the times are real
     if (gap <= 0) return `<div class="gap tight">${t('無縫接下一團')}</div>`;
     if (gap <= 10) return `<div class="gap tight">${t('{n} 分鐘換場，提早移動', { n: gap })}</div>`;
     return `<div class="gap">${t('空檔 {d}', { d: dur(gap) })}</div>`;
@@ -528,13 +549,15 @@
     const out = [];
     const perDay = DAY_NUMS.map((n) => `${DAYS[n].label} ${[...picks].filter((id) => BYID.get(id).day === n).length}`).join('・');
     const k = conflictCount();
-    out.push(`<div class="mine-head"><div class="mine-sum"><b>${t('我的')}</b><span>${t('已選 {n} 團（{days}）', { n: picks.size, days: perDay })}${k ? ` · <button type="button" class="warn">${t('{n} 處撞團', { n: k })}</button>` : ''}</span><span>${esc(subtitle)}</span></div></div>`);
+    if (SIMPLE) out.push(`<div class="mine-head"><div class="mine-sum"><b>${t('我的')}</b><span>${TBC ? t('舞台和時間尚未公布') : esc(subtitle)}</span></div></div>`);
+    else out.push(`<div class="mine-head"><div class="mine-sum"><b>${t('我的')}</b><span>${t('已選 {n} 團（{days}）', { n: picks.size, days: perDay })}${k ? ` · <button type="button" class="warn">${t('{n} 處撞團', { n: k })}</button>` : ''}</span><span>${esc(subtitle)}</span></div></div>`);
     for (const day of DAY_NUMS) {
       const d = DAYS[day];
       const cl = clusters(day);
       const n = cl.reduce((a, c) => a + c.length, 0);
-      out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${d.label}</span><span class="dd">${lang === 'en' ? `${d.dow} ${d.date}` : `${d.date}（${d.dow}）`}</span><span class="dn">${t('{n} 團', { n })}</span></h2>`);
-      if (!n) out.push(`<p class="empty">${t('這天還沒選。點下方的「{day}」，在時間表上點表演就會加進來。', { day: d.label })}</p>`);
+      if (SIMPLE) out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${d.date}</span><span class="dd">${t('星期{d}', { d: d.dow })}</span></h2>`);
+      else out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${d.label}</span><span class="dd">${lang === 'en' ? `${d.dow} ${d.date}` : `${d.date}（${d.dow}）`}</span><span class="dn">${t('{n} 團', { n })}</span></h2>`);
+      if (!n) out.push(`<p class="empty">${SIMPLE ? t('還沒選團') : t('這天還沒選。點下方的「{day}」，在時間表上點表演就會加進來。', { day: d.label })}</p>`);
       let prevEnd = null;
       for (const c of cl) {
         const info = clusterInfo(c);
@@ -543,8 +566,8 @@
         if (c.length > 1) {
           const open = info.clashing.length > 0;
           const head = open
-            ? `<div class="ch"><span><b>${t('撞團')}</b>${t('點一團要去的，其他會變成備選')}</span><button type="button" class="draw" data-ids="${info.clashing.map((s) => s.id).join(',')}">${t('抽籤')}</button></div>`
-            : `<div class="ch done"><span><b>${t('已決定')}</b>${t('撞團 {all} 選 {going}', { all: c.length, going: info.going.length })}</span><button type="button" class="redo" data-ids="${c.map((s) => s.id).join(',')}">${t('重新選擇')}</button></div>`;
+            ? `<div class="ch"><span><b>${t('撞團')}</b>${SIMPLE ? '' : t('點一團要去的，其他會變成備選')}</span><button type="button" class="draw" data-ids="${info.clashing.map((s) => s.id).join(',')}">${t('抽籤')}</button></div>`
+            : `<div class="ch done"><span><b>${t('已決定')}</b>${SIMPLE ? '' : t('撞團 {all} 選 {going}', { all: c.length, going: info.going.length })}</span><button type="button" class="redo" data-ids="${c.map((s) => s.id).join(',')}">${t('重新選擇')}</button></div>`;
           const cards = info.going.map((s) => itemHTML(s, { choosable: info.clashing.includes(s), chosen: prefs.has(s.id) })).join('');
           out.push(`<div class="cluster${open ? '' : ' done'}">${head}${cards}${info.alts.map(altHTML).join('')}</div>`);
         } else {
@@ -688,7 +711,8 @@
   // Count and clashes are the 我的 tab's second line: plain text that always fits, never a floating badge.
   function updateCounts() {
     const k = conflictCount();
-    $('mineSub').innerHTML = `${t('{n} 團', { n: picks.size })}${k ? ` · <span class="clash">${t('撞 {n}', { n: k })}</span>` : ''}`;
+    if (SIMPLE) $('mineSub').innerHTML = k ? `<span class="clash">${t('撞 {n}', { n: k })}</span>` : '';
+    else $('mineSub').innerHTML = `${t('{n} 團', { n: picks.size })}${k ? ` · <span class="clash">${t('撞 {n}', { n: k })}</span>` : ''}`;
     $('tabMine').setAttribute('aria-label', t('我的，已選 {n} 團', { n: picks.size }) + (k ? t('，{n} 處撞團', { n: k }) : ''));
   }
 
@@ -697,12 +721,12 @@
     if (lang === 'en') { $('actsDisclaimer').textContent = EVT.tryout.disclaimerEn; $('actsSource').textContent = sourceNote; }
     const list = [...SHOWS].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
     let day = '';
-    $('actsIn').innerHTML = `<div class="acts-head"><b>${t('已公布陣容')}</b><span>${t('{n} 場演出・{date} 更新', { n: list.length, date: mmdd(EVT.dataDate) })}</span></div>`
+    $('actsIn').innerHTML = `<div class="acts-head">${SIMPLE ? `<b>${t('陣容')}</b><span>${t('已公布 {n} 組', { n: list.length })}</span>` : `<b>${t('已公布陣容')}</b><span>${t('{n} 場演出・{date} 更新', { n: list.length, date: mmdd(EVT.dataDate) })}</span>`}</div>`
       + list.map((s) => {
         const head = s.added !== day ? `${day ? '</ul>' : ''}<h2>${t('{date} 公布', { date: mmdd(s.added) })}</h2><ul class="acts-grid">` : '';
         day = s.added;
         const on = picks.has(s.id);
-        const en = s.en && lang !== 'en' ? `<i>${esc(s.en)}</i>` : '';
+        const en = s.en && lang !== 'en' && !SIMPLE ? `<i>${esc(s.en)}</i>` : '';
         return `${head}<li class="act" data-id="${s.id}"><button type="button" class="act-open"><b>${esc(s.label)}</b>${en}${hears(s) ? `<small>♫ ${t('可試聽')}</small>` : ''}</button><button type="button" class="act-want" aria-pressed="${on}" aria-label="${esc(t('想看：{name}', { name: s.label }))}">${on ? '✓' : '＋'} ${t('想看')}</button></li>`;
       }).join('') + '</ul>';
   }
@@ -855,7 +879,7 @@
     const en = s.en && !s.name.toLowerCase().includes(s.en.toLowerCase()) ? `<span class="sp-en">${mark(s.en, raw)}</span>` : '';
     return `<button type="button" class="sp-item" data-loc="${s.id}" style="--c:${s.stage.c}">
       <i></i><span class="sp-nm">${mark(s.name, raw)}${en}</span>
-      <span class="sp-meta">${d.label} · <span class="mono">${fmt(s.start)}</span> · ${esc(s.stage.short)}${TBC ? ` · ${t('待公布')}` : ''}${tag}</span></button>`;
+      <span class="sp-meta">${SIMPLE ? d.date : d.label} · <span class="mono">${fmt(s.start)}</span> · ${esc(s.stage.short)}${TBC && !SIMPLE ? ` · ${t('待公布')}` : ''}${tag}</span></button>`;
   }
   const spRes = $('spRes');
   const spInput = $('spInput');
@@ -939,35 +963,42 @@
     sheet.hidden = true;
     scrim.hidden = true;
     sheet.innerHTML = '';
+    sheet.style.animation = '';
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
   scrim.addEventListener('click', closeSheet);
   // Pull a sheet down to close it, as on iPhone: from its grab bar, or anywhere while it is scrolled to the top.
   // (Not the walkthrough card, and not while typing.)
-  let pull = null;
-  sheet.addEventListener('touchstart', (e) => {
-    if (ob || e.touches.length !== 1 || e.target.closest('textarea, input, iframe')) return;
-    if (sheet.scrollTop > 0 && !e.target.closest('.grab')) return;
-    pull = { y: e.touches[0].clientY, dy: 0 };
-  }, { passive: true });
-  sheet.addEventListener('touchmove', (e) => {
-    if (!pull) return;
-    pull.dy = Math.max(0, e.touches[0].clientY - pull.y);
-    if (!pull.dy) return;
-    if (e.cancelable) e.preventDefault(); // the sheet follows the finger instead of the page bouncing
-    sheet.style.transition = 'none';
-    sheet.style.transform = `translateY(${pull.dy}px)`;
-  }, { passive: false });
-  const endPull = () => {
-    if (!pull) return;
-    const far = pull.dy > 90;
-    pull = null;
-    sheet.style.transition = 'transform .18s ease-out';
-    sheet.style.transform = far ? 'translateY(100%)' : '';
-    setTimeout(() => { sheet.style.transition = ''; sheet.style.transform = ''; if (far) closeSheet(); }, far ? 170 : 200);
-  };
-  sheet.addEventListener('touchend', endPull);
-  sheet.addEventListener('touchcancel', endPull);
+  function pullDown(box, can, close) {
+    let pull = null;
+    box.addEventListener('touchstart', (e) => {
+      if (!can() || e.touches.length !== 1 || e.target.closest('textarea, input, iframe')) return;
+      if (box.scrollTop > 0 && !e.target.closest('.grab')) return;
+      pull = { y: e.touches[0].clientY, dy: 0 };
+    }, { passive: true });
+    box.addEventListener('touchmove', (e) => {
+      if (!pull) return;
+      pull.dy = Math.max(0, e.touches[0].clientY - pull.y);
+      if (!pull.dy) return;
+      if (e.cancelable) e.preventDefault(); // the sheet follows the finger instead of the page bouncing
+      box.style.animation = 'none'; // the way it came in would hold it in place
+      box.style.transition = 'none';
+      box.style.transform = `translateY(${pull.dy}px)`;
+    }, { passive: false });
+    const endPull = () => {
+      if (!pull) return;
+      const { dy } = pull;
+      pull = null;
+      if (!dy) return; // a tap
+      const far = dy > 90;
+      box.style.transition = 'transform .18s ease-out';
+      box.style.transform = far ? 'translateY(100%)' : 'translateY(0)';
+      setTimeout(() => { if (far) close(); box.style.transition = ''; box.style.transform = ''; }, far ? 170 : 200);
+    };
+    box.addEventListener('touchend', endPull);
+    box.addEventListener('touchcancel', endPull);
+  }
+  pullDown(sheet, () => !ob, closeSheet);
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!$('sp').hidden) closeSearch();
@@ -1271,7 +1302,7 @@
     const cta = last && step.cta ? step.cta() : null; // e.g. 安裝, when the browser offers it
     const one = steps.length === 1;
     const left = cta ? ['ob-done', t('先不用')] : !last ? (i === 0 ? ['ob-skip', t('跳過')] : ['ob-back', t('上一步')]) : one ? null : ['ob-back', t('上一步')];
-    const right = cta ? [cta.act, cta.label] : !last ? ['ob-next', t('下一步')] : one ? ['ob-done', '👌', t('知道了')] : ['ob-done', t('開始使用')];
+    const right = cta ? [cta.act, cta.label] : !last ? ['ob-next', t('下一步')] : one ? ['ob-done', SIMPLE ? t('知道了') : '👌', t('知道了')] : ['ob-done', t('開始使用')];
     sheet.innerHTML = `<div class="ob" data-step="${esc(step.id)}">
         <div class="ob-icon" aria-hidden="true">${step.icon || ''}</div>
         <h2 id="sheetTitle">${esc(step.title())}</h2>
@@ -1504,21 +1535,24 @@
   document.addEventListener('pointerup', releaseHold, true);
   document.addEventListener('pointercancel', releaseHold, true);
 
-  function closeArtist() {
+  function closeArtist(now) {
     if (lpCard.hidden) return;
     const done = () => {
       lpBackdrop.hidden = true;
       lpCard.hidden = true;
       lpCard.innerHTML = '';
+      lpCard.style.animation = '';
       lpShowId = null;
       if (lpOpener && document.contains(lpOpener)) lpOpener.focus({ preventScroll: true });
     };
-    if (reduceMotion()) { done(); return; }
+    if (now === true || reduceMotion()) { done(); return; }
     lpBackdrop.classList.add('out');
     lpCard.classList.add('out');
     lpCloseTimer = setTimeout(done, 200);
   }
   lpBackdrop.addEventListener('click', closeArtist);
+  // With features.simple the card is a sheet on a phone (the event's own CSS), so it pulls down like one.
+  if (SIMPLE) pullDown(lpCard, () => matchMedia('(max-width: 700px)').matches, () => closeArtist(true));
   lpCard.addEventListener('click', (e) => {
     if (e.target.closest('[data-lp="close"]')) { closeArtist(); return; }
     const act = e.target.closest('[data-lp-act]');
@@ -1614,7 +1648,7 @@
     document.querySelectorAll('[data-i18n-attr]').forEach((n) => n.dataset.i18nAttr.split(' ').forEach((a) => { if (n.hasAttribute(a)) n.setAttribute(a, t(n.getAttribute(a))); }));
     if (EVT.wordmark?.textEn) $('wordmarkText').textContent = EVT.wordmark.textEn;
     if (!EVT.header) $('topSub').textContent = subtitle; // two-line header: no official English for the place, so it stays
-    dayBtns.forEach((b, i) => { const d = DAYS[DAY_NUMS[i]]; b.querySelector('.tab-sub').textContent = `${d.dow} ${d.date}`; });
+    dayBtns.forEach((b, i) => { const d = DAYS[DAY_NUMS[i]]; if (SIMPLE) b.querySelector('b').textContent = `${d.date} ${d.dow}`; else b.querySelector('.tab-sub').textContent = `${d.dow} ${d.date}`; });
   }
   // EN／中: offered when the event has English; switching reloads with the other language.
   const langBtn = $('langBtn');

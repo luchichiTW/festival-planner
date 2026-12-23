@@ -48,6 +48,9 @@ const rebuild = (root, buildId) => {
 const FULL = '__shown-3-today__';
 const FULL_JS = "JSON.stringify({ d: new Date().getFullYear() + '-' + (new Date().getMonth() + 1) + '-' + new Date().getDate(), n: 3 })";
 
+// A card that slides in: wait until it has stopped before measuring where it is.
+const CARD_IN = () => Promise.all([...document.querySelectorAll('.lp-card, .sheet')].flatMap((e) => e.getAnimations()).map((a) => a.finished.catch(() => {}))).then(() => true);
+
 // Page with the festival clock set to `time` and a controllable page visibility (window.__fpSetVis).
 // The first-visit walkthrough is marked as seen unless `onboard` is set; `seed` puts other values in localStorage
 // (only where nothing is saved yet); `ua` is [userAgent, platform]; `standalone` opens it as from the home screen.
@@ -1975,9 +1978,9 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
     });
     assert.deepEqual(edges, { page: true, box: false, bar: 'none', inside: true }, `scrolling at ${width}px`);
     assert.match(await page.eval(() => getComputedStyle(document.body).backgroundRepeat), /^no-repeat(, no-repeat)*$/, 'the glow behind the page spreads once over it, not once a screen');
-    // No straight edge under the header: it lets the glow through, and the glow fades in from the page colour at the top.
+    // No straight edge under the header: it is see-through, and the page behind it is one plain colour.
     assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.lu-app > .top')).backgroundColor), 'rgba(0, 0, 0, 0)', 'the header is see-through');
-    assert.match(await page.eval(() => getComputedStyle(document.body).backgroundImage), /^linear-gradient\(/, 'the glow fades in from the top');
+    assert.doesNotMatch(await page.eval(() => getComputedStyle(document.body).backgroundImage), /radial-gradient/, 'no glow');
     assert.equal(await page.eval(`document.getElementById('luDisclaimer').textContent`), '這是非官方的排團工具。');
     // The intros after the acts are for readers without JavaScript; here each act opens its card instead.
     assert.equal(await page.eval(() => getComputedStyle(document.getElementById('luAbout')).display), 'none');
@@ -2001,6 +2004,7 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
     assert.deepEqual(card, { head: '舞台和時間待公布', name: a.name, links: Object.values(a.links), rows: Object.values(a.links).map(() => true), bio: artists[a.name].bio, src: artists[a.name].sources[0] });
     assert.equal(await page.eval(() => getComputedStyle(document.getElementById('lpName')).wordBreak), 'keep-all', 'the card’s name breaks between words too');
     // The card, links included, fits on the screen.
+    await page.eval(CARD_IN);
     const fit = await page.eval(() => { const r = document.getElementById('lpCard').getBoundingClientRect(); const l = document.querySelector('#lpCard .lu-links').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && l.bottom <= r.bottom; });
     assert.ok(fit, `card on screen at ${width}px`);
     // The links spread evenly across the card: every button in a row is as wide as the others in that row.
@@ -2237,6 +2241,7 @@ test('想看 on an iPhone in Safari: the day’s first mark asks to add the page
   // Centred, like the planner's walkthrough card.
   assert.deepEqual(await page.eval(() => ['#lpName', '.lu-a2hs-desc', '.a2hs-old'].map((s) => getComputedStyle(document.querySelector(`#lpCard ${s}`)).textAlign)), ['center', 'center', 'center']);
   await page.until(() => [...document.querySelectorAll('#lpCard .a2hs-step img')].every((i) => i.complete && i.naturalWidth > 0));
+  await page.eval(CARD_IN);
   assert.ok(await page.eval(() => { const r = document.getElementById('lpCard').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'the card fits on the screen');
   // Safari's steps scroll sideways inside the card (the next pictures wait off to the right on purpose): the first
   // fits, and with the row set aside nothing else is cut off.
@@ -2279,6 +2284,7 @@ test('the Home Screen card fits a short screen with 👌 in sight; on an iPhone 
     await page.tap('.lu-tile[data-i="0"] .lu-want');
     await page.until(() => !document.getElementById('lpCard').hidden);
     await page.until(() => [...document.querySelectorAll('#lpCard .a2hs-step img')].every((i) => i.complete && i.naturalWidth > 0));
+    await page.eval(CARD_IN);
     assert.deepEqual(await page.eval(fits), { card: true, ok: true, scroll: whole }, `${width}×${height}`);
     await closePage(page);
   }
@@ -2297,6 +2303,7 @@ test('the Home Screen card fits a short screen with 👌 in sight; on an iPhone 
     say: [...document.querySelectorAll('#lpCard .a2hs-list li')].map((li) => li.textContent),
   }));
   assert.deepEqual(steps, { pictures: 0, say: ['1長按網址', '2點「分享」', '3點「檢視較多」', '4點「加入主畫面」', '5點「加入」（網頁 App 保持開著）'] });
+  await duo.eval(CARD_IN);
   assert.deepEqual(await duo.eval(fits), { card: true, ok: true, scroll: true });
   assert.deepEqual(await duo.eval(NOJS_CLIPPED), []);
   await closePage(duo);
@@ -2478,31 +2485,29 @@ test('我的 footer: 關於・自己做一個 and 隱私說明 side by side; the
 
 
 // The planner on a sample layout, while the acts are announced but not their stages or times (event.json "tryout").
-// The sample times look like the timetable's; each place that shows one also says 待公布.
-const UNMARKED = () => [...document.querySelectorAll('#grid .block, #mineIn .item, .lp-card:not([hidden]) .lp-head, .sp-item')].filter((e) => !/待公布/.test(e.textContent)).map((e) => e.textContent.trim().slice(0, 40));
+// The sample times look like the timetable's, so each screen that shows them says they are not announced: once, not per set.
+const SAYS_TBA = () => { const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length).map((e) => e.textContent).join(); return /尚未公布/.test(seen('.tbc-note, .mine-sum')) || /待公布/.test(seen('.lp-card .lp-head')) || /時間表公布後再抽/.test(seen('#lotResult')); };
 const TRY_SEEN = { 'fp:megaport2027:onboard': '1', 'fp:megaport2027:onboard-tbc': '1', 'fp:megaport2027:install-hint': FULL };
 let tryRoot;
 const trySite = () => {
   if (!tryRoot) { tryRoot = path.join(tmp, 'tryout'); process.env.FP_BUILD = 'e2e-try'; try { build('megaport2027', { out: tryRoot, artifactOut: path.join(tmp, 'tryout-art') }); } finally { delete process.env.FP_BUILD; } }
   return serve({ root: tryRoot, port: 0 });
 };
-test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the timetable, and every stage and time says it is not announced', { skip: SKIP }, async () => {
+test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the timetable, and each screen with times says once that they are not announced', { skip: SKIP }, async () => {
   const srv = await trySite();
   const base = `http://127.0.0.1:${srv.port}`;
   try {
     const page = await open(`${base}/megaport2027/`, { seed: TRY_SEEN });
-    const clean = async (where) => assert.deepEqual(await page.eval(UNMARKED), [], where);
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.sh')].filter((h) => !h.textContent.includes('暫定')).length), 0, 'every stage: 暫定');
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#grid .block')].filter((h) => !/^\d\d:\d\d–\d\d:\d\d$/.test(h.querySelector('.tm').textContent) || !h.querySelector('.tba').textContent.startsWith('待公布') || h.classList.contains('fit6')).length), 0, 'every set: its time, and 待公布');
+    const clean = async (where) => assert.ok(await page.eval(SAYS_TBA), where);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#grid .block')].filter((h) => !/^\d\d:\d\d$/.test(h.querySelector('.tm').textContent) || h.querySelector('.tba') || h.classList.contains('fit6')).length), 0, 'every set: when it starts, nothing more');
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.times .hl')].map((h) => h.textContent).slice(0, 4)), ['13', '14', '15', '16'], 'the hours');
     // The line sits right under the stage names, and stays there, readable, however the board is scrolled.
-    const note = () => { const n = document.querySelector('.tbc-note'); const s = n.querySelector('b').getBoundingClientRect(); return { text: n.textContent, under: (() => { const gap = s.top - document.querySelector('.sh .tbd').getBoundingClientRect().bottom; return gap >= 2 && gap < 20; })(), inView: s.left >= 0 && s.right <= innerWidth }; };
+    const note = () => { const n = document.querySelector('.tbc-note'); const s = n.querySelector('b').getBoundingClientRect(); return { text: n.textContent, under: (() => { const gap = s.top - document.querySelector('.sh b').getBoundingClientRect().bottom; return gap >= 2 && gap < 20; })(), inView: s.left >= 0 && s.right <= innerWidth }; };
     const want = { text: '舞台和時間尚未公布', under: true, inView: true };
     assert.deepEqual(await page.eval(note), want);
     await page.eval(() => document.getElementById('board').scrollTo(300, 200));
     assert.deepEqual(await page.eval(note), want, 'scrolled down and right');
     await page.eval(() => document.getElementById('board').scrollTo(0, 0));
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#grid .block')].filter((b) => b.textContent.includes('♫')).map((b) => b.dataset.id).sort()), ['act-a0', 'act-the-hu'], 'the sets whose card plays music');
     await clean('board');
     const [a, b] = await page.eval(() => {
       const r = [...document.querySelectorAll('#grid .block')].map((x) => ({ id: x.dataset.id, t: x.offsetTop, h: x.offsetHeight, c: x.parentElement }));
@@ -2511,7 +2516,6 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     for (const id of [a, b]) await page.tap(`.block[data-id="${id}"]`);
     await page.tap('#tabMine');
     await page.until(() => !!document.querySelector('.draw'));
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mineIn .pill')].every((x) => x.textContent.endsWith('暫定'))), true);
     await clean('我的');
     await page.tap('.draw');
     await page.tap('[data-act="spin"]');
@@ -2524,6 +2528,7 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     await page.until(() => document.getElementById('sheet').hidden, { ms: 5000 });
     // 陣容: newest announcement first; 想看 is a pick; the name opens the card.
     await page.tap('#tabActs');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#actsIn .act')].filter((b) => b.textContent.includes('♫')).map((b) => b.dataset.id).sort()), ['act-a0', 'act-the-hu'], '陣容 marks the sets whose card plays music');
     const rows = await page.eval(() => ({ heads: [...document.querySelectorAll('#actsIn h2')].map((h) => h.textContent), n: document.querySelectorAll('.act').length, on: document.querySelectorAll('.act-want[aria-pressed="true"]').length, foot: document.querySelector('.acts-foot').textContent }));
     assert.equal(rows.n, loadEvent('megaport2027').tryout.length);
     assert.equal(rows.on, 2);
@@ -2531,7 +2536,6 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     assert.match(rows.foot, /這是非官方的排團工具。/);
     await page.eval(() => document.querySelector('.act[data-id="act-the-hu"] .act-want').click());
     assert.equal(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).picks.includes('act-the-hu')), true);
-    await clean('陣容');
     await page.eval(() => document.querySelector('.act[data-id="act-enno-cheng"] .act-open').click());
     await page.until(() => !document.getElementById('lpCard').hidden);
     assert.match(await page.eval(() => document.getElementById('lpCard').textContent), /\d\d:\d\d – \d\d:\d\d\s*待公布/);
@@ -2554,7 +2558,7 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     await closePage(plain);
     // English: no Chinese left in the page's own words.
     const en = await open(`${base}/megaport2027/`, { seed: { ...TRY_SEEN, 'fp:megaport2027:lang': 'en' }, width: 320 });
-    assert.deepEqual(await en.eval(() => ['.tbc-note', '.sh .tbd', '#grid .tba', '#tabActs b'].map((s) => document.querySelector(s).textContent).filter((x) => /[\u4e00-\u9fff]/.test(x))), []);
+    assert.deepEqual(await en.eval(() => ['.tbc-note', '#day1', '#tabActs b'].map((s) => document.querySelector(s).textContent).filter((x) => /[\u4e00-\u9fff]/.test(x))), []);
     assert.ok(await en.eval(() => document.documentElement.scrollWidth <= 320));
     await closePage(en);
   } finally { await srv.close(); }
@@ -2586,6 +2590,23 @@ test('megaport2027: the stage colours run from the names to every edge of the wi
       assert.deepEqual(look, { frame: [0, 0, 0], board: [0, 0, 0], header: [0, 0, 0], rail: 0, railColour: true, headsMeetCols: true, toBottom: true, right: width, lastClear: true, colsStillToBottom: true }, at);
       await closePage(page);
     }
+  } finally { await srv.close(); }
+});
+
+test('megaport2027: a phone on its side leaves room for the island only on the side it is on', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width: 874, height: 402, safeArea: { top: 0, bottom: 21, left: 62, right: 62 }, seed: TRY_SEEN });
+    const turned = (o) => page.eval(async (v) => {
+      Object.defineProperty(window, 'orientation', { value: v, configurable: true }); dispatchEvent(new Event('orientationchange')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const x = (q, side) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect()[side]);
+      return { hours: Math.round(Math.min(...x('.hl', 'left'))), first: Math.round(Math.min(...x('.col', 'left'))), last: Math.round(874 - Math.max(...x('.block', 'right'))), fits: document.getElementById('board').scrollWidth <= 874 };
+    }, o);
+    const left = await turned(90);
+    assert.ok(left.hours >= 53 && left.first <= 80 && left.last <= 20 && left.fits, `island on the left (it reaches 51): ${JSON.stringify(left)}`);
+    const right = await turned(-90);
+    assert.ok(right.hours >= 12 && right.first === 40 && right.last >= 53 && right.fits, `island on the right: ${JSON.stringify(right)}`);
+    await closePage(page);
   } finally { await srv.close(); }
 });
 
