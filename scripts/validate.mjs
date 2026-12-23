@@ -98,8 +98,13 @@ export const HOME_PATHS = ['claude', 'privacy', 'icons', 'index.html', 'llms.txt
 // own website, for rules.bioSource "official".
 function checkArtists({ ev, artists, performers, unknown, officialSite = () => '', err, warn }) {
   const minSources = ev.rules?.minBioSources ?? 2;
-  const bioMedia = ev.rules?.bioMedia;
-  if (bioMedia !== undefined && (!Array.isArray(bioMedia) || bioMedia.some((h) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)))) err('event.json: rules.bioMedia 要是網站主機名稱的陣列（例如 "blow.streetvoice.com"，不含 https:// 和路徑）');
+  const [bioOfficial, bioMedia] = ['bioOfficial', 'bioMedia'].map((k) => {
+    const list = ev.rules?.[k];
+    if (list === undefined) return [];
+    if (Array.isArray(list) && list.every((h) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h))) return list.map((h) => h.replace(/^www\./, ''));
+    err(`event.json: rules.${k} 要是網站主機名稱的陣列（例如 "blow.streetvoice.com"，不含 https:// 和路徑）`);
+    return [];
+  });
   for (const [name, a] of Object.entries(artists || {})) {
     const at = `artists.json "${name}"`;
     if (typeof a.bio !== 'string') err(`${at}: bio 要是字串（沒有就寫 ""）`);
@@ -110,14 +115,16 @@ function checkArtists({ ev, artists, performers, unknown, officialSite = () => '
     if (sources.some((u) => NOT_A_SOURCE.test(host(u)))) warn(`${at}: Last.fm 不算來源，只當參考`);
     if (a.bio) {
       // rules.bioSource "official": the intro comes from the act's own website (the official link the festival lists),
-      // or from the music media in rules.bioMedia (host names, e.g. Blow: an act without its own site, or whose site
-      // says nothing).
+      // from another first-hand site in rules.bioOfficial (award lists, the festival's page of the act, its profile on a
+      // music platform), or from the media in rules.bioMedia. Media alone takes two different sites: one can be wrong.
       if (ev.rules?.bioSource === 'official') {
         const site = host(officialSite(name) || '');
-        const media = Array.isArray(ev.rules.bioMedia) ? ev.rules.bioMedia : [];
-        const allowed = [site, ...media].filter(Boolean);
+        const firstHand = [site, ...bioOfficial].filter(Boolean);
+        const allowed = [...firstHand, ...bioMedia];
+        const hosts = sources.map(host);
         if (!allowed.length) err(`${at}: 這組沒有官方網站，規則是只從官方網站寫簡介，改成留空`);
-        else if (!sources.length || sources.some((u) => !allowed.includes(host(u)))) err(`${at}: 簡介的來源要是${site ? `這組的官方網站（${site}）` : '官方網站（這組沒有）'}${media.length ? `或 ${media.join('、')}` : ''}`);
+        else if (!hosts.length || hosts.some((h) => !allowed.includes(h))) err(`${at}: 簡介的來源要是${site ? `這組的官方網站（${site}）` : '官方網站（這組沒有）'}${allowed.length > (site ? 1 : 0) ? `或 ${[...bioOfficial, ...bioMedia].join('、')}` : ''}`);
+        else if (!hosts.some((h) => firstHand.includes(h)) && new Set(hosts).size < 2) err(`${at}: 簡介只有媒體當來源時，要兩個不同的網站（現在只有 ${hosts[0]}）`);
       }
       if (counted.size < minSources) err(`${at}: 簡介至少要 ${minSources} 個不同網站的來源（現在 ${counted.size} 個）`);
       const minChars = ev.rules?.minBioChars ?? 40;
@@ -197,6 +204,18 @@ export function tryoutRows(rows, lineup) {
     return { ...r, ...(one ? { name: one.name, ...(one.en ? { en: one.en } : {}) } : {}), ...(added ? { added } : {}) };
   });
 }
+// The hours and set times the sample layout borrows from another year of the festival (event.json tryout.timesFrom, an
+// event here with a timetable): slots(day, stage) is that column's sets, earliest first; "n" in tryout.json picks one.
+// null without timesFrom, or when that event has no timetable.
+export function tryoutTimes(tryout) {
+  if (!tryout?.timesFrom || !listEvents().includes(tryout.timesFrom)) return null;
+  const { event, schedule } = loadEvent(tryout.timesFrom);
+  if (!schedule.length) return null;
+  return {
+    days: event.days,
+    slots: (day, stage) => schedule.filter((s) => s.day === day && s.stage === stage).map(({ start, end }) => ({ start, end })).sort((a, b) => toMin(a.start) - toMin(b.start)),
+  };
+}
 const TRYOUT_ID = /^act-[a-z0-9]+(-[a-z0-9]+)*$/;
 const TRYOUT_KEYS = ['id', 'seq', 'day', 'stage', 'n', 'name', 'en', 'added', 'lineup'];
 function checkTryout({ ev, lineup, rows, artists, err }) {
@@ -207,6 +226,8 @@ function checkTryout({ ev, lineup, rows, artists, err }) {
     if (!DATE.test(d.date || '') || !d.label) err(`event.json tryout.days[${i}]: 要有 date（YYYY-MM-DD）和 label`);
     if (d.start !== undefined || d.end !== undefined) err(`event.json tryout.days[${i}]: 時間還沒公布，不要寫 start／end`);
   });
+  const times = tryoutTimes(ev.tryout);
+  if (ev.tryout.timesFrom !== undefined && !times) err(`event.json tryout: timesFrom "${ev.tryout.timesFrom}" 要是 events/ 裡有時間表的活動（示範時間沿用它每個舞台的時段）`);
   const stageIds = new Set((stages || []).map((s) => s.id));
   if (!stageIds.size || stageIds.size !== (stages || []).length) err('event.json tryout: stages 不能是空的，id 不能重複');
   for (const s of stages || []) if (!/^[A-Za-z0-9]+$/.test(s.id || '') || !s.name || !HEX.test(s.color?.dark || '') || !HEX.test(s.color?.light || '')) err(`event.json tryout 舞台 "${s.id}": 要有 id、name、color.dark、color.light`);
@@ -229,6 +250,7 @@ function checkTryout({ ev, lineup, rows, artists, err }) {
     if (!(days || [])[r.day - 1]) err(`${at}: day ${r.day} 不在 tryout.days 裡`);
     if (!stageIds.has(r.stage)) err(`${at}: 舞台 "${r.stage}" 不在 tryout.stages 裡`);
     if (!Number.isInteger(r.n) || r.n < 1 || r.n > 15) err(`${at}: n（這一欄的第幾個）要是 1 到 15 的整數`);
+    else if (times && r.n > times.slots(r.day, r.stage).length) err(`${at}: ${ev.tryout.timesFrom} 第 ${r.day} 天的 ${r.stage} 只有 ${times.slots(r.day, r.stage).length} 個時段，n 不能是 ${r.n}`);
     once('place', `${r.day}-${r.stage}-${r.n}`, at, `第 ${r.day} 天 ${r.stage} 的第 ${r.n} 個`);
     for (const id of [].concat(r.lineup ?? [])) {
       if (!known.has(id)) err(`${at}: lineup "${id}" 不在 lineup.json 裡（用那一組 page 網址的最後一段）`);

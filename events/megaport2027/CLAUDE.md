@@ -19,26 +19,27 @@
 | 資料 | 來源 | 這裡 |
 | --- | --- | --- |
 | 只在 Instagram 公布的組 | 官方 Instagram 貼文（第七波：https://www.instagram.com/p/DhRuCgjkVBf/ ，2026/12/23） | `data/tryout.json` 的 `name`、`added`；貼文標的帳號放 `artists.json` 的 `social`。官網有了就由 `lineup.mjs` 接上 |
-| 示範排法 | 自己排的，固定打散一次 | `data/tryout.json` |
+| 示範排法 | 哪一組在哪個舞台是自己排的，固定打散一次；時段是 2026 年同一個舞台的真實時間（`timesFrom`），操作起來才接近正式的 | `data/tryout.json` |
 | 陣容與順序 | 官網「所有藝人」頁（`event.json` 的 `urls.lineup`） | `data/lineup.json`（官網順序；`added` 是這組第一次出現在官網的日期，頁面照它排，新公布的在前） |
 | 官方英文名 | 每組在官網的英文頁（`/en/portfolio-item/…`）標題 | `lineup.json` 的 `en` |
 | 連結 | 每組在官網的頁面上的按鈕：FACEBOOK、INSTAGRAM、YOUTUBE、X、OFFICIAL | `lineup.json` 的 `links` |
 | 試聽 | Spotify、Apple Music、YouTube 上這組自己的帳號，用歌名互相核對（`.claude/skills/stream-preview`） | `data/artists.json` 的 `embeds`、`links` |
-| 簡介 | 先看那一組自己的官方網站（官網頁上的 OFFICIAL 連結）的簡介頁；沒有官網或官網沒寫，再看 Blow 吹音樂（blow.streetvoice.com）的專訪或報導 | `data/artists.json` 的 `bio`，`sources` 是用到的那幾頁 |
+| 簡介 | 這一組自己的官網、大港官網上這一組的頁面、獎項的官方名單，再看媒體（中央社、公視、吹音樂，或表演者自己國家的權威媒體）；順序照 `.claude/skills/stream-preview` 的「來源」 | `data/artists.json` 的 `bio`，`sources` 是用到的那幾頁 |
 
 ## 資料規則
 
 - **社群與官方網站的連結只放官方列出的**。試聽另外找，照 `.claude/skills/stream-preview` 一次一組，核對後給 Chi 審核才放；確認不了就不放（陰式搖滾 Radiohand 是致敬團、黑狼找到就放回去那卡西沒有自己的帳號，2026/12/23 都沒有）。官方寫 `http://` 的連結，https 打得開才改用 https，打不開就先不放。
 - **不放圖**：藝人照片、官網的「演出確認」宣傳圖都不放（照片的權利在攝影師或唱片公司，宣傳圖上還有主辦與贊助商的標誌）。真的要放，要先有主辦方的書面同意，而且一律做成 WebP、跟著 PWA 版本的快取更新或移除。
-- **簡介用自己的話寫事實，不抄句子**：官網、藝人官網或吹音樂的文字都不整段放進來，也不逐句換字改寫（文章受著作權保護，事實不受）。只寫來源頁明確寫出的事實（成軍年份、地方、成員、代表作與年份、重要經歷），一到兩句，簡單就好。吹音樂文章裡記者的評論、形容詞不算事實，不寫；舊文章寫的成員或狀態可能已經變了，用最新的那篇。
-- **不確定就不寫**：頁面沒寫清楚、要推算、宣傳用語（最、唯一、破紀錄、串流次數）都不寫。日期寫法有歧義（例如 11/03/2004）只寫年份。官網沒有簡介頁或沒有官方網站的組，簡介留空（卡片顯示「目前沒有找到可靠的介紹資料」）。
-- 寫簡介前，每一句都要能對到來源頁上的原文；`rules.bioSource: "official"` 加上 `rules.bioMedia: ["blow.streetvoice.com"]`，validate 只收這組的官方網站和吹音樂當來源。
+- **簡介用自己的話寫事實，不抄句子**：官網、藝人官網或媒體的文字都不整段放進來，也不逐句換字改寫（文章受著作權保護，事實不受）。只寫來源頁明確寫出的事實（成軍年份、地方、成員、代表作與年份、重要經歷），一到兩句，簡單就好。文章裡的評論、形容詞不算事實，不寫；舊文章寫的成員或狀態可能已經變了，用最新的那篇。
+- **不確定就不寫**：頁面沒寫清楚、要推算、宣傳用語（最、唯一、破紀錄、串流次數）都不寫。日期寫法有歧義（例如 11/03/2004）只寫年份。照上面的來源都查不到的組，簡介留空（卡片顯示「目前沒有找到可靠的介紹資料」）。
+- 簡介寫什麼、怎麼核對，照 `.claude/skills/stream-preview` 的「簡介」：這是誰、簡單背景、有得獎就寫，查不到就留空；寫完跑 `node scripts/check-bios.mjs megaport2027`。
+- 寫簡介前，每一句都要能對到來源頁上的原文；validate 只收這組的官方網站、`rules.bioOfficial`（第一手）和 `rules.bioMedia`（媒體）列的網站；只有媒體時要兩個不同的網站。
 - 作品名照官網寫法，放在《》或〈〉裡；作品有台灣通用譯名時用譯名（例如《進擊的巨人》）。
 
 ## 每天更新
 
 1. `node scripts/lineup.mjs megaport2027`：沒有變動就結束。
-2. 有新增或改動：`node scripts/lineup.mjs megaport2027 --write`（新的組 `added` 記今天，並排進示範排法），新的組照上面的規則寫簡介（先官網、再吹音樂），`node scripts/validate.mjs megaport2027`、`npm test`。
+2. 有新增或改動：`node scripts/lineup.mjs megaport2027 --write`（新的組 `added` 記今天，並排進示範排法），新的組照上面的規則寫簡介，`node scripts/validate.mjs megaport2027`、`npm test`。
 3. 做預覽給 Chi 看，Chi 說發版才部署（只換內容，部署後跟 chiparashi session 回報）。
 
 ## 分享預覽圖

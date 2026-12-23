@@ -1,9 +1,19 @@
 {
   "洪榮宏": {
-    "bio": "洪一峰的長子，從小接受歌唱訓練，19 歲以〈一支小雨傘〉受到注意。得過四座金曲獎，第 2 屆拿下最佳男演唱人獎。",
+    "bio": "台語歌手，洪一峰的長子，19 歲以〈一支小雨傘〉走紅。得過四座金曲獎，包括第 2 屆最佳男演唱人獎。",
     "sources": [
-      "https://blow.streetvoice.com/91483/"
-    ]
+      "https://www.cna.com.tw/news/amov/202611040118.aspx",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=124185"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/21GU61itsJIOXs64dkcwzZ",
+      "apple": "https://music.apple.com/tw/artist/%E6%B4%AA%E6%A6%AE%E5%AE%8F/417429273"
+    },
+    "embeds": {
+      "spotify": "21GU61itsJIOXs64dkcwzZ",
+      "appleMusic": "6766823757",
+      "youtube": "gGGkhIkBdbc"
+    }
   },
   "The HU": {
     "bio": "2016 年在蒙古首都烏蘭巴托成軍，歌詞全部用蒙古語。2019 年發行首張專輯《The Gereg》。",
@@ -21,33 +31,76 @@
     }
   },
   "SiM": {
-    "bio": "2004 年在神奈川湘南成軍，曲風是雷鬼龐克。2022 年發表〈The Rumbling〉，是為《進擊的巨人 The Final Season Part2》寫的主題曲。",
+    "bio": "2004 年在神奈川湘南成軍，曲風是雷鬼龐克。2022 年發表〈The Rumbling〉，是為《進擊的巨人 The Final Season Part2》寫的主題曲。2013 年參加過大港開唱。",
     "sources": [
-      "https://sxixm.com/feature/biography"
-    ]
+      "https://sxixm.com/feature/biography",
+      "https://megaportfest.com/portfolio-item/sim/",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/2BM933ADIluGGrPBOhPgIt",
+      "apple": "https://music.apple.com/tw/artist/sim/1124210967"
+    },
+    "embeds": {
+      "spotify": "2BM933ADIluGGrPBOhPgIt",
+      "appleMusic": "6769356082",
+      "youtube": "OBqw818mQ1E"
+    }
   },
   "Hump Back": {
-    "bio": "2009 年成軍、來自大阪的三人搖滾樂團，成員是林萌々子（主唱、吉他）、ぴか（貝斯）、美咲（鼓）。",
+    "bio": "2009 年成軍、來自大阪的三人搖滾樂團。",
     "sources": [
       "https://humpback.jp/profiles"
-    ]
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/0zgpYPDY3hFaK1DqbWgCjI",
+      "apple": "https://music.apple.com/tw/artist/hump-back/1361437165",
+      "youtube": "https://www.youtube.com/channel/UC9G6cVN89XFM5DCZGU8yn-Q"
+    },
+    "embeds": {
+      "spotify": "0zgpYPDY3hFaK1DqbWgCjI",
+      "appleMusic": "6820343733",
+      "youtube": "d6i4AtCxrDo"
+    }
   },
   "THE ORAL CIGARETTES": {
-    "bio": "2010 年在奈良成軍。2017 年 6 月首次在日本武道館開唱，2019 年 5 月首次亞洲巡演有台北站。",
+    "bio": "2010 年在奈良成軍的樂團。2017 年首次在日本武道館開唱，2019 年首次亞洲巡演有台北站。2015 年參加過大港開唱。",
     "sources": [
-      "https://theoralcigarettes.com/feature/biography"
-    ]
+      "https://theoralcigarettes.com/feature/biography",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/4rqJz9fE9prZvQd8WsQv6q",
+      "apple": "https://music.apple.com/tw/artist/the-oral-cigarettes/684141729"
+    },
+    "embeds": {
+      "spotify": "4rqJz9fE9prZvQd8WsQv6q",
+      "appleMusic": "1781598042",
+      "youtube": "C-o8pTi6vd8"
+    }
   },
   "Tempalay": {
-    "bio": "小原綾斗、藤本夏樹、AAAMYYY 組成的三人樂團。2015 年 9 月發行限量出道 EP《Instant Hawaii》，2024 年 10 月在日本武道館辦專場演出。",
+    "bio": "小原綾斗、藤本夏樹、AAAMYYY 組成的三人樂團，2015 年發行出道 EP《Instant Hawaii》，2024 年在日本武道館辦專場演出。",
     "sources": [
       "https://tempalay.jp/biography/"
-    ]
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/5IlQkA8Lq4X0dOWHBumeJP",
+      "apple": "https://music.apple.com/tw/artist/tempalay/1041632537"
+    },
+    "embeds": {
+      "spotify": "5IlQkA8Lq4X0dOWHBumeJP",
+      "appleMusic": "6790288013",
+      "youtube": "Aa5onMizfco"
+    }
   },
   "美秀集團": {
-    "bio": "來自嘉義的樂團，自己設計、製作樂器，用在編曲、現場演出和專輯錄音。2022 年以《多色寶山大王》、2025 年以同名專輯入圍金曲獎最佳樂團獎。",
+    "bio": "來自嘉義的樂團，自己設計、製作樂器，用在編曲、現場演出和專輯錄音。〈電火王〉得到第 10 屆金音創作獎最佳搖滾單曲獎，2025 年以同名專輯入圍金曲獎最佳樂團獎。2017 年起參加過多屆大港開唱。",
     "sources": [
-      "https://www.amazingshowtw.com/about"
+      "https://www.amazingshowtw.com/about",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=124332",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=237430",
+      "https://megaportfest.com/info/history/"
     ],
     "links": {
       "spotify": "https://open.spotify.com/artist/3n16EAnJtz6SZGx2zJssrI",
@@ -60,192 +113,399 @@
     }
   },
   "宇宙人": {
-    "bio": "2004 年由建中畢業的小玉、阿奎組成，2011 年底方 Q 加入彈貝斯，成為三人樂團。以專輯《理想狀態》得到第 34 屆金曲獎最佳樂團獎。",
+    "bio": "2004 年成立的樂團，成員有三位，歌裡有放克、迪斯可、爵士和搖滾。以專輯《理想狀態》得到第 34 屆金曲獎最佳樂團獎。2010 年起參加過多屆大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/48370/",
-      "https://blow.streetvoice.com/68880/",
-      "https://blow.streetvoice.com/73715/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e5%ae%87%e5%ae%99%e4%ba%ba/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=165165",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/0tNjyz75Px29Yuf1sjs25G",
+      "apple": "https://music.apple.com/tw/artist/%E5%AE%87%E5%AE%99%E4%BA%BA/369125109"
+    },
+    "embeds": {
+      "spotify": "0tNjyz75Px29Yuf1sjs25G",
+      "appleMusic": "6809423955",
+      "youtube": "dRSZhZT6r-Y"
+    }
   },
   "王識賢": {
-    "bio": "拿過金曲獎台語歌王，2024 年前後主要在演戲。這次大港是他第一次和美秀集團同台。",
+    "bio": "歌手，也是演員，演過《角頭》系列電影。以《情難忘》得到第 16 屆金曲獎最佳台語男演唱人獎。",
     "sources": [
-      "https://blow.streetvoice.com/73700/",
-      "https://blow.streetvoice.com/92044/"
-    ]
+      "https://tavis.tw/gma/34th/GMA/history_16.htm",
+      "https://www.cna.com.tw/news/amov/202605140281.aspx"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/2IJkBBttAMfjjcriPdxouJ",
+      "apple": "https://music.apple.com/tw/artist/%E7%8E%8B%E8%AD%98%E8%B3%A2/385327170"
+    },
+    "embeds": {
+      "spotify": "2IJkBBttAMfjjcriPdxouJ",
+      "appleMusic": "658787957",
+      "youtube": "PAREZioJE-M"
+    }
   },
   "蘇慧倫": {
-    "bio": "2020 年初推出個人專輯《面面》，距離上一張已經 13 年，以這張入圍第 32 屆金曲獎最佳華語女歌手獎。也是台劇《欠妳的那場婚禮》的女主角，這次和唱主題曲的宇宙人同台。",
+    "bio": "歌手，也是演員，90 年代以《Lemon Tree》、《鴨子》、《傻瓜》走紅。專輯《面面》入圍第 32 屆金曲獎最佳華語女歌手獎，2026 年主演影集《欠妳的那場婚禮》。",
     "sources": [
-      "https://blow.streetvoice.com/52041/",
-      "https://blow.streetvoice.com/54803/",
-      "https://blow.streetvoice.com/92044/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e8%98%87%e6%85%a7%e5%80%ab/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=124254"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/0HT1FqSMdbL40XGpLcLnoF",
+      "apple": "https://music.apple.com/tw/artist/%E8%98%87%E6%85%A7%E5%80%AB/152149547",
+      "youtube": "https://www.youtube.com/channel/UCOYbuyJtfv9ks4lvlv-VuBg"
+    },
+    "embeds": {
+      "spotify": "0HT1FqSMdbL40XGpLcLnoF",
+      "appleMusic": "1795654848",
+      "youtube": "8JAvWmsX0Lc"
+    }
   },
   "非人物種": {
-    "bio": "2001 年成立。2014 年得到貢寮海洋音樂祭評審團大獎，2016 年 9 月發行專輯《直白一點》。",
+    "bio": "四人樂團，曲風帶 emo。得過 2014 年貢寮國際海洋音樂祭的評審團大獎，2016 年發行專輯《直白一點》。參加過多屆大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/24935/",
-      "https://blow.streetvoice.com/24107/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e9%9d%9e%e4%ba%ba%e7%89%a9%e7%a8%ae/",
+      "https://newtaipei.travel/file/325/",
+      "https://blow.streetvoice.com/24107/",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/1bSuXaZRDQeCLEgtFb6a1U",
+      "apple": "https://music.apple.com/tw/artist/%E9%9D%9E%E4%BA%BA%E7%89%A9%E7%A8%AE/1532258750"
+    },
+    "embeds": {
+      "spotify": "1bSuXaZRDQeCLEgtFb6a1U",
+      "appleMusic": "1597721934",
+      "youtube": "XBzU4d3vB2E"
+    }
   },
   "icyball 冰球樂團": {
-    "bio": "2013 年成軍的四人樂團，成員是王（主唱）、蒙（鍵盤）、Nelson（貝斯）、士捷（鼓）。第 3 張專輯《我很抱歉》在 2025 年 12 月推出，以這張入圍第 37 屆金曲獎最佳樂團獎。",
+    "bio": "四人樂團，用放克、迪斯可和 R&B 的底子寫華語流行歌。以專輯《我很抱歉》入圍第 37 屆金曲獎最佳樂團獎。2022 年參加過大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/85698/",
-      "https://blow.streetvoice.com/33615/",
-      "https://blow.streetvoice.com/85178/",
-      "https://blow.streetvoice.com/87754/"
-    ]
+      "https://megaportfest.com/portfolio-item/icyball-%e5%86%b0%e7%90%83%e6%a8%82%e5%9c%98/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=255247",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/4GsjZQZJ3viOq4Uw8wZDbW",
+      "apple": "https://music.apple.com/tw/artist/icyball-%E5%86%B0%E7%90%83%E6%A8%82%E5%9C%98/1102212665"
+    },
+    "embeds": {
+      "spotify": "4GsjZQZJ3viOq4Uw8wZDbW",
+      "appleMusic": "1858196079",
+      "youtube": "3OHT350Acj4"
+    }
   },
   "我是機車少女 I'mdifficult": {
-    "bio": "2018 年末成團，成員有 4 位。2023 年發行首張完整專輯《I'mdifficult》，以這張入圍第 15 屆金音獎最佳另類流行專輯獎。改編過萬芳的〈新不了情〉，這次大港和萬芳同台。",
+    "bio": "2018 年成立的四人樂團，曲風是另類流行。首張同名專輯《I'mdifficult》得到第 15 屆金音創作獎最佳另類流行專輯獎。2024 年參加過大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/70862/",
-      "https://blow.streetvoice.com/77166/",
-      "https://blow.streetvoice.com/84413/",
-      "https://blow.streetvoice.com/92044/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e6%88%91%e6%98%af%e6%a9%9f%e8%bb%8a%e5%b0%91%e5%a5%b3-imdifficult/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=226493",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/00RNgtcAow7k32rk5KiUcl",
+      "apple": "https://music.apple.com/tw/artist/%E6%88%91%E6%98%AF%E6%A9%9F%E8%BB%8A%E5%B0%91%E5%A5%B3/1461700843"
+    },
+    "embeds": {
+      "spotify": "00RNgtcAow7k32rk5KiUcl",
+      "appleMusic": "6839114089",
+      "youtube": "tq_n-xX6c7I"
+    }
   },
   "萬芳": {
-    "bio": "1990 年以《時間仍然繼續在走》出道，電影主題曲〈新不了情〉是她 1993 年唱的。以《給你們》得到第 32 屆金曲獎評審團獎；2025 年和三位女性音樂人組成「萬芳和壯女們」。",
+    "bio": "歌手，也是演員和廣播主持人，唱過電影主題曲〈新不了情〉。專輯《給你們》得到第 32 屆金曲獎評審團獎，演戲也得過金鐘獎最佳女主角。2025 年參加過大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/41413/",
-      "https://blow.streetvoice.com/84413/",
-      "https://blow.streetvoice.com/56141/",
-      "https://blow.streetvoice.com/85590/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e8%90%ac%e8%8a%b3/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=124255",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/468BFRg8N0wGREo2L4TXZp",
+      "apple": "https://music.apple.com/tw/artist/%E8%90%AC%E8%8A%B3/150215820"
+    },
+    "embeds": {
+      "spotify": "468BFRg8N0wGREo2L4TXZp",
+      "appleMusic": "1530364257",
+      "youtube": "nSRAwc1OtAA"
+    }
   },
   "阿跨面 Aquaman": {
-    "bio": "台南出身的饒舌歌手，2023 年在《大嘻哈時代2》奪冠。首張個人專輯《心》在 2024 年初推出，以這張得到第 15 屆金音創作獎最佳新人獎。",
+    "bio": "台南崑山科大嘻研社出身的饒舌歌手，多用台語創作，《大嘻哈時代2》冠軍。首張專輯《心》得到第 15 屆金音創作獎最佳新人獎。",
     "sources": [
-      "https://blow.streetvoice.com/66654/",
-      "https://blow.streetvoice.com/76250/",
-      "https://blow.streetvoice.com/77242/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e9%98%bf%e8%b7%a8%e9%9d%a2-aquaman/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=226493"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/26QeJhwzQ5vwSNX8wH1t0D",
+      "apple": "https://music.apple.com/tw/artist/%E9%98%BF%E8%B7%A8%E9%9D%A2/888914319"
+    },
+    "embeds": {
+      "spotify": "26QeJhwzQ5vwSNX8wH1t0D",
+      "appleMusic": "1885442384",
+      "youtube": "XCngcTa9pBg"
+    }
   },
   "馬克SAVAGE.M": {
-    "bio": "高雄出身的饒舌歌手，2023 年參加《大嘻哈時代2》，打進最終八強。2024 年 1 月推出首張專輯《Bayboy4Life》，同年底推出首張台語創作專輯《海口》，這張入圍第 36 屆金曲獎最佳台語男歌手獎。",
+    "bio": "來自高雄的歌手，用台語寫歌，節奏以 Afrobeat 為底。首張台語專輯《海口》入圍第 36 屆金曲獎最佳台語男歌手獎，也入圍第 16 屆金音創作獎最佳嘻哈專輯獎。2018、2024、2026 年參加過大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/72223/",
-      "https://blow.streetvoice.com/81722/",
-      "https://blow.streetvoice.com/77375/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e9%a6%ac%e5%85%8bsavage-m/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=237430",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=243448",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/0N7qBbcs5Ij44dxbAKy2Sl",
+      "apple": "https://music.apple.com/tw/artist/%E9%A6%AC%E5%85%8Bsavage-m/1408281633"
+    },
+    "embeds": {
+      "spotify": "0N7qBbcs5Ij44dxbAKy2Sl",
+      "appleMusic": "1776565270",
+      "youtube": "XCngcTa9pBg"
+    }
   },
   "公館青少年": {
-    "bio": "5 位團員在大學時期組成的樂團，2024 年 6 月發行首張專輯《我其實一點都不酷》。2026 年推出 EP《今天明天》，7 月在 Zepp New Taipei 辦《青少年之後》專場。",
+    "bio": "2021 年由台灣大學和師範大學的五位學生組成的樂團，有兩位主唱。2024 年發行首張專輯《我其實一點都不酷》，2026 年推出 EP《今天明天》。2025 年參加過大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/74630/",
-      "https://blow.streetvoice.com/87497/",
-      "https://blow.streetvoice.com/89129/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e5%85%ac%e9%a4%a8%e9%9d%92%e5%b0%91%e5%b9%b4/",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/70tzNPv1y3Ft17QI4KLdSp",
+      "apple": "https://music.apple.com/tw/artist/%E5%85%AC%E9%A4%A8%E9%9D%92%E5%B0%91%E5%B9%B4/1649303005"
+    },
+    "embeds": {
+      "spotify": "70tzNPv1y3Ft17QI4KLdSp",
+      "appleMusic": "1751632135",
+      "youtube": "aNFXrZpXKxo"
+    }
   },
   "呂允": {
-    "bio": "簽約添翼的歌手，2018 年 3 月開始發表作品，曾進入第 38 屆金旋獎創作組決賽。首張專輯是《別著急》。",
+    "bio": "2000 年生的創作歌手，用吉他和鋼琴編曲，流行歌裡加入電子元素。2025 年發行首張創作專輯《別著急》。",
     "sources": [
-      "https://blow.streetvoice.com/74900/",
-      "https://blow.streetvoice.com/72637/",
-      "https://blow.streetvoice.com/90703/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e5%91%82%e5%85%81/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/0IOTVYHqENzrhSgJQmIkE9",
+      "apple": "https://music.apple.com/tw/artist/%E5%91%82%E5%85%81/1610969916"
+    },
+    "embeds": {
+      "spotify": "0IOTVYHqENzrhSgJQmIkE9",
+      "appleMusic": "1834634854",
+      "youtube": "-AdCZ1ueUXk"
+    }
   },
   "昏鴉": {
-    "bio": "2010 年在台北成立，首張專輯《寓言式的深黑色風景》在 2013 年受到注意，2024 年推出專輯《Lonely Uncle》。主唱李中立為專輯《一切不滅定律》畫了十幅肖像，得到第 27 屆金曲獎最佳包裝設計獎。",
+    "bio": "2010 年成立的樂團，首張專輯是 2013 年的《寓言式的深黑色風景》。這張和第二張《一切不滅定律》都入圍金音創作獎最佳樂團獎。2016、2022、2025 年參加過大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/72050/",
-      "https://blow.streetvoice.com/72505/"
-    ]
+      "https://megaportfest.com/portfolio-item/%e6%98%8f%e9%b4%89/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=124319",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=124323",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/2KkXfY70iFAsWujKlsSLhz",
+      "apple": "https://music.apple.com/tw/artist/the-murky-crows/674413188"
+    },
+    "embeds": {
+      "spotify": "2KkXfY70iFAsWujKlsSLhz",
+      "appleMusic": "1733163590",
+      "youtube": "G_tc9kRA8m4"
+    }
   },
   "OBSESS": {
-    "bio": "2008 年成軍的台中樂團，曲風是 Emo-Punk、Post-hardcore。2019 年發行專輯《痛苦造就了我們/PAIN;US》。",
+    "bio": "2008 年在台中成立的樂團，曲風是 Emo 和 Post-Hardcore。2026 年推出〈生存專家〉、〈跪〉。參加過多屆大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/47307/",
-      "https://blow.streetvoice.com/75158/"
-    ]
+      "https://megaportfest.com/portfolio-item/obsess/",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/1CnX88uQKiTPRNeFInBey9",
+      "apple": "https://music.apple.com/tw/artist/obsess/626054272"
+    },
+    "embeds": {
+      "spotify": "1CnX88uQKiTPRNeFInBey9",
+      "appleMusic": "6851066652",
+      "youtube": "eXA70QfTSVc"
+    }
   },
   "魚條": {
-    "bio": "2011 年在台北成軍，第一張全部自己創作的專輯是《治本》。主唱兼吉他手 Dennis 也做製作人，迷幻香菇的首張 EP《自由之後》由他製作。",
+    "bio": "2011 年成立的搖滾樂團。專輯《忘形》入圍第 17 屆金音創作獎最佳搖滾專輯獎，裡面的〈爛人指引〉也入圍最佳搖滾歌曲獎。2021 年參加過大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/20824/",
-      "https://blow.streetvoice.com/48626/",
-      "https://blow.streetvoice.com/49233/"
-    ]
+      "https://streetvoice.com/dennischang/about/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=261897",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/5NpkBOIMi2iJocLhi5MTde",
+      "apple": "https://music.apple.com/tw/artist/%E9%AD%9A%E6%A2%9D/1491149966"
+    },
+    "embeds": {
+      "spotify": "5NpkBOIMi2iJocLhi5MTde",
+      "appleMusic": "1825820300",
+      "youtube": "NxDVRub49kI"
+    }
   },
   "Pay money To my Pain": {
-    "bio": "2004 年成軍，2006 年主流出道。主唱 K 在 2012 年 12 月過世，樂團 2013 年 12 月 30 日在 Zepp 東京演出後休團，2020 年 2 月 2 日在 coldrain 主辦的 BLARE FEST. 2020 一夜復出。",
+    "bio": "2004 年成軍的樂團。主唱 K 在 2012 年過世，樂團 2013 年底演出後休團，2020 年在 coldrain 主辦的 BLARE FEST. 2020 一夜復出。2012 年參加過大港開唱。",
     "sources": [
-      "https://www.paymoneytomypain.com/"
-    ]
+      "https://www.paymoneytomypain.com/",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/07BBdQ03C1t2EPSQ7AeAJw",
+      "apple": "https://music.apple.com/tw/artist/pay-money-to-my-pain/263571696"
+    },
+    "embeds": {
+      "spotify": "07BBdQ03C1t2EPSQ7AeAJw",
+      "appleMusic": "804427090",
+      "youtube": "FTtZHLsSHfI"
+    }
   },
   "ana": {
-    "bio": "2001 年生、在桃園楊梅長大的客家創作者，創作混用客語與英語。2025 年推出首張全客語專輯《Final Girl》，入圍第 37 屆金曲獎最佳客語專輯與最佳客語歌手，也入圍第 17 屆金音創作獎最佳新人。",
+    "bio": "客語創作歌手，也是聲音工程師、樂手和製作人。2025 年的《Final Girl》入圍第 37 屆金曲獎最佳客語專輯獎和最佳客語歌手獎，也入圍第 17 屆金音創作獎最佳新人獎。",
     "sources": [
-      "https://blow.streetvoice.com/88440/",
-      "https://blow.streetvoice.com/90631/"
-    ]
+      "https://megaportfest.com/portfolio-item/ana/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=255247",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=261897"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/4FltjZrBvXgVkoN591o4jR",
+      "apple": "https://music.apple.com/tw/artist/ana/1847816582"
+    },
+    "embeds": {
+      "spotify": "4FltjZrBvXgVkoN591o4jR",
+      "appleMusic": "1849569521",
+      "youtube": "BzHSlvmTjKQ"
+    }
   },
   "拍謝少年": {
-    "bio": "台灣三人樂團，吉他手維尼、貝斯手薑薑、鼓手宗翰，歌曲都用台語寫，2018、2021、2024 年三度拿下金音獎最佳搖滾專輯。",
+    "bio": "台灣三人樂團，歌曲都用台語寫。2018、2021、2024 年三度拿下金音獎最佳搖滾專輯。2010 年起參加過多屆大港開唱。",
     "sources": [
-      "https://www.sorryyouth.com/about.html"
-    ]
+      "https://www.sorryyouth.com/about.html",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/6c4IBMTcnFDhsKHXNSBBvp",
+      "apple": "https://music.apple.com/tw/artist/%E6%8B%8D%E8%AC%9D%E5%B0%91%E5%B9%B4/546492743"
+    },
+    "embeds": {
+      "spotify": "6c4IBMTcnFDhsKHXNSBBvp",
+      "appleMusic": "1748096203",
+      "youtube": "Roxj9OR6ufk"
+    }
   },
   "CLAN QUEEN": {
-    "bio": "以「藝術搖滾」為定位的日本三人組：主唱 yowa、吉他兼主唱 AOi、貝斯手マイ。第二張專輯《NEBULA》被 Tower Records 選為推薦作品，樂團也獲得該企劃 2025 年的年度藝人，之後轉到 Sony Music Labels。",
+    "bio": "以「藝術搖滾」為定位的日本三人組。第二張專輯《NEBULA》被 Tower Records 選為推薦作品，樂團也獲得該企劃 2025 年的年度藝人。",
     "sources": [
       "https://www.clanqueen.jp/biography/"
-    ]
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/7MDWmWGdcgGcxawAnA1FUY",
+      "apple": "https://music.apple.com/tw/artist/clan-queen/1650715887"
+    },
+    "embeds": {
+      "spotify": "7MDWmWGdcgGcxawAnA1FUY",
+      "appleMusic": "1810185448",
+      "youtube": "BgX4BmERq5U"
+    }
   },
   "Paledusk": {
-    "bio": "日本福岡的樂團，主唱 KAITO、吉他手 DAIDAI 與 TSUBASA、鼓手 BOB。2023 年簽下美國廠牌 SharpTone Records，2025 年在 avex 旗下的 A.S.A.B 主流出道，出道單曲〈HUGs〉是動畫《ガチアクタ》的片頭曲。",
+    "bio": "日本福岡的樂團。2025 年主流出道，出道單曲〈HUGs〉是動畫《ガチアクタ》的片頭曲。",
     "sources": [
-      "https://www.paledusk.com/biography"
-    ]
+      "https://www.paledusk.com/biography",
+      "https://megaportfest.com/portfolio-item/paledusk/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/2GWuBfYdmPB91krBNQavHa",
+      "apple": "https://music.apple.com/tw/artist/paledusk/1131535929"
+    },
+    "embeds": {
+      "spotify": "2GWuBfYdmPB91krBNQavHa",
+      "appleMusic": "1851948518",
+      "youtube": "pF8yG4YNyPw"
+    }
   },
   "陰式搖滾 Radiohand": {
-    "bio": "致敬 Radiohead 的樂團，來自每兩年一次、找台灣獨立樂手組團向英國搖滾樂團致敬的活動「陰式搖滾」。團裡由 OHAN 演 Thom Yorke，Super Napkin 的小帕演 Jonny Greenwood。",
+    "bio": "致敬 Radiohead 的樂團，由 OHAN、大偉、方博、尚樺、曾立組成。「陰式搖滾」從 2020 年開始，找亞洲樂手組團向英國樂團致敬。",
     "sources": [
-      "https://blow.streetvoice.com/78641/",
-      "https://blow.streetvoice.com/89568/"
+      "https://megaportfest.com/portfolio-item/radiohand/",
+      "https://blow.streetvoice.com/78641/"
     ]
   },
   "甜約翰 Sweet John": {
-    "bio": "由浚瑋（主唱、吉他）和 Mandark（主唱、鍵盤）兩位主唱帶領的樂團。首張專輯是《Dear》，曾入圍金曲獎最佳樂團與金音獎最佳搖滾單曲；2024 年在 Zepp New Taipei 辦了第一場大型專場，2025 年發行專輯《GOOD AFTERNIGHT》。",
+    "bio": "混合數學搖滾和爵士的流行樂團。首張專輯《Dear》和 2025 年的《GOOD AFTERNIGHT》都入圍金曲獎最佳樂團獎（第 29、37 屆）。",
     "sources": [
-      "https://blow.streetvoice.com/76638/",
-      "https://blow.streetvoice.com/79827/",
-      "https://blow.streetvoice.com/85154/"
-    ]
+      "https://megaportfest.com/portfolio-item/sweet-john/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=124248",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=255247"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/78UcIEW1VFh2WOgNk0E7mm",
+      "apple": "https://music.apple.com/tw/artist/%E7%94%9C%E7%B4%84%E7%BF%B0/1322196237",
+      "youtube": "https://www.youtube.com/channel/UCGdLLM0CekFmgMhPpnG9A7Q"
+    },
+    "embeds": {
+      "spotify": "78UcIEW1VFh2WOgNk0E7mm",
+      "appleMusic": "1848022568",
+      "youtube": "djACkCHl3JA"
+    }
   },
   "SoulFa 靈魂沙發": {
-    "bio": "主唱本山和吉他手 Poopoo 國中就認識，大學快畢業時才組成樂團，貝斯手是亨利。2018 年 10 月發表第一首正式單曲〈Polydream〉，2025 年底推出第三張專輯《失望的山》，2026 年辦了同名專場巡迴。",
+    "bio": "2018 年在台北成立的三人樂團，受 90 年代英倫搖滾影響，用英語和華語寫歌。2025 年底發行第三張專輯《失望的山》。2023 年參加過大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/53901/",
-      "https://blow.streetvoice.com/85282/",
-      "https://blow.streetvoice.com/90225/",
-      "https://blow.streetvoice.com/89101/"
-    ]
+      "https://megaportfest.com/portfolio-item/soulfa/",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/2eJX9VONHesNkNhdVKuBTY",
+      "apple": "https://music.apple.com/tw/artist/soulfa-%E9%9D%88%E9%AD%82%E6%B2%99%E7%99%BC/1436682579"
+    },
+    "embeds": {
+      "spotify": "2eJX9VONHesNkNhdVKuBTY",
+      "appleMusic": "1855799301",
+      "youtube": "fyOhXjKWvbA"
+    }
   },
   "上山 Over The Top": {
-    "bio": "2022 年組成的 Emo Punk 樂團，主唱林皙、主唱兼貝斯手秉良、吉他手曹野、鼓手小皮。2024 年發表第一首單曲〈得到平靜〉，入選第三屆 StreetVoice Awards 年度十大新音樂人，2026 年發行第一張 EP《如夢石》。",
+    "bio": "2020 年在台北成立的樂團，曲風是 Emo Punk 和 Post Rock。入選第三屆 StreetVoice Awards 年度十大新音樂人，2026 年推出 EP《如夢石》。",
     "sources": [
-      "https://blow.streetvoice.com/75531/",
+      "https://megaportfest.com/portfolio-item/over-the-top/",
       "https://blow.streetvoice.com/90206/"
-    ]
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/7N2rbojmxF4iaq8QhM0UfH",
+      "apple": "https://music.apple.com/tw/artist/%E4%B8%8A%E5%B1%B1/1761111035"
+    },
+    "embeds": {
+      "spotify": "7N2rbojmxF4iaq8QhM0UfH",
+      "appleMusic": "6800657864",
+      "youtube": "Z9IrTxDX458"
+    }
   },
   "Xmoraz": {
-    "bio": "高雄樂團，2021 年開始在樂迷間被注意到，2023 年登上打狗祭 Takao Rock，之後完成第一次海外演出。2026 年（民國 115 年）獲得文化部影視及流行音樂產業局流行音樂製作發行補助的創作樂團類補助。",
+    "bio": "2019 年在高雄成立的樂團，曲風是 Metalcore 和 Post-Hardcore。2026 年推出首張完整專輯《After the Ashes》，和瑞典製作人 Henrik Udd 合作。",
     "sources": [
-      "https://blow.streetvoice.com/91728/",
-      "https://blow.streetvoice.com/68690/",
-      "https://blow.streetvoice.com/89148/"
-    ]
+      "https://megaportfest.com/portfolio-item/xmoraz/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/2I3zpt3h9DSFmz4tzQ4jf5",
+      "apple": "https://music.apple.com/tw/artist/xmoraz/1604153128"
+    },
+    "embeds": {
+      "spotify": "2I3zpt3h9DSFmz4tzQ4jf5",
+      "appleMusic": "6804928083",
+      "youtube": "eIjdd87FwTc"
+    }
   },
   "鄭宜農": {
-    "bio": "創作歌手。以首張台語全創作專輯《水逆》獲得第 34 屆金曲獎最佳台語女歌手與最佳台語專輯；2025 年發行專輯《圓缺》，2026 年帶著它到海外巡迴。",
+    "bio": "創作歌手。首張台語專輯《水逆》得到第 34 屆金曲獎最佳台語女歌手獎和最佳台語專輯獎，2025 年的《圓缺》再次入圍這兩項。參加過多屆大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/87787/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=165165",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=255247",
       "https://blow.streetvoice.com/86692/",
-      "https://blow.streetvoice.com/88963/"
+      "https://megaportfest.com/info/history/"
     ],
     "social": {
       "instagram": "https://www.instagram.com/enno_cheng/"
@@ -262,96 +522,198 @@
     }
   },
   "昆蟲白": {
-    "bio": "吉他手，後搖滾樂團甜梅號的成員，也參加過法蘭黛、銀巴士等團。2007 年為電影《刺青》製作配樂，主題曲〈小茉莉〉入圍金馬獎最佳原創電影歌曲；個人專輯有 2011 年的《自然人》和 2022 年的《瞬間》。",
+    "bio": "吉他手，後搖滾樂團甜梅號的成員。為電影《刺青》作曲的〈小茉莉〉入圍金馬獎最佳原創電影歌曲，個人專輯有《自然人》和 2022 年的《瞬間》。2011 年起參加過多屆大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/62051/"
+      "https://www.goldenhorse.org.tw/awards/nw/?serach_type=award&sc=10&search_regist_year=2007&ins=40",
+      "https://www.taipeitimes.com/News/feat/archives/2011/10/30/2003517016",
+      "https://blow.streetvoice.com/62051/",
+      "https://megaportfest.com/info/history/"
     ],
     "social": {
       "instagram": "https://www.instagram.com/insecteens/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/3LJmUBY0O89KTOccPF9tYV",
+      "apple": "https://music.apple.com/tw/artist/%E6%98%86%E8%9F%B2%E7%99%BD/1565908217",
+      "youtube": "https://www.youtube.com/channel/UCmRqEtCHmkSVo5rncEy3N-Q"
+    },
+    "embeds": {
+      "spotify": "3LJmUBY0O89KTOccPF9tYV",
+      "appleMusic": "1635689544",
+      "youtube": "A0O-b-BG4WM"
     }
   },
   "甜梅號": {
-    "bio": "台灣後搖滾樂團，英文名 Sugar Plum Ferry。2001 年發行第一張專輯《是不是少了什麼》，之後有《謝謝你提醒我》《腦海群島》《金光之鄉》；2014 年改名微光群島，隔年解散。",
+    "bio": "1998 年在台北成立的後搖滾樂團，英文名 Sugar Plum Ferry，發行過四張專輯。2014 年改名微光群島，隔年解散。參加過 2006 年第一屆大港開唱。",
     "sources": [
-      "https://blow.streetvoice.com/75992/"
-    ]
+      "https://streetvoice.com/sugarplumferry/about/",
+      "https://blow.streetvoice.com/75992/",
+      "https://megaportfest.com/info/history/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/3bIkZhgJDhZa3ttujkLMI3",
+      "apple": "https://music.apple.com/tw/artist/%E7%94%9C%E6%A2%85%E8%99%9F/826280967",
+      "youtube": "https://www.youtube.com/channel/UCbIUew9W56Ekste-2IbYaDQ"
+    },
+    "embeds": {
+      "spotify": "3bIkZhgJDhZa3ttujkLMI3",
+      "appleMusic": "1534719883",
+      "youtube": "AKJFo30j-m4"
+    }
   },
   "淺堤": {
-    "bio": "高雄的樂團，主唱兼吉他手 Soham、吉他手紅茶、貝斯手方博、鼓手堂軒。2026 年成軍 10 週年，發行第三張專輯《沈默的鉅作》，其中〈愛情氣象台〉和韓國薩克斯風手 Kim Oki 合作。",
+    "bio": "高雄的樂團，唱土地和家鄉的歌。首張專輯《不完整的村莊》入圍第 11 屆金音創作獎最佳搖滾專輯獎，2026 年的《沈默的鉅作》入圍第 17 屆最佳樂團獎，其中〈愛情氣象台〉和 Kim Oki 合作。2017 年起參加過多屆大港開唱。",
     "sources": [
+      "https://news.pts.org.tw/article/453380",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=124334",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=261897",
       "https://blow.streetvoice.com/88590/",
-      "https://blow.streetvoice.com/87832/"
+      "https://megaportfest.com/info/history/"
     ],
     "social": {
       "instagram": "https://www.instagram.com/shallow_levee/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/6xDRh6bnmn1CQhRUntBka9",
+      "apple": "https://music.apple.com/tw/artist/%E6%B7%BA%E5%A0%A4/1301801759",
+      "youtube": "https://www.youtube.com/channel/UCxAuO1INGve4KgLgaC9cNyw"
+    },
+    "embeds": {
+      "spotify": "6xDRh6bnmn1CQhRUntBka9",
+      "appleMusic": "6768954827",
+      "youtube": "7B2o2kbwM8o"
     }
   },
   "Kim Oki": {
-    "bio": "韓國薩克斯風手、作曲家與製作人。和淺堤合作〈愛情氣象台〉，也參與 9m88 的爵士專輯《暫時集合2》。",
+    "bio": "韓國薩克斯風手、製作人。2020 年得到韓國大眾音樂獎的年度音樂人和最佳爵士專輯，和淺堤合作〈愛情氣象台〉。",
     "sources": [
-      "https://blow.streetvoice.com/88590/",
-      "https://blow.streetvoice.com/83518/"
+      "https://www.khan.co.kr/article/202002271344001",
+      "https://blow.streetvoice.com/88590/"
     ],
     "social": {
       "instagram": "https://www.instagram.com/donmansuki/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/1Z8Khxem5wcnSoH3WpwMbF",
+      "apple": "https://music.apple.com/tw/artist/%EA%B9%80%EC%98%A4%ED%82%A4/666189882",
+      "youtube": "https://www.youtube.com/channel/UCfW1HF561M8ldLUw3EXN4bA"
+    },
+    "embeds": {
+      "spotify": "1Z8Khxem5wcnSoH3WpwMbF",
+      "appleMusic": "6845389526",
+      "youtube": "f9s9ib7x3p0"
     }
   },
   "黑狼找到就放回去那卡西": {
-    "bio": "黑狼是黃大旺，以「黑狼那卡西」的形式現場演出。那卡西系列專輯有 2012 年的《臥室那卡西》和 2014 年的《黑狼不在家那卡西》；他也是紀錄片《台北抽搐》的主角。",
+    "bio": "黑狼是黃大旺，以「黑狼那卡西」的名義現場演出。他是紀錄片《台北抽搐》的主角，2015 年因此得到台北電影獎評審團特別獎。2015 年起參加過多屆大港開唱，常常換名字。",
     "sources": [
+      "https://www.thenewslens.com/article/31421",
       "https://blow.streetvoice.com/12894/",
-      "https://blow.streetvoice.com/79590/"
+      "https://megaportfest.com/info/history/"
     ]
   },
   "吳汶芳": {
-    "bio": "創作歌手，參加過歌唱比賽「超級偶像」。2015 年發行首張創作專輯《汶亂，卻美好著》，2021 年獨立發行第三張專輯《生存法則》，2026 年推出 EP《Take Your Time》。",
+    "bio": "創作歌手，18 歲從高雄到台北參加歌唱比賽出道。2015 年發行首張創作專輯《汶亂，卻美好著》，2026 年推出 EP《Take Your Time》。",
     "sources": [
-      "https://blow.streetvoice.com/13241/",
-      "https://blow.streetvoice.com/58129/",
+      "https://www.cna.com.tw/news/amov/201705140243.aspx",
+      "https://www.marieclaire.com.tw/entertainment/music/18832",
       "https://blow.streetvoice.com/90596/"
     ],
     "social": {
       "instagram": "https://www.instagram.com/wenfang_/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/2GluLnUHh09d9sUXwpoMJu",
+      "apple": "https://music.apple.com/tw/artist/%E5%90%B3%E6%B1%B6%E8%8A%B3/739674696",
+      "youtube": "https://www.youtube.com/channel/UClm7xPsRLw420QiJi5Yhc1w"
+    },
+    "embeds": {
+      "spotify": "2GluLnUHh09d9sUXwpoMJu",
+      "appleMusic": "1837119526",
+      "youtube": "zhszEE3dtNU"
     }
   },
   "Rainy Knight": {
-    "bio": "器樂搖滾樂團，以「來自異星」為設定，演出時全黑裝扮、戴面具。2021 年底發表單曲〈Ocean〉，2023 年發行首張專輯《Back to Rodinia》，2025 年發行第二張《Reyk》。",
+    "bio": "台灣的器樂搖滾樂團，混合後搖滾、數學搖滾和前衛搖滾。2023 年發行首張專輯《Back to Rodinia》，2025 年發行第二張《Reyk》。",
     "sources": [
+      "https://streetvoice.com/RainyKnight/about/",
       "https://blow.streetvoice.com/71052/",
       "https://blow.streetvoice.com/83443/"
     ],
     "social": {
       "instagram": "https://www.instagram.com/rainyknight_official/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/26eRFZliHhBkup3l9gCAPO",
+      "apple": "https://music.apple.com/tw/artist/rainy-knight/1593092970",
+      "youtube": "https://www.youtube.com/channel/UCWJn4CaeOU6cd7wvN9rFSIg"
+    },
+    "embeds": {
+      "spotify": "26eRFZliHhBkup3l9gCAPO",
+      "appleMusic": "1840609547",
+      "youtube": "hZZQcidRfFI"
     }
   },
   "Vuize王鍾惟": {
-    "bio": "新竹新埔的客語饒舌歌手，哥哥是美秀集團鼓手王鍾錡。首張 EP《GO MODE》入圍第 34 屆金曲獎最佳客語歌手。",
+    "bio": "來自新竹新埔的創作歌手，用海陸腔客語和英語寫歌。首張 EP《GO MODE》入圍第 34 屆金曲獎最佳客語歌手獎。",
     "sources": [
-      "https://blow.streetvoice.com/69702/",
-      "https://blow.streetvoice.com/82493/"
+      "https://streetvoice.com/raspy_paper_00/about/",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=124258"
     ],
     "social": {
       "instagram": "https://www.instagram.com/vuize_ogm/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/4yq5847C6qMEvioOQkEc8H",
+      "apple": "https://music.apple.com/tw/artist/vuize%E7%8E%8B%E9%8D%BE%E6%83%9F/1749007607",
+      "youtube": "https://www.youtube.com/channel/UCuMxT69iT7sjEaF4zFucqNg"
+    },
+    "embeds": {
+      "spotify": "4yq5847C6qMEvioOQkEc8H",
+      "appleMusic": "6813035417",
+      "youtube": "26GbDzG7aT0"
     }
   },
   "薄暮 EVENFALL": {
-    "bio": "台中的金屬核樂團，主唱佑星、吉他手 ED、貝斯手明倫、鼓手旻璋。2019 年發行首張 EP《State Of Mind》，2021 年獲得 H.O.T. 原創音樂大賽青年組大賞，2025 年發行首張專輯《第二星系》。",
+    "bio": "台中的四人金屬樂團。2021 年得到 H.O.T. 原創音樂大賽斜槓青年組大賞，2025 年發行首張概念專輯《第二星系》。",
     "sources": [
-      "https://blow.streetvoice.com/79170/",
-      "https://blow.streetvoice.com/81123/"
+      "https://streetvoice.com/evenfallelapsed/about/",
+      "https://www.hotmusictw.com/Home/PreWinners?AspxAutoDetectCookieSupport=1",
+      "https://blow.streetvoice.com/54779/"
     ],
     "social": {
       "instagram": "https://www.instagram.com/evenfalltw/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/778rPzhc5oSLtFOeA3SfyF",
+      "apple": "https://music.apple.com/tw/artist/%E8%96%84%E6%9A%AE/1484428220",
+      "youtube": "https://www.youtube.com/channel/UCtUPgDWx_dsr9C0nLRuP6rQ"
+    },
+    "embeds": {
+      "spotify": "778rPzhc5oSLtFOeA3SfyF",
+      "appleMusic": "1792151457",
+      "youtube": "P2Q6Ut74Qhk"
     }
   },
   "Niki the Unicorn": {
-    "bio": "創作歌手，在香港長大，高中時回台灣。2019 年推出首張專輯《Late Therapies》，2026 年初推出第六張專輯《Almost Maybes》。",
+    "bio": "創作歌手，曲風有鄉村和流行搖滾。入選 2024 年街聲十大音樂人，2026 年初推出專輯《Almost Maybes》。",
     "sources": [
-      "https://blow.streetvoice.com/78311/",
+      "https://streetvoice.com/niki_yuwen/about/",
+      "https://today.line.me/tw/v2/article/PGJ5x9j",
       "https://blow.streetvoice.com/85741/"
     ],
     "social": {
       "instagram": "https://www.instagram.com/niki.theunicorn/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/3p87hio1EUjj3wCzaYMe6q",
+      "apple": "https://music.apple.com/tw/artist/niki-the-unicorn/1469354532",
+      "youtube": "https://www.youtube.com/channel/UCumCuDKKx08JmaqmeG2sA8w"
+    },
+    "embeds": {
+      "spotify": "3p87hio1EUjj3wCzaYMe6q",
+      "appleMusic": "6847023295",
+      "youtube": "napY0LivF6g"
     }
   },
   "昆蟲白 presents 甜梅號": {
@@ -363,10 +725,38 @@
     ]
   },
   "存在証明NFNR -BAND SET-": {
-    "bio": "",
-    "sources": [],
+    "bio": "2022 年成立的台灣女子偶像組合，曲風是搖滾和金屬，用中文和台語唱。",
+    "sources": [
+      "https://streetvoice.com/NO_FACE_NO_REaLiTY/about/",
+      "https://kprofiles.com/?p=507777"
+    ],
     "social": {
       "instagram": "https://www.instagram.com/no_face_no_reality_official/"
+    },
+    "links": {
+      "spotify": "https://open.spotify.com/artist/2QEV11VZbOFCYIOVK7O1t2",
+      "apple": "https://music.apple.com/tw/artist/%E5%AD%98%E5%9C%A8%E8%A8%BC%E6%98%8E-no-face-no-reality/1698664451",
+      "youtube": "https://www.youtube.com/channel/UCi9wQOkPPWUlVDo467nWLUg"
+    },
+    "embeds": {
+      "spotify": "2QEV11VZbOFCYIOVK7O1t2",
+      "appleMusic": "6785446497",
+      "youtube": "06IlpR_bwI8"
+    }
+  },
+  "Usay Panan": {
+    "bio": "阿美族創作歌手，從小聽母語歌長大，用阿美族語寫歌，結合當代音樂和世界音樂。",
+    "sources": [
+      "https://megaportfest.com/portfolio-item/usay-panan/"
+    ],
+    "links": {
+      "spotify": "https://open.spotify.com/artist/5m9BR9opWunqBhvL7j3Bg9",
+      "apple": "https://music.apple.com/tw/artist/usay-panan/1888158083"
+    },
+    "embeds": {
+      "spotify": "5m9BR9opWunqBhvL7j3Bg9",
+      "appleMusic": "6815621703",
+      "youtube": "moTGwexnvdQ"
     }
   }
 }

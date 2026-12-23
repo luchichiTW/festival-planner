@@ -1282,7 +1282,7 @@
     id: 'tbc',
     icon: '🎲',
     title: () => t('先玩玩看怎麼排團'),
-    body: () => `<p class="ob-desc">${t('陣容已公布，舞台、順序和時間都還沒公布。現在看到的舞台和時間都是示範，舞台名稱先用 {year} 年的。', { year: EVT.tryout.stagesFrom })}</p><p class="ob-desc">${t('點一下演出就會加入，撞場可以抽籤。你選的演出會留著，時間表公布後會換上官方的舞台和時間。')}</p>`,
+    body: () => `<p class="ob-desc">${t('陣容已公布，舞台、順序和時間都還沒公布。現在看到的舞台和時間都是示範，舞台名稱和每個時段先用 {year} 年的。', { year: EVT.tryout.stagesFrom })}</p><p class="ob-desc">${t('點一下演出就會加入，撞場可以抽籤。你選的演出會留著，時間表公布後會換上官方的舞台和時間。')}</p>`,
     seen: () => store.set(KEY_OB_TBC, '1'),
   };
   const OB_MINE = {

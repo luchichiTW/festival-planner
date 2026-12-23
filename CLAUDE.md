@@ -15,6 +15,7 @@ npm test                                # 資料／建置檢查＋手機寬度�
 node scripts/fonts.mjs <slug>           # 重抓字型子集（藝人名單改了要跑）
 node scripts/icons.mjs <slug>           # 從 assets/icon.html 重畫主畫面圖示
 node scripts/icons.mjs site            # 從 site/favicon.svg 畫首頁的 favicon.ico（16–144）和 apple-touch-icon.png（180）
+node scripts/check-bios.mjs <slug>      # 連網核對簡介：年份、作品名在來源裡找得到，沒有照抄句子（改了簡介要跑）
 node scripts/check-embeds.mjs <slug>    # 連網核對每個試聽：存在、可嵌入、是這位藝人的（改了 embeds 要跑）
 node scripts/find-embeds.mjs <slug>     # 幫還沒有試聽的藝人找播放器，用歌名在各平台間核對（做法見 .claude/skills/stream-preview）
 node scripts/og.mjs <slug>              # 畫分享預覽圖（1200×630）→ assets/og.png
@@ -58,7 +59,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `site/wrangler.jsonc`、`site/worker.js` | 首頁的 Worker（`fp-home`）：首頁由 `dist-site/` 的檔案回應，其他路徑原封不動交給原站 |
 | `core/page.css` | 藝人頁與 Claude 頁的樣式（`features.pages`），配色和字型沿用活動的 tokens |
 | `scripts/lib/pages.mjs` | 不用 JavaScript 也讀得到的頁面：文字版時間表、藝人頁、Claude 頁、各頁的 metadata、JSON-LD、Markdown 版、sitemap |
-| `scripts/` | validate、build、serve、fonts、icons、og、board、lineup、check-embeds、find-embeds；`lib/chrome.mjs` 是不用套件的無頭 Chrome 驅動 |
+| `scripts/` | validate、build、serve、fonts、icons、og、board、lineup、check-bios、check-embeds、find-embeds；`lib/chrome.mjs` 是不用套件的無頭 Chrome 驅動 |
 | `tests/` | `node:test`；`e2e.test.mjs` 用無頭 Chrome 跑；`helpers.mjs` 是共用的測試資料（例如從 megaport2027 改出來的 tba 活動） |
 
 `core/` 裡不能出現任何特定活動的名稱、日期或顏色。活動專屬的東西放 `event.json`；真的需要活動專屬邏輯時，先想能不能變成 `event.json` 的設定。
@@ -129,7 +130,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - 跟排團工具一樣可以離線：同一份 service worker（`sw.js`、快取 `fp-<slug>-<版本>`），存頁面和旁邊的每個檔案（`index.md` 除外），`core/offline.js` 負責安靜更新。時間表公布後排團工具接手同一個 `sw.js`，會清掉陣容頁的快取。
 - 沒有單一檔案、沒有結構化資料（日期還沒有官方文字）。
 
-`event.json` 要有 `dataDate`、`sourceNote`、`urls.lineup`（官方陣容頁）。`rules.bioSource: "official"` 時，簡介的來源只能是那一組在官方頁上的官方網站，沒有官網就不寫簡介；`rules.bioMedia` 可以再列幾個音樂媒體的網站（主機名稱，例如 `blow.streetvoice.com`），沒有官網或官網沒寫時從那裡用自己的話寫事實。
+`event.json` 要有 `dataDate`、`sourceNote`、`urls.lineup`（官方陣容頁）。`rules.bioSource: "official"` 時，簡介的來源只能是那一組在官方頁上的官方網站，加上 `rules.bioOfficial` 列的第一手網站（音樂節官網、獎項的官方名單、藝人自己寫的平台頁）和 `rules.bioMedia` 列的媒體，都寫主機名稱（例如 `blow.streetvoice.com`）。只有媒體時要兩個不同的網站。
 
 更新陣容：`node scripts/lineup.mjs <slug>` 會抓官方陣容頁和每組的頁面，列出新增、消失、連結改了的組；加 `--write` 才寫入 `data/lineup.json`（新的組 `added` 記今天，已有的組照舊，用 `page` 對）並把 `dataDate` 改成今天。新的組要寫簡介時，照活動 `CLAUDE.md` 的規則寫。
 
@@ -137,20 +138,20 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 ### 先用示範排法排團（`tryout`）
 
-陣容公布後想讓大家先玩排團時，`status` 照舊是 `"lineup"`，再加 `event.json` 的 `tryout`：`days`（`label`、`date`，不寫時段）、`stages`（格式同 `stages`）、`stagesFrom`（舞台名稱沿用哪一年），和 `data/tryout.json`。build 就不出陣容頁，改出排團工具（選團、撞團、抽籤、搜尋、卡片、試聽、離線都跟正式的一樣），另外：
+陣容公布後想讓大家先玩排團時，`status` 照舊是 `"lineup"`，再加 `event.json` 的 `tryout`：`days`（`label`、`date`，不寫時段）、`stages`（格式同 `stages`）、`stagesFrom`（舞台名稱沿用哪一年）、`timesFrom`（選用，示範時間沿用 `events/` 裡哪個活動的時間表，例如 `"megaport2026"`），和 `data/tryout.json`。build 就不出陣容頁，改出排團工具（選團、撞團、抽籤、搜尋、卡片、試聽、離線都跟正式的一樣），另外：
 
 ```json
 { "id": "act-the-hu", "seq": 6, "day": 1, "stage": "SO", "n": 2, "lineup": "the-hu" }
 ```
 
-- `n` 是那一欄的第幾個。**資料檔不寫任何時間**：這個 repo 是公開的，編出來的時間會被當成流出的時間表。畫面上的示範時間由 build 從 `n` 算（`tryoutPlanner`，每天 13:00 起，一場 40 分鐘）。
+- `n` 是那一欄的第幾個。**資料檔不寫任何時間**：這個 repo 是公開的，編出來的時間會被當成流出的時間表。畫面上的示範時間由 build 填（`tryoutPlanner`）：有 `timesFrom` 時，每天的時段和每一場的起訖都用那個活動同一天、同一個舞台的時間，`n` 是那一欄的第幾個時段（可以跳號，空著的留給新公布的組）；沒有 `timesFrom` 就從 `n` 算，每天 13:00 起，一場 40 分鐘。
 - 團名、英文名、公布日期從 `lineup.json` 來，只寫 `lineup`（id）；幾組同台寫 `name` 和 id 的陣列；只在官方社群公布的寫 `name`、`added`，連結放 `artists.json` 的 `social`。
 - 操作和正式的時間表一樣：有時間軸、每場的時間、空檔、撞團時段。只多了提示：舞台名稱正下方一行「舞台和時間尚未公布」（捲動時跟著舞台列固定）、每個舞台名稱標「暫定」、出現時間的地方（時間表、我的、搜尋、卡片）旁邊標「待公布」，第一次打開有一張說明（每個人都看一次，`fp:<slug>:onboard-tbc`）。文案寫「已公布／還沒公布」。 開了 `features.simple` 時，每個畫面只提示一次：時間表和「我的」各一行「舞台和時間尚未公布」，卡片的時間旁邊「待公布」。
 - 底部多一個「陣容」分頁：新公布的在前，點團名開卡片，「想看」等於選進「我的」。頁尾和陣容頁一樣（非官方、來源、連結）。
 - 標題、描述、`index.md`、不執行 JavaScript 的文字版只寫已公布的事：陣容、簡介、連結，不寫哪天、哪個舞台、幾點。沒有結構化資料。
 - 示範時間是 JavaScript 畫上去的，搜尋引擎也會執行。會出現時間的容器（時間表、我的、搜尋結果、卡片、導覽與抽籤的面板）由 build 加 `data-nosnippet`，搜尋摘要就不會引用；陣容和文字版不加。沒有 `tryout` 時不會有。新增會顯示時間的容器時，在 `core/index.html` 加 `{{unquoted}}`。
 - 陣容頁標過的「想看」第一次打開時加進「我的」。選好的團記著 `tbc`：時間表公布後團會留著，示範撞團的選擇和抽籤結果不留。所以 **`tryout.json` 的 `id` 和 `seq` 之後要原樣搬進 `schedule.json`**（`act-…` 的 id 可以用），`tryout.json` 留著讓 validate 檢查。
-- `node scripts/lineup.mjs <slug> --write` 會把新的組排到最短的那一欄最後面；已經在的不動。原本只在社群公布的組，官網有了會自動接上（輸出會列出來，看一下對不對）。
+- `node scripts/lineup.mjs <slug> --write` 會把新的組排到最短的那一欄最後面（有 `timesFrom` 時是那一欄第一個空的時段，全部排滿會停下來要求加舞台）；已經在的不動。原本只在社群公布的組，官網有了會自動接上（輸出會列出來，看一下對不對）。
 
 ## 不用 JavaScript 也讀得到的頁面（`features.pages`）
 

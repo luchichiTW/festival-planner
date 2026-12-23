@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, loadEvent, validate, lineupId, splitArtists } from './validate.mjs';
+import { ROOT, loadEvent, validate, lineupId, tryoutTimes, splitArtists } from './validate.mjs';
 
 const UA = 'chiparashi-festival-planner/1.0 (+https://chiparashi.tw/)';
 const LABELS = { FACEBOOK: 'facebook', INSTAGRAM: 'instagram', YOUTUBE: 'youtube', X: 'x', TWITTER: 'x', OFFICIAL: 'official' };
@@ -103,7 +103,8 @@ export function diffLineup(before, after) {
 // The sample layout after the lineup changed. Rows already there keep their id, seq and place, so nobody's picks move.
 // - A new act that is already there from the festival's social pages (the same name, or one inside the other: 薄暮 and
 //   薄暮 EVENFALL) gets linked: its links and spelling now come from lineup.json. renames: what artists.json has to call it.
-// - Any other new act goes to the shortest column (day × stage), last.
+// - Any other new act goes to the shortest column (day × stage): last, or into the first free slot when the times come
+//   from another year (slots: that column's times, validate.mjs tryoutTimes).
 // - A row whose acts all left the lineup page goes too (removed).
 const fold = (s) => String(s || '').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
 const sameAct = (a, b) => {
@@ -111,7 +112,7 @@ const sameAct = (a, b) => {
   return !!x && (x === y || (y.includes(x) && x.length >= (/^[a-z0-9]+$/.test(x) ? 4 : 2)));
 };
 const performersOf = (name) => splitArtists(name).flatMap((n) => n.split(/\s+presents\s+/i));
-export function syncTryout(rows, acts, { days, stages }) {
+export function syncTryout(rows, acts, { days, stages }, slots) {
   const live = new Set(acts.map((a) => lineupId(a.page)));
   const out = rows.map((r) => {
     const { lineup, ...rest } = r;
@@ -138,9 +139,12 @@ export function syncTryout(rows, acts, { days, stages }) {
     const latin = id.normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const taken = (x) => out.some((r) => r.id === `act-${x}`);
     const count = (day, stage) => out.filter((r) => r.day === day && r.stage === stage);
+    const free = (day, stage) => { const used = new Set(count(day, stage).map((r) => r.n)); return slots(day, stage).map((_, i) => i + 1).find((n) => !used.has(n)); };
     const spot = days.flatMap((_, d) => stages.map((s) => ({ day: d + 1, stage: s.id })))
+      .filter((p) => !slots || free(p.day, p.stage))
       .sort((p, q) => count(p.day, p.stage).length - count(q.day, q.stage).length)[0];
-    out.push({ id: `act-${latin && !taken(latin) ? latin : `a${seq}`}`, seq, ...spot, n: Math.max(0, ...count(spot.day, spot.stage).map((r) => r.n)) + 1, lineup: id });
+    if (!spot) throw new Error(`示範排法沒有空的時段放「${a.name}」：在 event.json 的 tryout.stages 加一個舞台`);
+    out.push({ id: `act-${latin && !taken(latin) ? latin : `a${seq}`}`, seq, ...spot, n: slots ? free(spot.day, spot.stage) : Math.max(0, ...count(spot.day, spot.stage).map((r) => r.n)) + 1, lineup: id });
     news.placed.push(a.name);
   }
   const gone = out.filter((r) => !r.name && !r.lineup);
@@ -160,15 +164,17 @@ async function main() {
   const { notes } = fetched;
   const acts = withAdded(loaded.lineup, fetched.acts, today());
   const d = diffLineup(loaded.lineup, acts);
-  // Every new act gets an intro if one can be found: its own site first, then the media in rules.bioMedia.
-  const needIntro = loaded.event.rules?.bioMedia?.length ? d.added : d.added.filter((n) => acts.find((a) => a.name === n)?.links.official);
+  // Every new act gets an intro if one can be found: its own site first, then the sites in rules.bioOfficial
+  // and rules.bioMedia (the order is in .claude/skills/stream-preview).
+  const { bioOfficial = [], bioMedia = [] } = loaded.event.rules || {};
+  const needIntro = bioOfficial.length + bioMedia.length ? d.added : d.added.filter((n) => acts.find((a) => a.name === n)?.links.official);
   if (d.same) console.log('官網陣容沒有變動');
   else {
     if (d.added.length) console.log(`新增 ${d.added.length} 組：${d.added.join('、')}`);
     if (d.removed.length) console.log(`官網上不見了 ${d.removed.length} 組：${d.removed.join('、')}`);
     if (d.changed.length) console.log(`英文名或連結改了：${d.changed.join('、')}`);
     if (d.reordered) console.log('順序改了');
-    if (needIntro.length) console.log(`要寫簡介的新藝人（先看官方網站${loaded.event.rules?.bioMedia?.length ? `，沒有再看 ${loaded.event.rules.bioMedia.join('、')}` : ''}）：${needIntro.join('、')}`);
+    if (needIntro.length) console.log(`要寫簡介的新藝人（先看官方網站${bioOfficial.length ? '，再看活動官網這一組的頁面和得獎名單' : ''}${bioMedia.length ? '，最後看媒體' : ''}）：${needIntro.join('、')}`);
   }
   notes.forEach((m) => console.log(`  · ${m}`));
   if (!d.same && args.includes('--write')) {
@@ -179,7 +185,7 @@ async function main() {
     ev.dataDate = today();
     fs.writeFileSync(evFile, `${JSON.stringify(ev, null, 2)}\n`);
     if (ev.tryout) {
-      const t = syncTryout(loaded.tryout, acts, ev.tryout);
+      const t = syncTryout(loaded.tryout, acts, ev.tryout, tryoutTimes(ev.tryout)?.slots);
       fs.writeFileSync(path.join(dir, 'data', 'tryout.json'), `[\n${t.rows.map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n]\n`);
       if (t.placed.length) console.log(`示範排法排進 ${t.placed.length} 組：${t.placed.join('、')}`);
       if (t.linked.length) console.log(`示範排法本來就有、現在官網也有了（看一下對不對）：${t.linked.join('、')}`);

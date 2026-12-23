@@ -46,8 +46,8 @@ test('a lineup event validates with its acts and no timetable', () => {
   assert.ok(errs((c) => { c.event.iosInstallSteps[4] = '../vagabond2026/assets/a2hs/step5.webp'; }).some((e) => /iosInstallSteps/.test(e) && /不在這個活動的資料夾/.test(e)), 'not another event’s pictures');
   assert.ok(errs((c) => { c.event.iosInstallStepsBefore27[0] = '../vagabond2026/assets/a2hs/step1-ios26.webp'; }).some((e) => /iosInstallStepsBefore27/.test(e) && /不在這個活動的資料夾/.test(e)), 'nor before iOS 27');
   assert.ok(errs((c) => { c.event.iosInstallSteps = c.event.iosInstallSteps.slice(0, 4); }).some((e) => /iosInstallSteps 要是 5 張圖/.test(e)), 'five pictures');
-  // Intros: own words, from the act's own website (the official link the festival lists) or, with rules.bioMedia, from
-  // the music media listed there (an act without its own site, or whose site says nothing).
+  // Intros: own words, from the act's own website (the official link the festival lists), the first-hand sites in
+  // rules.bioOfficial, or the media in rules.bioMedia.
   const withOfficial = ev.lineup.find((a) => a.links.official);
   const site = new URL(withOfficial.links.official).hostname;
   assert.ok(errs((c) => { c.artists[withOfficial.name] = { bio: '一句介紹。', sources: [] }; }).some((e) => /來源/.test(e)), 'an intro needs its source');
@@ -56,11 +56,20 @@ test('a lineup event validates with its acts and no timetable', () => {
   const noSite = ev.lineup.find((a) => !a.links.official);
   if (noSite) assert.ok(errs((c) => { c.artists[noSite.name] = { bio: '一句介紹。', sources: ['https://example.com/'] }; }).some((e) => /官方網站/.test(e)), 'no official site, no intro');
   const blow = 'https://blow.streetvoice.com/12345/';
-  const media = (list, name, sources) => (c) => { c.event.rules.bioMedia = list; c.artists[name] = { bio: '一句介紹。', sources }; };
-  assert.ok(errs(media([], noSite.name, [blow])).some((e) => /官方網站/.test(e)), 'Blow only when the rules list it');
-  assert.deepEqual(errs(media(['blow.streetvoice.com'], noSite.name, [blow])), [], 'an act without its own site, from Blow');
-  assert.deepEqual(errs(media(['blow.streetvoice.com'], withOfficial.name, [`https://${site}/profile/`, blow])), [], 'its own site and Blow');
-  assert.ok(errs(media(['blow.streetvoice.com'], noSite.name, ['https://en.wikipedia.org/wiki/X'])).some((e) => /blow\.streetvoice\.com/.test(e)), 'nothing else');
+  const cna = 'https://www.cna.com.tw/news/amov/1.aspx';
+  const award = 'https://www.bamid.gov.tw/News_Content.aspx?n=1&s=2';
+  // One first-hand page is enough (rules.bioOfficial: award lists, the festival's page of the act, its own profile);
+  // media alone (rules.bioMedia) takes two different sites, because one article can be wrong.
+  const from = (name, sources, rules = {}) => (c) => { Object.assign(c.event.rules, { bioOfficial: ['www.bamid.gov.tw'], bioMedia: ['blow.streetvoice.com', 'www.cna.com.tw'] }, rules); c.artists = { [name]: { bio: '一句介紹。', sources } }; };
+  assert.ok(errs(from(noSite.name, [blow, cna], { bioMedia: [] })).some((e) => /官方網站/.test(e)), 'media only when the rules list it');
+  assert.ok(errs(from(noSite.name, [award], { bioOfficial: [] })).some((e) => /官方網站/.test(e)), 'and so are the first-hand sites');
+  assert.deepEqual(errs(from(noSite.name, [award])), [], 'an official list alone');
+  assert.deepEqual(errs(from(noSite.name, [blow, cna])), [], 'two media');
+  assert.ok(errs(from(noSite.name, [blow])).some((e) => /兩個不同/.test(e)), 'one medium is not enough');
+  assert.ok(errs(from(noSite.name, [blow, 'https://blow.streetvoice.com/67890/'])).some((e) => /兩個不同/.test(e)), 'nor two articles of the same one');
+  assert.deepEqual(errs(from(withOfficial.name, [`https://${site}/profile/`, blow])), [], 'its own site and one medium');
+  assert.ok(errs(from(noSite.name, [award, 'https://en.wikipedia.org/wiki/X'])).some((e) => /blow\.streetvoice\.com/.test(e)), 'nothing else');
+  assert.ok(errs((c) => { c.event.rules.bioOfficial = ['https://www.bamid.gov.tw/']; }).some((e) => /bioOfficial/.test(e)), 'host names only');
   assert.ok(errs((c) => { c.event.rules.bioMedia = ['https://blow.streetvoice.com/']; }).some((e) => /bioMedia/.test(e)), 'host names only');
   const stray = clone(ev);
   stray.artists.Nobody = { bio: '', sources: [] };
@@ -165,10 +174,10 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
       assert.ok(m.includes(`<p class="lu-bio" lang="zh-Hant">${esc(bio)}</p>`), `${a.name} intro`);
       const src = /<div class="lp-src"><span data-i18n>資料來源：<\/span>([\s\S]*?)<\/div>/.exec(m);
       assert.deepEqual([...(src?.[1] || '').matchAll(/href="([^"]*)"/g)].map((x) => unesc(x[1])), artists[a.name].sources, `${a.name} sources`);
-      // Each link reads differently: a site's name alone when it is the only article from it; several articles from one
-      // site show the site's name once, then 報導 1, 報導 2…
+      // Each link reads differently: a site's name alone when it is the only page from it; several pages of one
+      // site show the site's name once, then 頁面 1, 頁面 2…
       const hosts = artists[a.name].sources.map(host);
-      const label = (h, j) => (hosts.filter((x) => x === h).length === 1 ? h : `報導 ${hosts.slice(0, j + 1).filter((x) => x === h).length}`);
+      const label = (h, j) => (hosts.filter((x) => x === h).length === 1 ? h : `頁面 ${hosts.slice(0, j + 1).filter((x) => x === h).length}`);
       assert.deepEqual([...src[1].matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((x) => x[1].replace(/<[^>]+>/g, '')), hosts.map(label), `${a.name}: source links`);
       for (const h of new Set(hosts)) assert.equal(src[1].replace(/<[^>]+>/g, '').split(h).length - 1, 1, `${a.name}: ${h} named once`);
     } else {
@@ -304,7 +313,7 @@ test('every line of the lineup page has its English version in core/i18n.js', ()
   buildEvent(e, { out, artifactOut: out + '-art' });
   const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
   const marked = [...new Set([...html.matchAll(/ data-i18n>([^<]+)</g)].map((m) => unesc(m[1])))];
-  for (const k of ['資料來源：', '報導', '目前沒有找到可靠的介紹資料。', '官方網站', '用 Claude 做你自己的排團工具']) assert.ok(marked.includes(k), k);
+  for (const k of ['資料來源：', '頁面', '目前沒有找到可靠的介紹資料。', '官方網站', '用 Claude 做你自己的排團工具']) assert.ok(marked.includes(k), k);
   assert.deepEqual(marked.filter((k) => !en[k]), []);
   fs.rmSync(out, { recursive: true, force: true });
   fs.rmSync(out + '-art', { recursive: true, force: true });

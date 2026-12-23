@@ -31,6 +31,9 @@ test('the sample layout validates, and says no clock time', () => {
   assert.match(errs((c) => { c.tryout[0].stage = 'ZZ'; }), /tryout\.stages/);
   assert.match(errs((c) => { c.tryout[0].day = 9; }), /tryout\.days/);
   assert.match(errs((c) => { delete c.event.tryout.stagesFrom; }), /stagesFrom/);
+  assert.match(errs((c) => { c.event.tryout.timesFrom = 'nope'; }), /timesFrom/);
+  assert.match(errs((c) => { c.event.tryout.timesFrom = SLUG; }), /timesFrom/, 'an event with a timetable');
+  assert.match(errs((c) => { c.tryout[0].n = 15; }), /只有 \d+ 個時段/);
   assert.match(errs((c) => { const i = c.tryout.findIndex((r) => typeof r.lineup === 'string'); c.tryout.splice(i, 1); }), /示範排法裡沒有這組/);
   assert.match(errs((c) => { c.artists['鄭宜農'].social = { spotify: 'https://open.spotify.com/x' }; }), /social "spotify"/);
   assert.match(errs((c) => { c.artists['鄭宜農'].social = { instagram: 'http://instagram.com/x' }; }), /https/);
@@ -96,8 +99,11 @@ test('the page: the planner, with only announced facts in its text, head and Mar
       assert.ok(Object.entries(a.links).every(([k, u]) => win.FP_DATA.artists[a.name].social[k] === u), `${a.name}: links`);
     }
     assert.equal(win.FP_EVENT.tryout.stagesFrom, '2026');
-    const starts = win.FP_DATA.schedule.map((s) => s.start);
-    assert.ok(starts.every((t) => t >= '13:00' && t < '22:00'), 'on the board: afternoon and evening, like the real one');
+    // On the board: the hours and set times of the year before, stage by stage, so planning works like the real one.
+    const last = loadEvent(e.event.tryout.timesFrom);
+    const slots = new Set(last.schedule.map((s) => [s.day, s.stage, s.start, s.end].join()));
+    for (const s of win.FP_DATA.schedule) assert.ok(slots.has([s.day, s.stage, s.start, s.end].join()), `${s.name}: a slot of ${e.event.tryout.timesFrom}`);
+    assert.deepEqual(clone(win.FP_EVENT.days).map((d) => [d.start, d.end]), last.event.days.map((d) => [d.start, d.end]));
   } finally { delete process.env.FP_BUILD; fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(`${out}-art`, { recursive: true, force: true }); }
 });
 
@@ -188,4 +194,14 @@ test('an act gone from the lineup page leaves the layout; one of several on a se
   const t = syncTryout(rows, [act('Y', 'y')], layout);
   assert.deepEqual(t.removed, ['act-x']);
   assert.deepEqual(t.rows, [{ id: 'act-yz', seq: 1, day: 1, stage: 'B', n: 1, name: 'Y ft. Z', lineup: ['y'] }]);
+});
+
+test('with last year’s slots a new act takes the first free one in the shortest column, and a full layout says so', () => {
+  const act = (name) => ({ name, page: `https://f.example/portfolio-item/${name.toLowerCase()}/`, links: {} });
+  const layout = { days: [{}], stages: [{ id: 'A' }, { id: 'B' }] };
+  const rows = [{ id: 'act-x', seq: 0, day: 1, stage: 'A', n: 2, lineup: 'x' }, { id: 'act-y', seq: 1, day: 1, stage: 'A', n: 3, lineup: 'y' }, { id: 'act-z', seq: 2, day: 1, stage: 'B', n: 1, lineup: 'z' }];
+  const slots = (day, stage) => ({ A: [1, 2, 3], B: [1] }[stage]);
+  const t = syncTryout(rows, [act('X'), act('Y'), act('Z'), act('New')], layout, slots);
+  assert.deepEqual(t.rows.at(-1), { id: 'act-new', seq: 3, day: 1, stage: 'A', n: 1, lineup: 'new' }, 'B is shorter but full');
+  assert.throws(() => syncTryout(t.rows, [act('X'), act('Y'), act('Z'), act('New'), act('More')], layout, slots), /沒有空的時段/);
 });

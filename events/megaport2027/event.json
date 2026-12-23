@@ -10,20 +10,38 @@
     "en"
   ],
   "dataDate": "2026-12-23",
-  "sourceNote": "陣容取自大港開唱官網與官方 Instagram，藝人連結也取自官方，簡介取自各組的官方網站與 Blow 吹音樂的報導。活動資訊以主辦方公告為準。",
-  "sourceNoteEn": "Lineup and artist links from the Megaport Festival website and Instagram; intros from each act's own website and Blow (StreetVoice) articles. Follow the organizer's announcements.",
+  "sourceNote": "陣容取自大港開唱官網與官方 Instagram，藝人連結也取自官方，簡介依官方資料、得獎名單與媒體報導整理，每則附來源。活動資訊以主辦方公告為準。",
+  "sourceNoteEn": "Lineup and artist links from the Megaport Festival website and Instagram; intros written from official pages, award lists and press, each with its sources. Follow the organizer's announcements.",
   "rules": {
     "minBioSources": 1,
     "minBioChars": 0,
     "bioSource": "official",
+    "bioOfficial": [
+      "megaportfest.com",
+      "bamid.gov.tw",
+      "tavis.tw",
+      "goldenhorse.org.tw",
+      "hotmusictw.com",
+      "newtaipei.travel",
+      "streetvoice.com"
+    ],
     "bioMedia": [
-      "blow.streetvoice.com"
+      "blow.streetvoice.com",
+      "cna.com.tw",
+      "news.pts.org.tw",
+      "taipeitimes.com",
+      "marieclaire.com.tw",
+      "thenewslens.com",
+      "today.line.me",
+      "khan.co.kr",
+      "kprofiles.com"
     ]
   },
   "ogImage": "assets/og-image.png",
   "status": "lineup",
   "tryout": {
     "stagesFrom": "2026",
+    "timesFrom": "megaport2026",
     "days": [
       {
         "label": "DAY 1",

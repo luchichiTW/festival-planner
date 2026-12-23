@@ -2501,7 +2501,7 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     const page = await open(`${base}/megaport2027/`, { seed: TRY_SEEN });
     const clean = async (where) => assert.ok(await page.eval(SAYS_TBA), where);
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#grid .block')].filter((h) => !/^\d\d:\d\d$/.test(h.querySelector('.tm').textContent) || h.querySelector('.tba') || h.classList.contains('fit6')).length), 0, 'every set: when it starts, nothing more');
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.times .hl')].map((h) => h.textContent).slice(0, 4)), ['13', '14', '15', '16'], 'the hours');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.times .hl')].map((h) => h.textContent).slice(0, 4)), ['12', '13', '14', '15'], 'the hours of the year before');
     // The line sits right under the stage names, and stays there, readable, however the board is scrolled.
     const note = () => { const n = document.querySelector('.tbc-note'); const s = n.querySelector('b').getBoundingClientRect(); return { text: n.textContent, under: (() => { const gap = s.top - document.querySelector('.sh b').getBoundingClientRect().bottom; return gap >= 2 && gap < 20; })(), inView: s.left >= 0 && s.right <= innerWidth }; };
     const want = { text: '舞台和時間尚未公布', under: true, inView: true };
@@ -2512,7 +2512,9 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     await clean('board');
     const [a, b] = await page.eval(() => {
       const r = [...document.querySelectorAll('#grid .block')].map((x) => ({ id: x.dataset.id, t: x.offsetTop, h: x.offsetHeight, c: x.parentElement }));
-      return [r[0].id, r.find((y) => y.c !== r[0].c && y.t < r[0].t + r[0].h && r[0].t < y.t + y.h).id];
+      const clash = (x) => r.find((y) => y.c !== x.c && y.t < x.t + x.h && x.t < y.t + y.h);
+      const one = r.find(clash);
+      return [one.id, clash(one).id];
     });
     for (const id of [a, b]) await page.tap(`.block[data-id="${id}"]`);
     await page.tap('#tabMine');
@@ -2577,6 +2579,9 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
 // player or a button pressed leaves the card, its tabs and its buttons where they were.
 test('megaport2027: the artist card pops up in the middle and holds still while its tabs, players and buttons are used', { skip: SKIP }, async () => {
   const srv = await trySite();
+  const sets = tryoutPlanner(loadEvent('megaport2027')).schedule;
+  const card = sets.find((s) => s.id === 'act-a0');
+  const clashing = sets.find((s) => s.id !== card.id && s.day === card.day && s.start < card.end && card.start < s.end).id;
   try {
     for (const [width, height, opt] of [[390, 844, {}], [320, 568, {}], [874, 402, { safeArea: { top: 0, bottom: 21, left: 62, right: 62 } }], [1440, 900, { mobile: false }]]) {
       const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width, height, seed: TRY_SEEN, ...opt });
@@ -2596,8 +2601,8 @@ test('megaport2027: the artist card pops up in the middle and holds still while 
       const [kept, own] = await page.eval(() => { const m = document.querySelector('.lp-main'); const s = getComputedStyle(m).display === 'contents' ? document.getElementById('lpCard') : m; const k = s.scrollHeight; const v = m.style.getPropertyValue('--tall'); m.style.removeProperty('--tall'); const n = s.scrollHeight; m.style.setProperty('--tall', v); return [k, n]; });
       assert.ok(Math.abs(kept - own) <= 1, `${at}: no blank at the end (${kept}, content ${own})`);
       const press = async (q) => { await page.eval((x) => document.querySelector(x).click(), q); return page.eval(look); };
-      assert.deepEqual(await press('[data-lp-tab="1"]'), first, `${at}: 王識賢, who has no players`);
-      assert.match(await page.eval(() => document.getElementById('lpBio').textContent), /金曲獎台語歌王/);
+      assert.deepEqual(await press('[data-lp-tab="1"]'), first, `${at}: 王識賢`);
+      assert.ok((await page.eval(() => document.getElementById('lpBio').textContent)).includes(loadEvent('megaport2027').artists['王識賢'].bio), `${at}: and his own intro`);
       assert.deepEqual(await press('[data-lp-tab="0"]'), first, `${at}: back to 美秀集團`);
       await page.eval(() => { for (const q of ['#lpCard', '.lp-main']) document.querySelector(q).scrollTop = 60; });
       const down = await page.eval(look);
@@ -2610,7 +2615,7 @@ test('megaport2027: the artist card pops up in the middle and holds still while 
       await page.eval(() => document.getElementById('lpBackdrop').click());
       await page.until(() => document.getElementById('lpCard').hidden);
       // A set that clashes with a pick: adding it and settling the clash leave the buttons where they are.
-      await page.eval(() => { document.querySelector('.act[data-id="act-the-hu"] .act-want').click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); });
+      await page.eval((id) => { document.querySelector(`.act[data-id="${id}"] .act-want`).click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); }, clashing);
       await page.eval(CARD_IN);
       const clash = await page.eval(look);
       assert.deepEqual(await press('[data-lp-act="add"]'), clash, `${at}: both picked`);
