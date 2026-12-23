@@ -1,6 +1,6 @@
 /* megaport2027 only. The look: like an app that follows Apple's guidelines, and as little on screen as possible (event.json
    features.simple). System type, 11px and up; 44px to tap; a stage's colour means that stage, and fills what you picked;
-   everything else is black, white and grey. No gradients, glows or outlines, but for the wordmark, which keeps its own. */
+   everything else is black, white and grey, but for the orange note that the stages and times are not announced. No gradients, glows or outlines, but for the wordmark, which keeps its own. */
 :root { --hour: color-mix(in srgb, var(--fg) 82%, var(--bg)); --sys: -apple-system, BlinkMacSystemFont, system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; --body: var(--sys); --display: var(--sys); --mono: var(--sys); }
 body { font-variant-numeric: tabular-nums; }
 .wordmark { background: linear-gradient(135deg, #FF6B6B 0%, #F4A261 50%, #FFD93D 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font: 700 22px/1.2 var(--sys); letter-spacing: 0; text-shadow: none; }
@@ -30,9 +30,9 @@ body { font-variant-numeric: tabular-nums; }
 }
 /* Three colours from each stage's own (--c): --strip, its strip on the board; --pick, a clear light one for what you
    picked, with black words; --name, for its name in words (4.5:1 or more on the strip and in 我的). oklch keeps every stage equally light; the first line of each is for browsers without it. */
-:root { --mix: 13%; --sl: .19; --sc: .032; --nl: .78; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --mix: 7%; --sl: .955; --sc: .022; --nl: .515; } }
-:root[data-theme="light"] { --mix: 7%; --sl: .955; --sc: .022; --nl: .515; }
+:root { --mix: 13%; --sl: .19; --sc: .032; --nl: .78; --note-ink: #F4A261; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --mix: 7%; --sl: .955; --sc: .022; --nl: .515; --note-ink: #C2410C; } }
+:root[data-theme="light"] { --mix: 7%; --sl: .955; --sc: .022; --nl: .515; --note-ink: #C2410C; }
 .sh, .col { --strip: color-mix(in srgb, var(--c) var(--mix), var(--bg)); }
 .block, .cand, .lp-head { --pick: color-mix(in srgb, var(--c) 62%, white); }
 .sh, .item { --name: color-mix(in srgb, var(--c) 70%, var(--fg)); }
@@ -81,7 +81,7 @@ body { font-variant-numeric: tabular-nums; }
 .sh b { position: sticky; left: 10px; color: var(--name); font: 700 15px/1.25 var(--sys); letter-spacing: 0; }
 .hl { color: var(--hour); font: 500 12px/1 var(--sys); }
 .hl::before { content: ""; position: absolute; z-index: -1; inset: -4px -5px; border-radius: 7px; background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-.tbc-note b { padding: 5px 0; background: none; color: var(--muted); font: 400 13px/1.4 var(--sys); }
+.tbc-note b { padding: 5px 14px; background: color-mix(in srgb, #F4A261 16%, var(--bg)); color: var(--note-ink); font: 600 13px/1.4 var(--sys); }
 .block { left: 3px; right: 3px; gap: 2px; padding: 5px 3px; border: 0; border-radius: 10px; background: var(--block-base); }
 .block .nm { font: 600 14px/1.25 var(--sys); }
 .block .nm.sm { font-size: 13px; }

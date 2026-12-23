@@ -2506,6 +2506,8 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     const note = () => { const n = document.querySelector('.tbc-note'); const s = n.querySelector('b').getBoundingClientRect(); return { text: n.textContent, under: (() => { const gap = s.top - document.querySelector('.sh b').getBoundingClientRect().bottom; return gap >= 2 && gap < 20; })(), inView: s.left >= 0 && s.right <= innerWidth }; };
     const want = { text: '舞台和時間尚未公布', under: true, inView: true };
     assert.deepEqual(await page.eval(note), want);
+    // An orange pill in bold, so nobody takes the sample for the festival's timetable.
+    assert.deepEqual(await page.eval(() => { const s = getComputedStyle(document.querySelector('.tbc-note b')); return [s.color, s.fontWeight, s.backgroundColor !== 'rgba(0, 0, 0, 0)', parseFloat(s.borderRadius) > 13]; }), ['rgb(194, 65, 12)', '600', true, true]);
     await page.eval(() => document.getElementById('board').scrollTo(300, 200));
     assert.deepEqual(await page.eval(note), want, 'scrolled down and right');
     await page.eval(() => document.getElementById('board').scrollTo(0, 0));
