@@ -33,7 +33,7 @@
     if (L.subtitleEn) $('topSub').textContent = L.subtitleEn;
     $('luTitle').textContent = t('已公布陣容');
     $('luSub').textContent = t('{n} 組・{date} 更新', { n: L.acts.length, date: dateText });
-    $('luIntro').textContent = t('先標想看的團，時間表公布後會自動排進團序。');
+    $('luIntro').textContent = t('先標想看的團，時間表公布後會自動加進「我的」。');
     document.querySelectorAll('.lu-tile').forEach((li) => {
       const a = L.acts[Number(li.dataset.i)];
       // The official English name first, the Chinese under it; an act without one keeps the page's own markup (where its
@@ -102,7 +102,7 @@
     // Only the acts still on this lineup count (an act the festival took off keeps its mark, unseen).
     const n = L.acts.filter((a) => on.has(a.id)).length;
     bar.hidden = !n;
-    if (n) bar.innerHTML = `<b>${esc(t('已標 {n} 組想看', { n }))}</b><span>${esc(t('時間表公布後自動排進團序'))}</span>`;
+    if (n) bar.innerHTML = `<b>${esc(t('已標 {n} 組想看', { n }))}</b><span>${esc(t('時間表公布後自動加進「我的」'))}</span>`;
     fitDock();
   }
   document.querySelectorAll('.lu-want').forEach((b) => { b.hidden = false; });

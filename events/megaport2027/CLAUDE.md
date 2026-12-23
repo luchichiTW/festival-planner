@@ -48,6 +48,6 @@
 ## 時間表公布後
 
 1. 照 `events/megaport2026/` 的做法轉時間表（資料規則見 [megaport2026 的 CLAUDE.md](../megaport2026/CLAUDE.md)），放進 `data/schedule.json`，每一場的 `id`、`seq` 沿用 `data/tryout.json`（大家先選好的團靠它留著）；簡介沿用這裡的規則，不改回照貼官方原文。
-2. `event.json` 補 `days`（`start` 至少比第一場早 10 分鐘，舞台名稱下緣有一小段漸層）、`stages`、`subtitle` 等，拿掉 `status`、`tryout`、`urls.lineup`。`data/lineup.json` 和 `data/tryout.json` 留著：大家在陣容頁標的「想看」要靠它換成團序，`node scripts/validate.mjs megaport2027` 會列出對不上場次的組，在那一場加 `"lineup": "<id>"`。
+2. `event.json` 補 `days`（`start` 至少比第一場早 10 分鐘，舞台名稱下緣有一小段漸層）、`stages`、`subtitle` 等，拿掉 `status`、`tryout`、`urls.lineup`。`data/lineup.json` 和 `data/tryout.json` 留著：大家在陣容頁標的「想看」要靠它換成選好的團，`node scripts/validate.mjs megaport2027` 會列出對不上場次的組，在那一場加 `"lineup": "<id>"`。
 3. 分享預覽圖換成 2027 真正的時間表，拿掉「示意」那行；標題改成「大港開唱 2027 時間表・排團工具」。
 4. 照根目錄 CLAUDE.md「新增一個活動」的檢查與測試做完再部署；再部署一次 `site`，首頁的票券才會換成日期與倒數。

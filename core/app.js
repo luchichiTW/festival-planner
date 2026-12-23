@@ -480,8 +480,8 @@
   const sync = {
     state: 'local',
     text: TBC && EVT.mode === 'artifact' ? t('這是預覽版，選的團只存在這個瀏覽器裡。') : EVT.mode === 'artifact'
-      ? t('團序存在這個瀏覽器裡，換裝置或清除瀏覽資料就會不見。建議複製一份備份連結存著。')
-      : t('團序存在這台裝置裡，換手機或清除瀏覽資料就會不見。建議複製一份備份連結存著。'),
+      ? t('選好的團存在這個瀏覽器裡，換裝置或清除瀏覽資料就會不見。建議複製一份備份連結存著。')
+      : t('選好的團存在這台裝置裡，換手機或清除瀏覽資料就會不見。建議複製一份備份連結存著。'),
   };
   function setSync(s, text) {
     sync.state = s;
@@ -649,7 +649,7 @@
     }
     const bk = e.target.closest('#backupBtn');
     if (bk) {
-      copyText(`${backupBase()}#${encodePicks(picks)}`, bk, t('已複製備份連結，貼到備忘錄存著'), t('複製備份連結'), t('打開這個連結就能還原目前的團序。'));
+      copyText(`${backupBase()}#${encodePicks(picks)}`, bk, t('已複製備份連結，貼到備忘錄存著'), t('複製備份連結'), t('打開這個連結就能還原目前選好的團。'));
       return;
     }
     const im = e.target.closest('#importBtn');
@@ -1088,7 +1088,7 @@
     pendingLink = set;
     const perDay = DAY_NUMS.map((n) => t('{day} {n} 團', { day: DAYS[n].label, n: [...set].filter((id) => BYID.get(id).day === n).length })).join(listSep);
     sheet.innerHTML = `<div class="grab"></div>
-      <h2 id="sheetTitle">${t('連結裡有一份團序')}</h2>
+      <h2 id="sheetTitle">${t('連結裡有選好的團')}</h2>
       <p class="sub">${t('連結帶了 {n} 團（{days}），你目前選了 {mine} 團。要換成連結裡的嗎？', { n: set.size, days: perDay, mine: picks.size })}</p>
       <div class="sheet-actions">
         <button type="button" class="ghost" data-act="close">${t('保留目前的')}</button>
@@ -1116,12 +1116,12 @@
     const set = m ? decodeToken(m[1]) : null;
     const errEl = $('importErr');
     if (!set || !set.size) {
-      errEl.textContent = t('讀不到團序。請貼整段備份連結，結尾會是「#p1-」加一串英數字。');
+      errEl.textContent = t('讀不到選好的團。請貼整段備份連結，結尾會是「#p1-」加一串英數字。');
       errEl.hidden = false;
       return;
     }
     closeSheet();
-    if (sameSet(set, picks)) { toast(t('跟目前的團序一樣，不用還原')); return; }
+    if (sameSet(set, picks)) { toast(t('跟目前選的一樣，不用還原')); return; }
     if (!picks.size) {
       set.forEach((id) => picks.add(id));
       commit();
@@ -1288,7 +1288,7 @@
   const OB_MINE = {
     id: 'mine',
     icon: '🗺️',
-    title: () => t('團序、時間表與地圖'),
+    title: () => t('選團、時間表與地圖'),
     body: () => `<p class="ob-desc">${t('切換「我的」看已選的團和撞團，撞在一起可以抽籤決定。')}${$('mapBtn') ? t(window.FP_VENUE?.info?.length ? '下方的 i 按鈕可以看場地圖和入場資訊。' : '下方的地圖按鈕可以看場地圖。') : ''}${hasBigInt ? t('換手機前，到「我的」按「複製備份連結」就能搬過去。') : ''}</p>`,
   };
 
@@ -1554,14 +1554,14 @@
     } else if (alt) {
       const chosen = [...prefs].map((id) => BYID.get(id)).filter((p) => overlap(p, s));
       html = `<div class="lp-state">${t('目前是備選，要去的是 {list}', { list: names(chosen) })}</div>
-        <div class="lp-btns">${btn('remove', t('移出團序'), 'ghost')}${btn('choose', t('改去這團'), 'primary')}</div>`;
+        <div class="lp-btns">${btn('remove', t('移除'), 'ghost')}${btn('choose', t('改去這團'), 'primary')}</div>`;
     } else if (others.length) {
       html = `<div class="lp-warn">${SIMPLE ? `<b>${t('撞時段')}</b>${t('你選了 {list}', { list: names(others) })}` : `<b>${t('撞時段，還沒決定')}</b>${t('同時選了 {list}', { list: names(others) })}`}</div>
-        <div class="lp-btns">${btn('remove', t('移出團序'), 'ghost')}${btn('choose', t('就去這團'), 'primary')}</div>`;
+        <div class="lp-btns">${btn('remove', t('移除'), 'ghost')}${btn('choose', t('就去這團'), 'primary')}</div>`;
     } else {
-      // In the picks, nothing to decide: the 移出團序 button says it all (a decided clash still says so).
+      // In the picks, nothing to decide: the 移除 button says it all (a decided clash still says so).
       html = `${prefs.has(s.id) ? `<div class="lp-state"><span class="go">${t('要去')}</span>${t('撞團已決定')}</div>` : ''}
-        <div class="lp-btns">${btn('remove', t('移出團序'), 'ghost')}</div>`;
+        <div class="lp-btns">${btn('remove', t('移除'), 'ghost')}</div>`;
     }
     const tall = () => parseFloat(getComputedStyle(box).height) || 0; // to the fraction, and not scaled by the way the card comes in
     const had = tall();

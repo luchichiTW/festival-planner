@@ -311,7 +311,7 @@ ${css('tba.css')}
   <h1 class="wordmark"><span>${esc(ev.wordmark?.text || ev.shortName)}</span><small>${esc(ev.wordmark?.sub || '')}</small></h1>
   <p class="tba-notice">${esc(ev.notice)}</p>
   ${ev.noticeEn ? `<p class="tba-en" lang="en">${esc(ev.nameEn || '')}${ev.nameEn ? ' — ' : ''}${esc(ev.noticeEn)}</p>` : ''}
-  <p class="tba-text">陣容和時間表公布後，這裡會變成排團工具：看時間表、排出自己的團序、撞團時抽籤，加到手機主畫面後沒訊號也能開。</p>
+  <p class="tba-text">陣容和時間表公布後，這裡會變成排團工具：看時間表、選想看的團、撞團時抽籤，加到手機主畫面後沒訊號也能開。</p>
   ${links.length ? `<p class="tba-links">${links.map(([l, u]) => `<a href="${esc(u)}">${esc(l)}</a>`).join('')}</p>` : ''}
   <p class="tba-foot">活動資訊以主辦方公告為準。<a href="/privacy/">隱私說明</a></p>
 </main>
@@ -431,7 +431,7 @@ function buildLineup(loaded, out) {
           <h2 class="lu-demo-title" id="luDemoTitle" data-i18n>時間表公布後可以這樣用</h2>
           <ul class="lu-feats">
             <li data-i18n>看各舞台的時間表</li>
-            <li data-i18n>排自己的團序，撞團時抽籤</li>
+            <li data-i18n>選想看的團，撞團時抽籤</li>
             <li data-i18n>加到主畫面，沒網路也能看</li>
           </ul>
         </div>
@@ -462,7 +462,7 @@ ${read(path.join(CORE, 'lineup.css'))}
         <h2 class="lu-title" id="luTitle">已公布陣容</h2>
         <p class="lu-sub" id="luSub">${n} 組・${slashDate(ev.dataDate)} 更新</p>
       </div>${demoCard}
-      <p class="lu-intro" id="luIntro" hidden>先標想看的團，時間表公布後會自動排進團序。</p>
+      <p class="lu-intro" id="luIntro" hidden>先標想看的團，時間表公布後會自動加進「我的」。</p>
       <ul class="lu-grid" id="luGrid">
 ${tiles}
       </ul>

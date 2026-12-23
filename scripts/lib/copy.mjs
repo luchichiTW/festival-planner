@@ -10,12 +10,12 @@ export const PRIVACY_UPDATED = '2026-10-19';
 export const FEATURES = [
   {
     title: '離線可用', titleEn: 'Works offline',
-    text: '加到手機主畫面後，沒有網路也能看時間表和你排好的團序。',
+    text: '加到手機主畫面後，沒有網路也能看時間表和你選好的團。',
     textEn: 'Add it to your home screen and the timetable and your picks open without a connection.',
   },
   {
     title: '不用註冊、不蒐集個資', titleEn: 'No sign-up, no personal data',
-    text: '團序只存在你的手機，不會上傳；沒有廣告，也沒有追蹤用的 cookie。',
+    text: '選好的團只存在你的手機，不會上傳；沒有廣告，也沒有追蹤用的 cookie。',
     textEn: 'Your picks stay on your phone and are never uploaded. No ads, no tracking cookies.',
   },
 ];
@@ -23,16 +23,16 @@ export const FEATURES = [
 export const FAQ = [
   {
     q: '沒有網路能用嗎？', qEn: 'Does it work without a connection?',
-    a: '可以。打開過一次、加到手機主畫面後，沒有網路也能看時間表、排團序。時間表有更新時，要連上網路才會拿到新版。',
+    a: '可以。打開過一次、加到手機主畫面後，沒有網路也能看時間表、選團。時間表有更新時，要連上網路才會拿到新版。',
     aEn: 'Yes. After your first visit, add it to your home screen: the timetable and your picks open without a connection. Timetable updates arrive the next time you are online.',
   },
   {
     q: '需要註冊嗎？會蒐集我的資料嗎？', qEn: 'Do I need an account? Do you collect my data?',
-    a: '不用註冊。團序只存在你的手機，不會上傳；沒有廣告，也沒有追蹤用的 cookie。網站只用不含 cookie 的匿名流量統計（Cloudflare Web Analytics）。長按打開藝人卡片，或在第一次使用的導覽裡點「點一下試聽」時，才會載入 YouTube、Spotify、Apple Music 等外部播放器，載入後適用它們的隱私政策。',
+    a: '不用註冊。選好的團只存在你的手機，不會上傳；沒有廣告，也沒有追蹤用的 cookie。網站只用不含 cookie 的匿名流量統計（Cloudflare Web Analytics）。長按打開藝人卡片，或在第一次使用的導覽裡點「點一下試聽」時，才會載入 YouTube、Spotify、Apple Music 等外部播放器，載入後適用它們的隱私政策。',
     aEn: 'No account needed. Your picks stay on your phone and are never uploaded. No ads and no tracking cookies; the site counts visits anonymously with cookie-free Cloudflare Web Analytics. Players from YouTube, Spotify, Apple Music and others load only when you open an artist card or tap play in the first-use walkthrough, and then their own privacy policies apply.',
   },
   {
-    q: '團序存在哪裡？換手機還在嗎？', qEn: 'Where are my picks saved? Will they move to a new phone?',
+    q: '選好的團存在哪裡？換手機還在嗎？', qEn: 'Where are my picks saved? Will they move to a new phone?',
     a: '存在這支手機的瀏覽器裡，換手機或清除瀏覽器資料就不會在了。換手機前，在「我的」按「複製備份連結」，到新手機打開這個連結就能還原。在 iPhone 上，Safari 和加到主畫面的版本是分開存的。',
     aEn: 'In this phone\'s browser, so a new phone or clearing browser data starts empty. Before you switch, tap "Copy backup link" in Picks and open that link on the new phone to restore them. On iPhone, Safari and the home-screen app keep separate copies.',
   },

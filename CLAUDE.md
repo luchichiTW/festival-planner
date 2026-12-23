@@ -41,11 +41,11 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `core/offline.js` | 只在網站版，排團工具和陣容頁共用：service worker 註冊、安靜更新（新版本背景下載，剛打開還沒碰畫面或切到背景時才換上） |
 | `core/a2hs.js` | 加到主畫面共用：判斷在哪裡打開（iPhone、Safari、App 內建瀏覽器、已在主畫面）、Safari 的 5 張步驟圖，依 Safari 的 `Version/` 分兩套：iOS 27 起網址列沒有「⋯」，第一步是長按網址（`event.json` 的 `iosInstallSteps`）；27 以前第一步點網址列右邊的「⋯」（`iosInstallStepsBefore27`），下面多一行舊版 iOS 的做法。iOS 26 起 UA 的系統版本固定寫 18_x，看 `Version/` 才準；讀不到就用 iOS 27 那套。iPhone Duo 的畫面比例放不下這些圖，改用文字步驟（用 `screen` 466×678 判斷，一律當 iOS 27）、今天提醒過幾次。排團工具（pwa.js）和陣容頁（lineup.js）都用它。步驟圖每個活動用自己的頁面拍（「加入主畫面」畫面會顯示它的圖示、名稱、網址），放在 `events/<slug>/assets/a2hs/`，validate 擋住指到別的活動資料夾的圖。拍法：iPhone 17 Pro 模擬器（iOS 27.2 和 26.5 各一套）、淺色，在 Safari 開線上頁面，捲到背景只有這個活動的內容，依序截 5 個畫面（最後一步按 × 取消），裁成 720×540，框住要點的地方、放手指 |
 | `core/sw.template.js` | service worker 樣板，build 填入版本與檔案清單。排團工具和陣容頁共用 |
-| `core/cloud.js` | 只在 artifact 版：用 Claude 帳號同步團序（db＋user 能力） |
+| `core/cloud.js` | 只在 artifact 版：用 Claude 帳號同步選好的團（db＋user 能力） |
 | `events/<slug>/event.json` | 名稱、日期、時區、舞台與顏色、主題 tokens、字型、圖示、網址 |
 | `events/<slug>/data/schedule.json` | 一筆一場演出 |
 | `events/<slug>/data/artists.json` | 以演出者名稱為鍵：簡介、來源、平台連結、試聽 ID、多位演出者 |
-| `events/<slug>/data/lineup.json` | `"status": "lineup"` 時的陣容：官方陣容頁上的順序，每組的官方英文名、官網上的頁面（`page`，網址最後一段是這組的 id）、官方頁列出的連結（`links`：facebook、instagram、youtube、x、official）。時間表公布後留著，排團工具用它把「想看」換成團序 |
+| `events/<slug>/data/lineup.json` | `"status": "lineup"` 時的陣容：官方陣容頁上的順序，每組的官方英文名、官網上的頁面（`page`，網址最後一段是這組的 id）、官方頁列出的連結（`links`：facebook、instagram、youtube、x、official）。時間表公布後留著，排團工具用它把「想看」換成選好的團 |
 | `events/<slug>/data/tryout.json` | 選用，`event.json` 有 `tryout` 時的示範排法：一筆一場，只寫哪天、哪個舞台、第幾個 |
 | `events/<slug>/data/venue.json` | 選用：地圖熱區（圖的百分比）、舞台座標、官方圖清單（`images`）、資訊圖清單（`info`：地圖頁第 4 個分頁「資訊」，按鈕換成 i 圖示；只進網站版，不進單一檔案） |
 | `events/<slug>/artifact/` | 單檔版本與發佈說明，跟著 git tag 走 |
@@ -117,7 +117,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - `?try`（`core/app.js` 的 `TRYING`，只在網站版）：排團工具當成活動還沒開始，時間表不會變灰、沒有現在線和下一團，也不跳「加到主畫面」那一步（`core/pwa.js`）；其他照常。直接打開網址的人照舊：活動結束就變灰。改到這段時，要重新部署 `demo` 指的那個活動，線上的試玩才會跟著變。
 - 陣容下面是「藝人介紹」：每組的簡介和來源（沒有簡介就寫目前沒有找到可靠的介紹資料）、官方頁列出的連結，都寫在 HTML 裡，不執行 JavaScript 也讀得到。執行 JavaScript 時這段藏起來（`@media (scripting: enabled)`，`core/lineup.js` 也會藏），改成點團名開卡片。
 - 點一下或長按一組：打開一張卡片（「舞台和時間待公布」、名稱、簡介和來源），最下面一排圓形按鈕是官方頁列出的連結（Facebook、Instagram、YouTube、X、官方網站，各用自己的字樣圖示）。卡片的簡介、來源和連結直接從上面那段「藝人介紹」讀，頁面的資料（`FP_LINEUP`）只留 id、團名和英文名，同一份文字只寫一次。連結的名稱寫在 `scripts/validate.mjs` 的 `LINEUP_LINKS`。
-- 每組一顆「想看」：存在這台裝置（`fp:<slug>:want`），用這組的 id（`page` 網址最後一段，官方改團名寫法也對得上）記。底部浮動條寫已標幾組。時間表公布後，排團工具第一次打開時把想看的組的場次加進團序（只做一次，`fp:<slug>:want-moved`），並跳一行「已把 N 組想看排進「我的」」。
+- 每組一顆「想看」：存在這台裝置（`fp:<slug>:want`），用這組的 id（`page` 網址最後一段，官方改團名寫法也對得上）記。底部浮動條寫已標幾組。時間表公布後，排團工具第一次打開時把想看的組的場次加進「我的」（只做一次，`fp:<slug>:want-moved`），並跳一行「已把 N 組想看排進「我的」」。
 - 陣容到 20 組（`LINEUP_SEARCH_MIN`）才在底部加搜尋；想看數在搜尋框上面，打字時只留搜尋框。
 - 團名只在詞與詞之間換行（`word-break: keep-all`，我是機車少女不拆開）；中日韓文字和英文直接相連的（馬克SAVAGE.M），build 在交界加 `<wbr>`，從那裡換行。卡片的團名沿用格子上的寫法。頁尾連結各自不換行。
 - 可以加到主畫面：跟排團工具同一份 manifest 和 App 標籤，加到主畫面的就是之後的排團工具。iPhone 上 Safari 和主畫面 App 的資料分開存，所以在 iPhone 每天第一次標想看時跳一張「先加主畫面再標想看！」卡片（Safari 顯示 `iosInstallSteps` 的 5 張步驟圖，跟排團工具共用今天的提醒次數）；電腦、Android、已在主畫面、App 內建瀏覽器都不跳。
@@ -169,7 +169,7 @@ service worker 只把工具頁本身當 App；其他頁面直接走網路，不�
 - 每個活動自己的 service worker，scope `/<slug>/`，快取名稱 `fp-<slug>-<版本>`，只清自己的舊快取。
 - 版本號是 git commit（有未提交的修改時加 `-dev`），寫進 `sw.js`、頁面的 `<meta name="fp-build">` 與「關於」畫面。不用手動改版本。
 - 打開時直接用手機上這一版的頁面，不等網路：同一版本的頁面不會變，網路給不了更新的東西。有沒有新版每次打開時在背景檢查（`sw.js` 變了就是新版），新版本整包下載，App 切到背景或剛打開還沒碰畫面時才換上，不跳提示（「關於」裡看得到版本和時間表日期）。新舊檔案不會混用。
-- 團序存在 `localStorage` 的 `fp:<slug>:picks`。**改這個格式一定要寫遷移**，更新不能讓任何人的團序消失。
+- 選好的團存在 `localStorage` 的 `fp:<slug>:picks`。**改這個格式一定要寫遷移**，更新不能讓任何人選好的團消失。
 - **改到資料流向就同一次更新說明**：儲存位置、對外請求、cookie、流量統計、第三方嵌入有任何改變時，同一次修改要更新 `scripts/lib/copy.mjs`（時間表下方的特色與常見問題、FAQPage 結構化資料）、`core/i18n.js` 的英文、`site/privacy.html`（隱私說明頁）和 `site/llms.txt` 的「特色」。這些文字每一句都要跟程式實際的行為一致。
 - 頁面只能載入自己網域的檔案：不放任何第三方字型、分析碼或 CDN。例外：Cloudflare Web Analytics（`static.cloudflareinsights.com` 的 beacon 與它送回資料的請求）。那是 Cloudflare 在邊緣加進頁面的，repo 裡不放這段程式；Cloudflare 同網域的 `/cdn-cgi/` 也允許。
 
@@ -198,13 +198,13 @@ service worker 只把工具頁本身當 App；其他頁面直接走網路，不�
 - 常用操作都放在底部的 dock（拇指範圍）：各天的分頁、我的、搜尋；頁首只放品牌、日期地點與深淺色切換。dock 懸浮在 Home 橫條上方，內容延伸到螢幕底；可捲動的內容底部要留 `--dock-space`（app.js 會依 dock 實際高度更新）。
 - 文字不能被切掉或變成「…」：列表改換行；時間表格子由 `fitBlocks()` 逐步縮小字級。`tests/e2e.test.mjs` 會在 390／375／320px 檢查。
 - 不用浮動角標（容易被切掉），數量直接寫進文字。
-- 不放 × 按鈕：卡片點外面關（保留只給螢幕閱讀器的關閉鈕）；從團序移除在卡片裡做（點列表上的團就開卡片）。
+- 不放 × 按鈕：卡片點外面關（保留只給螢幕閱讀器的關閉鈕）；移除在卡片裡做（點列表上的團就開卡片）。
 - 在「關於」連點版本號 5 次會顯示螢幕與 viewport 數字，用來在真機上查版面問題。
 
 ## 待辦（core）
 
 - 無障礙：面板（關於、隱私說明、抽籤、導覽）、地圖頁和藝人卡片打開時，Tab 鍵焦點會跑到被遮住的頁面（宣告了 `aria-modal`，焦點卻沒有留在裡面；WCAG 2.4.3）。要讓 Tab 只在打開的那一層循環，關掉後回到原本的按鈕。
-- 無障礙：時間表上的藝人卡片只能長按或滑鼠右鍵打開，鍵盤使用者要先加進團序、再從「我的」點開（WCAG 2.1.1）。要給時間表上的團一個打開卡片的按鍵。
+- 無障礙：時間表上的藝人卡片只能長按或滑鼠右鍵打開，鍵盤使用者要先加進「我的」、再從「我的」點開（WCAG 2.1.1）。要給時間表上的團一個打開卡片的按鍵。
 
 ## Commit
 

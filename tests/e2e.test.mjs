@@ -234,10 +234,10 @@ test('AC-03 picks, clashes, deciding, lottery, search, card, theme — and they 
   assert.equal(card.bio, artists.ano.bio);
   assert.deepEqual(card.players, Object.keys(artists.ano.embeds));
   assert.equal(await page.eval(`document.querySelector('.block[data-id="d1-ano"]').classList.contains('sel')`), false, 'a long press is not a tap');
-  // Once in the picks, the card has just the 移出團序 button: no 「已在團序」 line above it.
+  // Once in the picks, the card has just the 移除 button: no 「已在我的」 line above it.
   await page.eval(() => document.querySelector('#lpCard [data-lp-act="add"]').click());
   await page.until(() => document.querySelector('#lpCard [data-lp-act="remove"]'));
-  assert.deepEqual(await page.eval(() => ({ state: document.querySelector('#lpCard .lp-state'), text: /已在團序/.test(document.getElementById('lpCard').innerText), buttons: [...document.querySelectorAll('#lpCard [data-lp-act]')].map((b) => b.textContent) })), { state: null, text: false, buttons: ['移出團序'] });
+  assert.deepEqual(await page.eval(() => ({ state: document.querySelector('#lpCard .lp-state'), text: /已在我的/.test(document.getElementById('lpCard').innerText), buttons: [...document.querySelectorAll('#lpCard [data-lp-act]')].map((b) => b.textContent) })), { state: null, text: false, buttons: ['移除'] });
   await page.eval(() => document.querySelector('#lpCard [data-lp-act="remove"]').click());
   await page.until(() => document.querySelector('#lpCard [data-lp-act="add"]'));
   await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
@@ -542,7 +542,7 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   assert.equal(await page.eval(() => document.querySelector('#sheet [data-act="ob-play"]')), null, 'the tap target gives way to the player');
 
   await page.tap('#sheet [data-act="ob-next"]');
-  await onStep(page, '團序、時間表與地圖');
+  await onStep(page, '選團、時間表與地圖');
   s = await page.eval(readOnboard);
   assert.deepEqual(s.buttons, ['上一步', '下一步']);
   for (const w of [/抽籤/, /地圖/, /複製備份連結/]) assert.match(s.text, w);
@@ -555,7 +555,7 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   assert.deepEqual(s.buttons, ['上一步', '開始使用']);
   assert.equal(await page.eval(() => document.querySelectorAll('#sheet .ob a[href]').length), 0, 'no links on the card: nothing to leave the steps for');
   await page.tap('#sheet [data-act="ob-back"]');
-  await onStep(page, '團序、時間表與地圖');
+  await onStep(page, '選團、時間表與地圖');
   await page.tap('#sheet [data-act="ob-next"]');
   await onStep(page, IOS_INSTALL);
   await page.tap('#sheet [data-act="ob-done"]');
@@ -703,7 +703,7 @@ test('from the home screen and in the Claude artifact: the two how-to cards, no 
     await onStep(page, '長按看表演者資訊');
     assert.equal((await page.eval(readOnboard)).dots, 2, path);
     await page.tap('#sheet [data-act="ob-next"]');
-    await onStep(page, '團序、時間表與地圖');
+    await onStep(page, '選團、時間表與地圖');
     const s = await page.eval(readOnboard);
     assert.deepEqual(s.buttons, ['上一步', '開始使用'], path);
     assert.doesNotMatch(s.text, /主畫面/, path);
@@ -2157,7 +2157,7 @@ test('想看: a button on each act marks it, the count sits at the bottom, kept 
     ids: JSON.parse(localStorage.getItem('fp:megaport2027:want') || '{"ids":[]}').ids,
     card: !document.getElementById('lpCard').hidden,
   });
-  assert.deepEqual(await page.eval(state), { pressed: lineup.map(() => false), shown: true, bar: '', intro: '先標想看的團，時間表公布後會自動排進團序。', ids: [], card: false });
+  assert.deepEqual(await page.eval(state), { pressed: lineup.map(() => false), shown: true, bar: '', intro: '先標想看的團，時間表公布後會自動加進「我的」。', ids: [], card: false });
   await page.tap('.lu-tile[data-i="1"] .lu-want');
   await page.until(() => !document.getElementById('luBar').hidden);
   await page.tap(`.lu-tile[data-i="${last}"] .lu-want`);
@@ -2165,7 +2165,7 @@ test('想看: a button on each act marks it, the count sits at the bottom, kept 
   let s = await page.eval(state);
   assert.equal(s.card, false, 'marking does not open the card');
   assert.deepEqual(s.pressed, lineup.map((_, i) => i === 1 || i === last));
-  assert.equal(s.bar, '已標 2 組想看時間表公布後自動排進團序');
+  assert.equal(s.bar, '已標 2 組想看時間表公布後自動加進「我的」');
   assert.deepEqual(s.ids, [lineupId(lineup[1].page), lineupId(lineup[last].page)], 'kept by the act’s id, in the order marked');
   // The pill is smaller than 44 pt; its touch area is not.
   const hit = await page.eval(() => {

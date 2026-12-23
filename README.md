@@ -1,6 +1,6 @@
 # festival-planner
 
-音樂祭排團工具。看時間表、排出自己的團序、撞團時抽籤決定，活動當天會標出現在時間和下一團。加到手機主畫面之後，現場沒有訊號也能開。
+音樂祭排團工具。看時間表、選想看的團、撞團時抽籤決定，活動當天會標出現在時間和下一團。加到手機主畫面之後，現場沒有訊號也能開。
 
 所有活動列在 https://chiparashi.tw/ 。
 
@@ -24,7 +24,7 @@
 請讀 https://chiparashi.tw/claude/ ，照上面的做法，幫我做一個音樂祭排團工具的 artifact：
 1. 用那頁連到的單檔（https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/vagabond2026/artifact/index.html）當起點，保留時間表、「我的」（選好的團）、撞團抽籤、搜尋與藝人介紹這些功能。
 2. 把活動換成「（活動名稱）」，時間表照我附上的官方時間表圖片逐格轉，格式跟 https://chiparashi.tw/vagabond2026/data/schedule.json 一樣。
-3. 發佈成 artifact，開 db 和 user 能力，讓每個人的團序存在自己的帳號裡。
+3. 發佈成 artifact，開 db 和 user 能力，讓每個人選的團存在自己的帳號裡。
 ```
 
 想自己動手：下載 [浪人祭 2026 的單檔版本](events/vagabond2026/artifact/index.html)，照 [artifact/README.md](events/vagabond2026/artifact/README.md) 請 Claude 發成你自己的 artifact。

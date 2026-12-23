@@ -33,7 +33,7 @@ export function claudePrompt(ev, guide = `${ev.urls.site}claude/`) {
   return `請讀 ${guide} ，照上面的做法，幫我做一個音樂祭排團工具的 artifact：
 1. 用那頁連到的單檔（${raw}）當起點，保留時間表、「我的」（選好的團）、撞團抽籤、搜尋與藝人介紹這些功能。
 2. 把活動換成「（活動名稱）」，時間表照我附上的官方時間表圖片逐格轉，格式跟 ${base}data/schedule.json 一樣。
-3. 發佈成 artifact，開 db 和 user 能力，讓每個人的團序存在自己的帳號裡。`;
+3. 發佈成 artifact，開 db 和 user 能力，讓每個人選的團存在自己的帳號裡。`;
 }
 
 export function claudePromptEn(ev, guide = `${ev.urls.site}claude/`) {
@@ -173,8 +173,8 @@ export function makePages({ ev, og, schedule, artists, site, out, pageCSS }) {
     '</section>',
     '<!-- /static -->',
   ].join('\n');
-  const appTitle = `${ev.name} 排團工具：時間表、自己的團序、撞團抽籤`;
-  const appDesc = `${ev.name}（${ev.subtitle}）排團工具：${schedule.length} 場演出的時間表與藝人介紹，排出自己的團序、撞團抽籤。離線可用、免註冊、不蒐集個資。`;
+  const appTitle = `${ev.name} 排團工具：時間表、選團、撞團抽籤`;
+  const appDesc = `${ev.name}（${ev.subtitle}）排團工具：${schedule.length} 場演出的時間表與藝人介紹，選想看的團、撞團抽籤。離線可用、免註冊、不蒐集個資。`;
   const appHead = head('', appTitle, appDesc, [webPage('', appTitle, appDesc, { about: { '@id': festId } }), festival(true), webAppJsonLd({ name: `${ev.name} 排團工具`, url: base, lang: ev.lang }), faqJsonLd()]);
   const appMd = [
     `# ${ev.name} 時間表`, '',
