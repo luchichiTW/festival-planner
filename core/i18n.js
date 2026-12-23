@@ -159,6 +159,7 @@ window.FP_I18N = {
     '你選了 {list}': 'you picked {list}',
     '也加入，之後再選': 'Add, decide later',
     '聽這個': 'Catch this',
+    '加入我的': 'Add to Picks',
     '目前是備選，要去的是 {list}': 'Backup — you’re going to {list}',
     '移除': 'Remove',
     '時間撞場，還沒決定': 'Clashes, undecided',
@@ -168,6 +169,7 @@ window.FP_I18N = {
     '🎲 重抽': '🎲 Redraw',
     '備份': 'Backup',
     '已加入 {name}': 'Added {name}',
+    'Gogogo！已加入 {name}': 'Gogogo! Added {name}',
     '已移除 {name}': 'Removed {name}',
     '試聽': 'Listen',
     // map

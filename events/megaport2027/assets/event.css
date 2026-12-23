@@ -205,6 +205,10 @@ body { font-variant-numeric: tabular-nums; }
 .cand.win .ct { color: #000; }
 .lot-result b { font: 700 28px/34px var(--sys); }
 .lot-result small { font: 400 13px/18px var(--sys); }
+.lp-warn .one, .lp-state .one { display: inline-block; }
+.toast { width: max-content; text-align: center; } /* as wide as its words need, not half the screen */
+/* A message while the card is open: in front of it, in the room below it. */
+body:has(.lp-card:not([hidden])) .toast { z-index: 45; bottom: max(calc(env(safe-area-inset-bottom, 0px) + 6px), 14px); }
 /* The walkthrough's example card: the real one, smaller. */
 .ob-mock { gap: 12px; padding: 14px; border: 0; border-radius: 20px; background: var(--fill); }
 .ob-mock .lp-name { margin: 0; font: 700 22px/28px var(--sys); }

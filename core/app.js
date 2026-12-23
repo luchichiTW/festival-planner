@@ -1594,21 +1594,23 @@
     const on = picks.has(s.id);
     const alt = on && isAlt(s.id);
     const others = [...picks].filter((id) => id !== s.id && !isAlt(id)).map((id) => BYID.get(id)).filter((o) => overlap(o, s));
-    const names = (list) => list.map((o) => `${fmt(o.start)}&nbsp;${esc(o.label)}`).join(listSep); // a line never ends between a time and its act
+    const names = (list) => list.map((o, i) => `<span class="one">${fmt(o.start)} ${esc(o.label)}${i < list.length - 1 ? listSep.trim() : ''}</span>`).join(lang === 'zh' ? '' : ' '); // .one: a line ends between two acts, not inside a time
     const btn = (act, label, cls) => `<button type="button" class="${cls}" data-lp-act="${act}">${label}</button>`;
     let html;
-    if (!on && others.length) { // features.simple: one button; the other set stays in 我的 as the alternate, a tap away
+    // features.simple: the card only adds and removes. It says when a set clashes; which one to go to is settled in 我的.
+    const pick = SIMPLE ? '' : btn('choose', t('選這場'), 'primary');
+    if (!on && others.length) {
       html = `<div class="lp-warn"><b>${t('時間撞場')}</b>${t('你選了 {list}', { list: names(others) })}</div>
-        <div class="lp-btns">${SIMPLE ? '' : btn('add', t('也加入，之後再選'), 'ghost')}${btn('choose-add', t('選這場'), 'primary')}</div>`;
+        <div class="lp-btns">${SIMPLE ? btn('add', t('加入我的'), 'primary') : btn('add', t('也加入，之後再選'), 'ghost') + btn('choose-add', t('選這場'), 'primary')}</div>`;
     } else if (!on) {
-      html = `<div class="lp-btns">${btn('add', t('聽這個'), 'primary')}</div>`;
+      html = `<div class="lp-btns">${btn('add', t(SIMPLE ? '加入我的' : '聽這個'), 'primary')}</div>`;
     } else if (alt) {
       const chosen = [...prefs].map((id) => BYID.get(id)).filter((p) => overlap(p, s));
       html = `<div class="lp-state">${t('目前是備選，要去的是 {list}', { list: names(chosen) })}</div>
-        <div class="lp-btns">${btn('remove', t('移除'), 'ghost')}${btn('choose', t('選這場'), 'primary')}</div>`;
+        <div class="lp-btns">${btn('remove', t('移除'), 'ghost')}${pick}</div>`;
     } else if (others.length) {
       html = `<div class="lp-warn">${SIMPLE ? `<b>${t('時間撞場')}</b>${t('你選了 {list}', { list: names(others) })}` : `<b>${t('時間撞場，還沒決定')}</b>${t('同時選了 {list}', { list: names(others) })}`}</div>
-        <div class="lp-btns">${btn('remove', t('移除'), 'ghost')}${btn('choose', t('選這場'), 'primary')}</div>`;
+        <div class="lp-btns">${btn('remove', t('移除'), 'ghost')}${pick}</div>`;
     } else {
       // In the picks, nothing to decide: the 移除 button says it all (a decided clash still says so).
       html = `${prefs.has(s.id) ? `<div class="lp-state"><span class="go">${t('要去')}</span>${t('撞場已決定')}</div>` : ''}
@@ -1622,7 +1624,7 @@
   function lpAct(act) {
     const s = BYID.get(lpShowId);
     if (!s) return;
-    if (act === 'add') { addPick(s.id); commit(); toast(t('已加入 {name}', { name: s.label })); }
+    if (act === 'add') { addPick(s.id); commit(); toast(t(SIMPLE ? 'Gogogo！已加入 {name}' : '已加入 {name}', { name: s.label })); }
     else if (act === 'choose-add') { addPick(s.id); choose(s.id); commit(); toast(t('要去 {name}，撞到的改成備選', { name: s.label })); }
     else if (act === 'choose') { choose(s.id); commit(); toast(t('要去 {name}，撞到的改成備選', { name: s.label })); }
     else if (act === 'remove') { picks.delete(s.id); commit(); toast(t('已移除 {name}', { name: s.label })); }

@@ -2615,13 +2615,13 @@ test('megaport2027: the artist card pops up in the middle and holds still while 
       assert.deepEqual(await press('[data-lp-act="remove"]'), first, `${at}: taken out`);
       await page.eval(() => document.getElementById('lpBackdrop').click());
       await page.until(() => document.getElementById('lpCard').hidden);
-      // A set that clashes with a pick: choosing it settles the clash and leaves the buttons where they are.
+      // A set that clashes with a pick: adding it decides nothing (that is for 我的) and leaves the button where it is.
       await page.eval((id) => { document.querySelector(`.act[data-id="${id}"] .act-want`).click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); }, clashing);
       await page.eval(CARD_IN);
       const clash = await page.eval(look);
-      assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.lp-btns button')].map((b) => b.textContent)), ['選這場'], `${at}: one thing to press`);
-      assert.deepEqual(await press('[data-lp-act="choose-add"]'), clash, `${at}: picked and decided`);
-      assert.deepEqual(await page.eval(() => { const v = JSON.parse(localStorage.getItem('fp:megaport2027:picks')); return [v.picks.length, v.prefs]; }), [2, ['act-a0']], `${at}: the other one stays, as the alternate`);
+      assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.lp-btns button')].map((b) => b.textContent)), ['加入我的'], `${at}: one thing to press, and it says there is a clash`);
+      assert.deepEqual(await press('[data-lp-act="add"]'), clash, `${at}: added`);
+      assert.deepEqual(await page.eval(() => { const v = JSON.parse(localStorage.getItem('fp:megaport2027:picks')); return [v.picks.length, v.prefs]; }), [2, []], `${at}: both are in, nothing decided`);
       assert.equal(await page.eval(() => [...document.querySelectorAll('.lp-btns button')].every((b) => b.scrollWidth <= b.clientWidth + 1)), true, `${at}: button labels fit`);
       await page.eval(() => localStorage.removeItem('fp:megaport2027:picks'));
       await closePage(page);
@@ -2780,7 +2780,22 @@ test('megaport2027: the card’s buttons keep to one line in every state, on a s
         const b = await page.eval(() => { const row = document.querySelector('.lp-btns').getBoundingClientRect(); return [...document.querySelectorAll('.lp-btns button')].map((x) => { const r = x.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(x); const t = range.getBoundingClientRect(); return { text: x.textContent, one: r.height <= 45 && range.getClientRects().length === 1, inside: r.left >= row.left - 1 && r.right <= row.right + 1 && t.left >= r.left + 4 && t.right <= r.right - 4 }; }); });
         for (const x of b) { seen.add(x.text); assert.ok(x.one && x.inside, `${width} ${lang} ${JSON.stringify(x)}`); }
       }
-      assert.deepEqual([...seen].sort(), (lang === 'zh' ? ['聽這個', '選這場', '移除'] : ['Catch this', 'Pick this', 'Remove']).sort(), 'three words for every state');
+      assert.deepEqual([...seen].sort(), (lang === 'zh' ? ['加入我的', '移除'] : ['Add to Picks', 'Remove']).sort(), 'the card only adds and removes; a clash is settled in 我的');
+      // Added: the button says what it does, the message has the cheer.
+      await page.eval(() => { localStorage.setItem('fp:megaport2027:picks', JSON.stringify({ v: 1, picks: ['act-a1', 'act-shallow-levee'], prefs: [], tbc: true, t: 1 })); });
+      await page.reload();
+      await page.until(() => document.querySelector('#tabActs'));
+      await page.eval(() => { document.getElementById('tabActs').click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); });
+      await page.eval(CARD_IN);
+      await page.eval(() => document.querySelector('[data-lp-act="add"]').click());
+      assert.match(await page.eval(() => document.getElementById('toast').textContent), lang === 'zh' ? /^Gogogo！已加入 美秀集團/ : /^Gogogo! Added 美秀集團/);
+      // The clash line: every act keeps its time in one piece, and the message uses the width it has.
+      const lines = await page.eval(() => { const r = document.createRange(); const out = []; for (const el of document.querySelectorAll('.lp-warn .one')) { r.setStart(el.firstChild, 0); r.setEnd(el.firstChild, 5); out.push([r.toString(), r.getClientRects().length]); } return out; });
+      assert.ok(lines.every(([t, n]) => /^\d\d:\d\d$/.test(t) && n === 1), JSON.stringify(lines));
+      const toastLines = await page.eval(() => { const el = document.getElementById('toast'); return [Math.round(el.getBoundingClientRect().height), el.scrollWidth]; });
+      if (width >= 390) assert.ok(toastLines[0] < 44, `${width} ${lang}: one line (${toastLines})`);
+      const seenToast = await page.eval(() => { const el = document.getElementById('toast'); el.style.transition = 'none'; el.style.pointerEvents = 'auto'; const r = el.getBoundingClientRect(); const c = document.getElementById('lpCard').getBoundingClientRect(); return { front: document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2) === el, below: r.top >= c.bottom, inView: r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; });
+      assert.deepEqual(seenToast, { front: true, below: true, inView: true }, `${width} ${lang}: the message shows, clear of the card`);
       await page.eval(() => localStorage.clear()); // the next page starts from its own language
       await closePage(page);
     }
