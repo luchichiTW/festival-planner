@@ -8,8 +8,8 @@
   const DATA = window.FP_DATA;
   const PX = 2; // px per minute
   // event.json "tryout": the acts are announced, their stages, order and times are not. The board works (pick, clash,
-  // draw) with a sample layout (data/tryout.json). Every stage says 暫定 and no clock time is ever shown, so no picture
-  // of it can pass for the festival's timetable.
+  // draw) with a sample layout (data/tryout.json) exactly as it will with the timetable: hours, times and all. What it adds
+  // is 暫定 on every stage and 待公布 beside every time, so no picture of it can pass for the festival's timetable.
   const TBC = !!EVT.tryout;
   const key = (name) => `fp:${EVT.slug}:${name}`;
   const KEY_HINT = key('hint-seen');
@@ -22,7 +22,7 @@
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
   const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-  const span = (s, sep = '–') => (TBC ? t('時間待公布') : `${fmt(s.start)}${sep}${fmt(s.end)}`);
+  const span = (s, sep = '–') => `${fmt(s.start)}${sep}${fmt(s.end)}`;
   const fmt = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Sets whose card can play music: a ♫ on the sample layout and in 陣容 (website only, where the players are).
@@ -268,7 +268,7 @@
     }
 
     const times = el('div', 'times');
-    for (let m = Math.ceil(d.start / 60) * 60; m <= d.end && !TBC; m += 60) {
+    for (let m = Math.ceil(d.start / 60) * 60; m <= d.end; m += 60) {
       const t = el('span', 'hl');
       const y = (m - d.start) * PX;
       t.textContent = String(m / 60);
@@ -290,11 +290,11 @@
         b.style.top = (s.start - d.start) * PX + 2 + 'px';
         b.style.height = (s.end - s.start) * PX - 4 + 'px';
         b.title = `${s.note ? s.note + '｜' : ''}${s.label}　${span(s)}`;
-        b.setAttribute('aria-label', TBC ? t('{name}，暫定 {stage}，舞台和時間待公布', { name: s.label, stage: st.short }) + (hears(s) ? t('，可試聽') : '') : t('{name}，{stage}，{start} 到 {end}', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }));
+        b.setAttribute('aria-label', TBC ? t('{name}，暫定 {stage}，{start} 到 {end}，待公布', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }) + (hears(s) ? t('，可試聽') : '') : t('{name}，{stage}，{start} 到 {end}', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }));
         b.innerHTML =
           (s.note ? `<span class="nt${CJK.test(s.note) ? ' cjk' : ''}">${esc(s.note)}</span>` : '') +
           `<span class="nm${s.label.length > 18 ? ' sm' : ''}${CJK.test(s.label) ? ' cjk' : ''}">${blockName(s.label)}</span>` +
-          `<span class="tm">${TBC ? t('待公布') : span(s)}${TBC && hears(s) ? ' ♫' : ''}</span>`;
+          `<span class="tm">${span(s)}</span>${TBC ? `<span class="tba">${t('待公布')}${hears(s) ? ' ♫' : ''}</span>` : ''}`;
         col.append(b);
         blockEls.set(s.id, b);
       }
@@ -498,9 +498,9 @@
       ? `<button type="button" class="choose" data-choose="${s.id}">${t('去這團')}</button>`
       : opt.chosen ? `<span class="go-tag">${t('要去')}</span>` : '';
     return `<article class="item${opt.choosable ? ' choosable' : ''}" data-id="${s.id}"${opt.choosable ? ` data-choose="${s.id}"` : ''} style="--c:${s.stage.c}">
-      <div class="it">${TBC ? `<span class="it-tbc">${t('待公布')}</span>` : `<b>${fmt(s.start)}</b><span>${fmt(s.end)}</span>`}</div>
+      <div class="it"><b>${fmt(s.start)}</b><span>${fmt(s.end)}</span>${TBC ? `<span class="it-tbc">${t('待公布')}</span>` : ''}</div>
       <div class="im">
-        <div class="imeta"><span class="pill">${stageName(s.stage)}</span>${TBC ? '' : `<span class="dur">${t('{n} 分', { n: s.end - s.start })}</span>`}${extra}</div>
+        <div class="imeta"><span class="pill">${stageName(s.stage)}</span><span class="dur">${t('{n} 分', { n: s.end - s.start })}</span>${extra}</div>
         <h3>${esc(s.label)}</h3>
         ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
       </div>
@@ -511,7 +511,7 @@
     return `<div class="alt-row" data-id="${s.id}" style="--c:${s.stage.c}">
       <button type="button" class="alt-main" data-choose="${s.id}" aria-label="${esc(t('改去 {name}', { name: s.label }))}">
         <span class="alt-label">${t('備選')}</span>
-        <span class="alt-time">${TBC ? '' : span(s)}</span>
+        <span class="alt-time">${span(s)}</span>
         <span class="alt-name">${esc(s.label)}</span>
         <span class="alt-act">${t('改去這團')}</span>
       </button>
@@ -519,7 +519,6 @@
   }
 
   function gapHTML(gap) {
-    if (TBC) return '';
     if (gap <= 0) return `<div class="gap tight">${t('無縫接下一團')}</div>`;
     if (gap <= 10) return `<div class="gap tight">${t('{n} 分鐘換場，提早移動', { n: gap })}</div>`;
     return `<div class="gap">${t('空檔 {d}', { d: dur(gap) })}</div>`;
@@ -856,7 +855,7 @@
     const en = s.en && !s.name.toLowerCase().includes(s.en.toLowerCase()) ? `<span class="sp-en">${mark(s.en, raw)}</span>` : '';
     return `<button type="button" class="sp-item" data-loc="${s.id}" style="--c:${s.stage.c}">
       <i></i><span class="sp-nm">${mark(s.name, raw)}${en}</span>
-      <span class="sp-meta">${TBC ? t('舞台和時間待公布') : `${d.label} · <span class="mono">${fmt(s.start)}</span> · ${esc(s.stage.short)}`}${tag}</span></button>`;
+      <span class="sp-meta">${d.label} · <span class="mono">${fmt(s.start)}</span> · ${esc(s.stage.short)}${TBC ? ` · ${t('待公布')}` : ''}${tag}</span></button>`;
   }
   const spRes = $('spRes');
   const spInput = $('spInput');
@@ -982,7 +981,7 @@
     sheet.innerHTML = `<div class="grab"></div>
       <h2 id="sheetTitle">${t('撞團抽籤')}</h2>
       <p class="sub">${t('{n} 團撞在一起，交給運氣決定', { n: cands.length })}</p>
-      <div class="cands">${cands.map((s, i) => `<div class="cand" data-i="${i}" style="--c:${s.stage.c}"><span class="pill">${stageName(s.stage)}</span><span class="cn">${esc(s.label)}</span><span class="ct">${TBC ? '' : span(s)}</span></div>`).join('')}</div>
+      <div class="cands">${cands.map((s, i) => `<div class="cand" data-i="${i}" style="--c:${s.stage.c}"><span class="pill">${stageName(s.stage)}</span><span class="cn">${esc(s.label)}</span><span class="ct">${span(s)}</span></div>`).join('')}</div>
       <div class="lot-result" id="lotResult" hidden></div>
       <div class="sheet-actions" id="lotActions">
         <button type="button" class="ghost" data-act="close">${t('取消')}</button>
@@ -1029,7 +1028,7 @@
     const r = $('lotResult');
     const L = EVT.lottery || {};
     const caption = lot.rigged ? (lang === 'en' && L.captionEn) || L.caption : '';
-    r.innerHTML = `<span>${esc(caption || t('就決定是你了'))}</span><b>${esc(s.label)}</b><small>${TBC ? t('示範抽籤，時間表公布後再抽一次') : `${esc(s.stage.short)} · ${span(s)}`}</small>`
+    r.innerHTML = `<span>${esc(caption || t('就決定是你了'))}</span><b>${esc(s.label)}</b><small>${esc(s.stage.short)} · ${span(s)}${TBC ? `<br>${t('示範抽籤，時間表公布後再抽一次')}` : ''}</small>`
       + (lot.rigged && L.emoji && !reduceMotion() ? `<div class="lot-burst" aria-hidden="true">${Array.from({ length: 12 }, (_, k) => `<i style="--a:${k * 30}deg">${esc(L.emoji)}</i>`).join('')}</div>` : '');
     r.hidden = false;
     $('lotActions').innerHTML = `<button type="button" class="ghost" data-act="spin">${t('再抽一次')}</button><button type="button" class="primary" data-act="accept">${t('就去這團')}</button>`;
@@ -1222,7 +1221,7 @@
       const plats = E ? [...new Set(E.platforms.filter((k) => embeds[k]).map((k) => E.label(k)))] : [];
       return `<p class="ob-desc">${TBC && !playable() ? t('長按任一演出，就能看表演者介紹和官方連結。') : t('長按任一演出，就能看表演者介紹、試聽串流音樂。')}</p>
         <div class="ob-mock" aria-hidden="true">
-          <div class="lp-head" style="--c:${s.stage.c}">${TBC ? `<span class="lp-time">${t('舞台和時間待公布')}</span>` : `<span class="pill">${esc(s.stage.short)}</span><span class="lp-time">${span(s, ' – ')}</span><span class="lp-dur">${t('{n} 分鐘', { n: s.end - s.start })}</span>`}</div>
+          <div class="lp-head" style="--c:${s.stage.c}"><span class="pill">${esc(s.stage.short)}</span><span class="lp-time">${span(s, ' – ')}</span><span class="lp-dur">${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span></div>
           <p class="lp-name">${esc(s.label)}</p>
           ${plats.length > 1 ? `<div class="emb-seg ob-seg">${plats.map((p, i) => `<button type="button" tabindex="-1" aria-selected="${i === 0}">${esc(p)}</button>`).join('')}</div>` : ''}
           ${playable() ? `<button type="button" class="ob-player ob-play" data-act="ob-play">▶ ${t('點一下試聽')}</button><div class="lp-embed ob-embed" hidden></div>` : TBC ? '' : `<div class="ob-player">♫ ${t('串流音樂預覽')}</div>`}
@@ -1252,7 +1251,7 @@
     id: 'tbc',
     icon: '🎲',
     title: () => t('先玩玩看怎麼排團'),
-    body: () => `<p class="ob-desc">${t('陣容已公布，舞台、順序和時間都還沒公布。現在看到的是示範排法，舞台名稱先用 {year} 年的。', { year: EVT.tryout.stagesFrom })}</p><p class="ob-desc">${t('點一下選團，撞團可以抽籤。你選的團會留著，時間表公布後會換上官方的舞台和時間。')}</p>`,
+    body: () => `<p class="ob-desc">${t('陣容已公布，舞台、順序和時間都還沒公布。現在看到的舞台和時間都是示範，舞台名稱先用 {year} 年的。', { year: EVT.tryout.stagesFrom })}</p><p class="ob-desc">${t('點一下選團，撞團可以抽籤。你選的團會留著，時間表公布後會換上官方的舞台和時間。')}</p>`,
     seen: () => store.set(KEY_OB_TBC, '1'),
   };
   const OB_MINE = {
@@ -1428,9 +1427,9 @@
     // .lp-main holds everything but the intro: one column on a phone, the left of two on a wide, short screen.
     lpCard.innerHTML = `<div class="lp-main">
       <div class="lp-head" style="--c:${s.stage.c}">
-        ${TBC ? `<span class="lp-time">${t('舞台和時間待公布')}</span>` : `<span class="pill">${esc(s.stage.short)}</span>
+        <span class="pill">${esc(s.stage.short)}</span>
         <span class="lp-time">${span(s, ' – ')}</span>
-        <span class="lp-dur">${t('{n} 分鐘', { n: s.end - s.start })}</span>`}
+        <span class="lp-dur">${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span>
         <button type="button" class="sr-only" data-lp="close">${t('關閉')}</button>
       </div>
       <h2 class="lp-name" id="lpName">${esc(s.label)}</h2>
@@ -1466,7 +1465,7 @@
     const on = picks.has(s.id);
     const alt = on && isAlt(s.id);
     const others = [...picks].filter((id) => id !== s.id && !isAlt(id)).map((id) => BYID.get(id)).filter((o) => overlap(o, s));
-    const names = (list) => list.map((o) => `${TBC ? '' : `${fmt(o.start)} `}${esc(o.label)}`).join(listSep);
+    const names = (list) => list.map((o) => `${fmt(o.start)} ${esc(o.label)}`).join(listSep);
     const btn = (act, label, cls) => `<button type="button" class="${cls}" data-lp-act="${act}">${label}</button>`;
     let html;
     if (!on && others.length) {

@@ -19,3 +19,52 @@ body {
     radial-gradient(50% 35% at 100% 40%, rgb(244 162 97 / .16), transparent 70%),
     radial-gradient(60% 40% at 30% 100%, rgb(108 123 216 / .14), transparent 70%);
 }
+
+/* The timetable is the page, not a box on it: no frame, and each stage's colour is one strip from its name down to the
+   bottom of the window, behind the dock. The last one runs on to the window's right side and the hours stand on the page
+   colour, while the blocks keep to the page's 1120px. --side: from the window's side to the page; --er: from the last stage to the window's side. */
+.top {
+  --side: calc(50vw - 560px);
+  margin-inline: calc(50% - 50vw);
+  padding-inline: max(16px, env(safe-area-inset-left, 0px), var(--side)) max(16px, env(safe-area-inset-right, 0px), var(--side));
+}
+.board { margin: 0 calc(50% - 50vw); border: 0; border-radius: 0; background: var(--bg); }
+.pick::after { right: calc(50% - 50vw); }
+.grid {
+  --side: calc(50vw - 560px);
+  --er: 0px;
+  --fade: 12px;
+  min-width: calc(var(--tw) + var(--ns, 7) * var(--cw) + var(--er));
+  min-height: 100%;
+  padding: 0 var(--er) 0 0;
+  grid-template-rows: auto minmax(calc(var(--H) + var(--dock-space)), 1fr);
+}
+.sh, .col { --strip: color-mix(in srgb, var(--c) 10%, var(--bg)); }
+.times, .col { height: auto; }
+.times { z-index: 4; border-right: 0; background-color: var(--bg); } /* over the fading end of the names that slide behind it */
+.corner { border-bottom: 0; }
+.col { border-left: 0; background-color: var(--strip); background-size: 100% var(--H); background-repeat: no-repeat; }
+/* The names start in the header's colour and ease into the strip; what scrolls up under them fades out. */
+.sh {
+  margin-bottom: calc(-1 * var(--fade));
+  padding-bottom: calc(8px + var(--fade));
+  border-bottom: 0;
+  background: linear-gradient(to bottom, var(--bg), var(--strip) 44px, var(--strip) calc(100% - var(--fade)), transparent);
+}
+.sh:has(+ .times)::after, .col:last-child::after { content: ""; position: absolute; inset: 0 auto 0 100%; width: var(--er); background: inherit; border: 0; }
+.grid.tbc {
+  --note: 37px;
+  grid-template-rows: var(--names) var(--note) minmax(calc(var(--H) + var(--dock-space)), 1fr);
+}
+.grid.tbc .corner { height: calc(var(--names) + var(--note)); margin-bottom: calc(-1 * var(--note)); }
+.grid.tbc .sh { height: calc(var(--names) + var(--note) + var(--fade)); margin-bottom: calc(-1 * (var(--note) + var(--fade))); padding-bottom: calc(var(--note) + var(--fade) + 8px); }
+.tbc-note { z-index: 5; border: 0; background: transparent; }
+.tbc-note::after { content: none; }
+@media (min-width: 701px) {
+  .grid { --tw: calc(48px + max(0px, var(--side))); --er: max(16px, env(safe-area-inset-right, 0px), var(--side)); }
+}
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .board { margin-top: env(safe-area-inset-top, 0px); }
+  .grid { --tw: calc(40px + env(safe-area-inset-left, 0px)); --er: env(safe-area-inset-right, 0px); }
+  .times { background-size: env(safe-area-inset-left, 0px) var(--H); }
+}

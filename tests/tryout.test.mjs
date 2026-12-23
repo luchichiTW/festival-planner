@@ -90,7 +90,7 @@ test('the page: the planner, with only announced facts in its text, head and Mar
     }
     assert.equal(win.FP_EVENT.tryout.stagesFrom, '2026');
     const starts = win.FP_DATA.schedule.map((s) => s.start);
-    assert.ok(starts.some((t) => t < '01:00'), 'the inner clock starts at 00:00, never a plausible festival time');
+    assert.ok(starts.every((t) => t >= '13:00' && t < '22:00'), 'on the board: afternoon and evening, like the real one');
   } finally { delete process.env.FP_BUILD; fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(`${out}-art`, { recursive: true, force: true }); }
 });
 

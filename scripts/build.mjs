@@ -527,9 +527,10 @@ ${read(path.join(CORE, 'offline.js'))}
 
 // "status": "lineup" with "tryout": the planner itself, on a sample layout, while the festival has announced the acts
 // but not their stages, order or times. data/tryout.json says which day, stage and place in the column; the page needs
-// minutes to draw blocks and find clashes, so they are counted here from the place, on a day that starts at 00:00 —
-// never a time that could pass for the festival's, and never shown (core/app.js TBC). The stages start a little apart,
+// times to draw blocks and find clashes, so they are counted here from the place, on a day that opens at 13:00. The board
+// shows them with 待公布 beside each (core/app.js TBC); the page's text, head and index.md never do. The stages start a little apart,
 // so some neighbours clash and the draw can be tried.
+const TRY_OPEN = 13 * 60;
 const TRY_PITCH = 70;
 const TRY_LENGTH = 40;
 const TRY_OFFSETS = [0, 30, 10, 40, 20, 50];
@@ -539,14 +540,14 @@ export function tryoutPlanner(loaded) {
   const tryout = tryoutRows(loaded.tryout, lineup);
   const { days, stages } = event.tryout;
   const offset = (r) => TRY_OFFSETS[stages.findIndex((s) => s.id === r.stage) % TRY_OFFSETS.length];
-  const start = (r) => 10 + (r.n - 1) * TRY_PITCH + offset(r);
-  const end = hhmm(Math.max(...tryout.map(start)) + TRY_LENGTH + 10);
+  const start = (r) => TRY_OPEN + 10 + (r.n - 1) * TRY_PITCH + offset(r);
+  const end = hhmm(Math.ceil((Math.max(...tryout.map(start)) + TRY_LENGTH) / 60) * 60);
   // The links on each act's page on the festival site; an act announced only on its social pages keeps its own "social".
   const artists = structuredClone(loaded.artists);
   for (const a of lineup) if (Object.keys(a.links || {}).length) artists[a.name] = { bio: '', sources: [], ...artists[a.name], social: a.links };
   return {
     ...loaded, artists, tryout,
-    event: { ...event, stages, days: days.map((d) => ({ ...d, start: '00:00', end })) },
+    event: { ...event, stages, days: days.map((d) => ({ ...d, start: hhmm(TRY_OPEN), end })) },
     schedule: tryout.map((r) => ({ id: r.id, seq: r.seq, day: r.day, stage: r.stage, start: hhmm(start(r)), end: hhmm(start(r) + TRY_LENGTH), name: r.name, en: r.en || '', note: '', added: r.added, ...(r.lineup ? { lineup: r.lineup } : {}) })),
   };
 }

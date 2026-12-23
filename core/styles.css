@@ -649,7 +649,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 @media (prefers-contrast: more) {
   .tabbar, .dock-btn { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--fg); }
   .tabbar::before, .dock-btn::before { display: none; }
-  .tbd, .tab-sub, .block .tm { color: var(--fg); }
+  .tbd, .tab-sub, .block .tm, .block .tba { color: var(--fg); }
 }
 .tabbar { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 4px; border-radius: 999px; }
 .tab {
@@ -1200,8 +1200,9 @@ a.about-link { display: inline-block; }
 .static-about h4 { margin-block: 12px 2px; font-size: 15px; color: var(--fg); }
 
 /* ---------- times not out yet (event.json "tryout") ---------- */
-.grid.tbc { --tw: calc(10px + env(safe-area-inset-left, 0px)); --hour-lines: none; --names: 56px; grid-template-rows: var(--names) auto var(--H); } /* no hours to show, only the edge clear of the island */
-.grid.tbc .times { border-right: 0; background: transparent; }
+.grid.tbc { --names: 56px; grid-template-rows: var(--names) auto var(--H); }
+.block .tba { font: 500 9.5px/1.2 var(--body); color: var(--muted); }
+.block.sel .tba { color: rgb(255 255 255 / .85); }
 .grid.tbc .sh, .grid.tbc .corner { box-sizing: border-box; height: var(--names); min-height: 0; border-bottom: 0; }
 /* The line under the stage names: across every stage, its words in the middle of the screen however far right it goes. */
 .tbc-note {
@@ -1224,7 +1225,7 @@ a.about-link { display: inline-block; }
 .acts-foot { margin-top: 28px; font-size: 13px; line-height: 1.7; color: var(--muted); }
 .acts-foot p { margin: 0 0 6px; }
 .acts-foot a { color: var(--accent-text); white-space: nowrap; display: inline-block; padding: 6px 0; margin-right: 18px; text-underline-offset: 3px; }
-.it-tbc { display: block; font: 500 12px/1.4 var(--body); color: var(--muted); }
+.it .it-tbc { display: block; margin-top: 3px; font: 500 11px/1.4 var(--body); color: var(--muted); }
 .acts { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .acts::-webkit-scrollbar { display: none; }
 .acts-in { max-width: 960px; margin: 0 auto; padding-block: 4px calc(var(--dock-space) + 12px); }

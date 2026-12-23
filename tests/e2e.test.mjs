@@ -2478,23 +2478,25 @@ test('我的 footer: 關於・自己做一個 and 隱私說明 side by side; the
 
 
 // The planner on a sample layout, while the acts are announced but not their stages or times (event.json "tryout").
-const CLOCKS = () => [document.body.innerText, ...[...document.querySelectorAll('[aria-label], [title]')].map((e) => `${e.getAttribute('aria-label') || ''} ${e.title}`)].join('\n').match(/\b\d{1,2}:\d{2}\b/g) || [];
+// The sample times look like the timetable's; each place that shows one also says 待公布.
+const UNMARKED = () => [...document.querySelectorAll('#grid .block, #mineIn .item, .lp-card:not([hidden]) .lp-head, .sp-item')].filter((e) => !/待公布/.test(e.textContent)).map((e) => e.textContent.trim().slice(0, 40));
 const TRY_SEEN = { 'fp:megaport2027:onboard': '1', 'fp:megaport2027:onboard-tbc': '1', 'fp:megaport2027:install-hint': FULL };
 let tryRoot;
 const trySite = () => {
   if (!tryRoot) { tryRoot = path.join(tmp, 'tryout'); process.env.FP_BUILD = 'e2e-try'; try { build('megaport2027', { out: tryRoot, artifactOut: path.join(tmp, 'tryout-art') }); } finally { delete process.env.FP_BUILD; } }
   return serve({ root: tryRoot, port: 0 });
 };
-test('sample layout: pick, clash, draw and 陣容 work, every stage and set says it is not announced, and no clock time shows anywhere', { skip: SKIP }, async () => {
+test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the timetable, and every stage and time says it is not announced', { skip: SKIP }, async () => {
   const srv = await trySite();
   const base = `http://127.0.0.1:${srv.port}`;
   try {
     const page = await open(`${base}/megaport2027/`, { seed: TRY_SEEN });
-    const clean = async (where) => assert.deepEqual(await page.eval(CLOCKS), [], where);
+    const clean = async (where) => assert.deepEqual(await page.eval(UNMARKED), [], where);
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.sh')].filter((h) => !h.textContent.includes('暫定')).length), 0, 'every stage: 暫定');
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#grid .block .tm')].filter((h) => !h.textContent.startsWith('待公布')).length), 0, 'every set: 待公布');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#grid .block')].filter((h) => !/^\d\d:\d\d–\d\d:\d\d$/.test(h.querySelector('.tm').textContent) || !h.querySelector('.tba').textContent.startsWith('待公布') || h.classList.contains('fit6')).length), 0, 'every set: its time, and 待公布');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.times .hl')].map((h) => h.textContent).slice(0, 4)), ['13', '14', '15', '16'], 'the hours');
     // The line sits right under the stage names, and stays there, readable, however the board is scrolled.
-    const note = () => { const n = document.querySelector('.tbc-note'); const s = n.querySelector('b').getBoundingClientRect(); return { text: n.textContent, under: Math.abs(n.getBoundingClientRect().top - document.querySelector('.sh').getBoundingClientRect().bottom) < 1, inView: s.left >= 0 && s.right <= innerWidth }; };
+    const note = () => { const n = document.querySelector('.tbc-note'); const s = n.querySelector('b').getBoundingClientRect(); return { text: n.textContent, under: (() => { const gap = s.top - document.querySelector('.sh .tbd').getBoundingClientRect().bottom; return gap >= 2 && gap < 20; })(), inView: s.left >= 0 && s.right <= innerWidth }; };
     const want = { text: '舞台和時間尚未公布', under: true, inView: true };
     assert.deepEqual(await page.eval(note), want);
     await page.eval(() => document.getElementById('board').scrollTo(300, 200));
@@ -2532,7 +2534,7 @@ test('sample layout: pick, clash, draw and 陣容 work, every stage and set says
     await clean('陣容');
     await page.eval(() => document.querySelector('.act[data-id="act-enno-cheng"] .act-open').click());
     await page.until(() => !document.getElementById('lpCard').hidden);
-    assert.match(await page.eval(() => document.getElementById('lpCard').textContent), /舞台和時間待公布/);
+    assert.match(await page.eval(() => document.getElementById('lpCard').textContent), /\d\d:\d\d – \d\d:\d\d\s*待公布/);
     await clean('card');
     // Where to listen and where to follow the act are two blocks; the players take the place of the streaming links.
     await page.eval(() => document.getElementById('lpBackdrop').click());
@@ -2552,9 +2554,38 @@ test('sample layout: pick, clash, draw and 陣容 work, every stage and set says
     await closePage(plain);
     // English: no Chinese left in the page's own words.
     const en = await open(`${base}/megaport2027/`, { seed: { ...TRY_SEEN, 'fp:megaport2027:lang': 'en' }, width: 320 });
-    assert.deepEqual(await en.eval(() => ['.tbc-note', '.sh .tbd', '#grid .tm', '#tabActs b'].map((s) => document.querySelector(s).textContent).filter((x) => /[\u4e00-\u9fff]/.test(x))), []);
+    assert.deepEqual(await en.eval(() => ['.tbc-note', '.sh .tbd', '#grid .tba', '#tabActs b'].map((s) => document.querySelector(s).textContent).filter((x) => /[\u4e00-\u9fff]/.test(x))), []);
     assert.ok(await en.eval(() => document.documentElement.scrollWidth <= 320));
     await closePage(en);
+  } finally { await srv.close(); }
+});
+
+// Chi: the timetable looked like a box inside the page. Each stage's colour is one strip, from its name to the bottom of
+// the window (behind the dock), and the last one runs on to the window's side; the hours stand on the page colour and nothing frames the board.
+test('megaport2027: the stage colours run from the names to every edge of the window, with no frame around the board', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    for (const [width, height, opt] of [[390, 844, {}], [874, 402, { safeArea: { top: 0, bottom: 21, left: 62, right: 62 } }], [1024, 1366, {}], [1440, 900, { mobile: false }], [1920, 1300, { mobile: false }]]) {
+      const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width, height, seed: TRY_SEEN, ...opt });
+      const at = `${width}×${height}`;
+      const look = await page.eval(() => {
+        const css = (el, pseudo) => getComputedStyle(el, pseudo); const px = (v) => parseFloat(v) || 0; const box = (el) => el.getBoundingClientRect();
+        const b = document.getElementById('board'); const cols = [...document.querySelectorAll('.col')]; const heads = [...document.querySelectorAll('.sh')]; const top = document.getElementById('top');
+        const end = () => Math.round(Math.max(box(cols.at(-1)).right, box(cols.at(-1)).right + px(css(cols.at(-1), '::after').width)));
+        const out = {
+          frame: [px(css(b).borderTopWidth), px(css(b).borderLeftWidth), px(css(b).borderTopLeftRadius)],
+          board: [Math.round(box(b).left), innerWidth - Math.round(box(b).right), innerHeight - Math.round(box(b).bottom)],
+          header: css(top).display === 'none' ? [0, 0, 0] : [Math.round(box(top).left), innerWidth - Math.round(box(top).right), Math.round(box(b).top - box(top).bottom)],
+          rail: Math.round(box(document.querySelector('.times')).left), railColour: css(document.querySelector('.times')).backgroundColor === css(top).backgroundColor,
+          headsMeetCols: heads.every((h, i) => Math.abs(box(h).left - box(cols[i]).left) < 1 && box(h).bottom >= box(cols[i]).top),
+          toBottom: cols.every((c) => box(c).bottom >= innerHeight - 1),
+        };
+        b.scrollTo(b.scrollWidth, b.scrollHeight);
+        return { ...out, right: end(), lastClear: Math.max(...[...document.querySelectorAll('.block')].map((x) => box(x).bottom)) <= box(document.getElementById('dock')).top, colsStillToBottom: cols.every((c) => box(c).bottom >= innerHeight - 1) };
+      });
+      assert.deepEqual(look, { frame: [0, 0, 0], board: [0, 0, 0], header: [0, 0, 0], rail: 0, railColour: true, headsMeetCols: true, toBottom: true, right: width, lastClear: true, colsStillToBottom: true }, at);
+      await closePage(page);
+    }
   } finally { await srv.close(); }
 });
 
@@ -2590,8 +2621,7 @@ test('from the lineup page to the sample layout to the timetable: 想看 becomes
     const { status, tryout: sample, ...ev } = e.event;
     const plan = tryoutPlanner(e);
     e.event = { ...ev, days: sample.days.map((d) => ({ ...d, start: '12:00', end: '22:00' })), stages: sample.stages, rules: { ...ev.rules, bioSource: undefined } };
-    const later = (t) => `${String(Number(t.slice(0, 2)) + 13).padStart(2, '0')}${t.slice(2)}`;
-    e.schedule = plan.schedule.map(({ added, ...s }) => ({ ...s, start: later(s.start), end: later(s.end) }));
+    e.schedule = plan.schedule.map(({ added, ...s }) => ({ ...s, start: s.start, end: s.end }));
     as('e2e-3', e);
     await page.reload();
     await becomes(page, 'e2e-3');
