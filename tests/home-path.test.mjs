@@ -8,9 +8,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { loadEvent } from '../scripts/validate.mjs';
 import { buildEvent } from '../scripts/build.mjs';
-import { plannerWithLineup } from './helpers.mjs';
+import { plannerWithLineup, lineupEvent } from './helpers.mjs';
 
 function built(e) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-home-'));
@@ -41,7 +40,7 @@ function run(html, { path: p, standalone, search = '', hash = '', store = new Ma
 }
 
 test('from the Home Screen the lineup page is /<slug>/home/; in the browser it stays /<slug>/', () => {
-  const e = loadEvent('megaport2027');
+  const e = lineupEvent();
   assert.equal(e.event.features?.homePath, true);
   const b = built(e);
   try {

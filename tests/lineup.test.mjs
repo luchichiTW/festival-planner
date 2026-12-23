@@ -8,8 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT, loadEvent, validate, lineupId, lineupSets, lineupOrder, host } from '../scripts/validate.mjs';
-import { build, buildEvent, buildSite, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
-import { plannerWithLineup } from './helpers.mjs';
+import { buildEvent, buildSite, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
+import { plannerWithLineup, lineupEvent } from './helpers.mjs';
 
 const SLUG = 'megaport2027';
 const HOST = 'https://chiparashi.tw';
@@ -19,7 +19,7 @@ const slash = (iso) => iso.split('-').map(Number).join('/');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 test('a lineup event validates with its acts and no timetable', () => {
-  const ev = loadEvent(SLUG);
+  const ev = lineupEvent();
   assert.equal(ev.event.status, 'lineup');
   assert.ok(ev.lineup.length > 0);
   assert.deepEqual(ev.schedule, []);
@@ -70,10 +70,10 @@ test('a lineup event validates with its acts and no timetable', () => {
 test('a lineup event builds one page: every act in the HTML in the festival’s order, offline like the planner, no single file', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-'));
   process.env.FP_BUILD = 'lineup-test';
-  try { build(SLUG, { out, artifactOut: out + '-art' }); } finally { delete process.env.FP_BUILD; }
+  try { buildEvent(lineupEvent(), { out, artifactOut: out + '-art' }); } finally { delete process.env.FP_BUILD; }
   const site = path.join(out, SLUG);
   const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
-  const { event: ev, lineup: official, artists } = loadEvent(SLUG);
+  const { event: ev, lineup: official, artists } = lineupEvent();
   // The newest announcement first (lineupOrder, tested below).
   const lineup = lineupOrder(official);
   assert.ok(lineup[0].added >= lineup.at(-1).added);
@@ -91,7 +91,7 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   // The card on top says what the page becomes, in the page itself (readable without JavaScript), and links the
   // demo event's real timetable. The 想看 line sits right above the acts.
   const demo = /<section class="lu-demo"[\s\S]*?<\/section>/.exec(html)?.[0] || '';
-  for (const line of ['時間表公布後可以這樣用', '看各舞台的時間表', '排自己的團序，撞團時抽籤', '加到主畫面，沒網路也能看', '已結束的活動，時間表是真的']) assert.ok(demo.includes(line), line);
+  for (const line of ['時間表公布後可以這樣用', '看各舞台的時間表', '排自己的團序，撞團時抽籤', '加到主畫面，沒網路也能看', '已結束的活動，用當時公布的時間表']) assert.ok(demo.includes(line), line);
   const demoEv = loadEvent(ev.demo).event;
   assert.match(demo, new RegExp(`<a class="lu-demo-btn" id="luDemoBtn" href="/${ev.demo}/\\?try">用${demoEv.name}${/[A-Za-z0-9]$/.test(demoEv.name) ? " " : ""}試玩</a>`));
   for (const theme of ['light', 'dark']) {
@@ -226,8 +226,8 @@ test('the lineup page lists the newest announcement first, each announcement in 
   assert.deepEqual(list.map((a) => a.name), ['A', 'B', 'C', 'D', 'E'], 'lineup.json keeps the festival’s order');
   // On the page, in the Markdown copy and in the description.
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-order-'));
-  build(SLUG, { out, artifactOut: out + '-art' });
-  const { lineup } = loadEvent(SLUG);
+  buildEvent(lineupEvent(), { out, artifactOut: out + '-art' });
+  const { lineup } = lineupEvent();
   const names = lineupOrder(lineup).map((a) => a.name);
   const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
   assert.deepEqual([...html.matchAll(/<button type="button" class="lu-open"[^>]*><b>(.*?)<\/b>/g)].map((m) => unesc(m[1].replace(/<wbr>/g, ''))), names);
@@ -240,7 +240,7 @@ test('the lineup page lists the newest announcement first, each announcement in 
 
 test('an act’s name breaks between words, and where Chinese meets Latin letters with no space between them', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-names-'));
-  const e = loadEvent(SLUG);
+  const e = lineupEvent();
   const names = { '馬克SAVAGE.M': '馬克<wbr>SAVAGE.M', 'ABC樂團': 'ABC<wbr>樂團', "我是機車少女 I'mdifficult": "我是機車少女 I'mdifficult", 'icyball 冰球樂團': 'icyball 冰球樂團', 'The HU': 'The HU', '洪榮宏': '洪榮宏' };
   e.lineup = Object.keys(names).map((name, i) => ({ name, page: `https://megaportfest.com/portfolio-item/name-${i + 1}/`, links: {}, added: e.event.dataDate }));
   e.artists = {};
@@ -256,7 +256,7 @@ test('an act’s name breaks between words, and where Chinese meets Latin letter
 test(`the search field comes once the lineup has ${LINEUP_SEARCH_MIN} acts, not before`, () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-search-'));
   const html = (n) => {
-    const e = loadEvent(SLUG);
+    const e = lineupEvent();
     // The real acts, then made-up ones if the real lineup is shorter than n.
     e.lineup = Array.from({ length: n }, (_, i) => e.lineup[i] || { name: `Test Act ${i + 1}`, page: `https://megaportfest.com/portfolio-item/test-act-${i + 1}/`, links: {}, added: e.event.dataDate });
     e.artists = {}; // intros of acts cut from the lineup would point at sites no longer in it
@@ -276,7 +276,7 @@ test(`the search field comes once the lineup has ${LINEUP_SEARCH_MIN} acts, not 
 test('the homepage, llms.txt and the sitemap say how many acts are out, and as of when', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-site-'));
   buildSite({ out });
-  const { event: ev, lineup } = loadEvent(SLUG);
+  const { event: ev, tryout: lineup } = loadEvent(SLUG); // one row per set announced
   const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   const t = new RegExp(`<a class="ticket"[^>]* href="${SLUG}/"[\\s\\S]*?</a>`).exec(html)?.[0] || '';
   assert.ok(t.includes("data-days='[]'"), 'no dates yet');
@@ -299,7 +299,7 @@ test('every line of the lineup page has its English version in core/i18n.js', ()
   // And every line the page itself marks for translation (the intros' lines and the links the card shows), with an act
   // that has no intro yet.
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-lineup-i18n-'));
-  const e = loadEvent(SLUG);
+  const e = lineupEvent();
   e.lineup = [...e.lineup, { name: 'Test Act', page: 'https://megaportfest.com/portfolio-item/test-act/', links: {}, added: e.event.dataDate }];
   buildEvent(e, { out, artifactOut: out + '-art' });
   const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
@@ -314,7 +314,7 @@ test('an act’s id is the last part of its page address on the festival site: i
   assert.equal(lineupId('https://megaportfest.com/portfolio-item/the-hu/'), 'the-hu');
   assert.equal(lineupId('https://megaportfest.com/portfolio-item/%e6%b4%aa%e6%a6%ae%e5%ae%8f/'), '洪榮宏');
   assert.equal(lineupId('https://megaportfest.com/portfolio-item/SiM'), 'sim');
-  const ids = loadEvent(SLUG).lineup.map((a) => lineupId(a.page));
+  const ids = lineupEvent().lineup.map((a) => lineupId(a.page));
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.every(Boolean));
 });

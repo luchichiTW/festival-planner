@@ -31,7 +31,7 @@ export function claudePrompt(ev, guide = `${ev.urls.site}claude/`) {
   const repo = ev.urls.repo || 'https://github.com/luchichiTW/festival-planner';
   const raw = `${repo.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/events/${ev.slug}/artifact/index.html`;
   return `請讀 ${guide} ，照上面的做法，幫我做一個音樂祭排團工具的 artifact：
-1. 用那頁連到的單檔（${raw}）當起點，保留時間表、我的團序、撞團抽籤、搜尋與藝人介紹這些功能。
+1. 用那頁連到的單檔（${raw}）當起點，保留時間表、「我的」（選好的團）、撞團抽籤、搜尋與藝人介紹這些功能。
 2. 把活動換成「（活動名稱）」，時間表照我附上的官方時間表圖片逐格轉，格式跟 ${base}data/schedule.json 一樣。
 3. 發佈成 artifact，開 db 和 user 能力，讓每個人的團序存在自己的帳號裡。`;
 }
@@ -62,7 +62,7 @@ export function claudeFiles(ev) {
 }
 // What the planner does, on a Claude page: [中文, English].
 export const CLAUDE_FEATURES = [
-  ['舞台 × 時間的時間表，點一下加入「我的團序」。', 'A stage-by-time timetable; tap a show to add it to your schedule.'],
+  ['舞台 × 時間的時間表，點一下加入「我的」。', 'A stage-by-time timetable; tap a show to add it to your schedule.'],
   ['撞團時分組，選一團去、其他留作備選；也可以抽籤決定。', 'Clashing shows are grouped: pick one and keep the rest as back-ups, or let a draw decide.'],
   ['長按看藝人介紹與資料來源、試聽與平台連結；中英文名稱都搜得到。', 'Long-press for the artist intro, sources, players and links; search works in Chinese and English.'],
   ['活動當天標出現在時間和下一團。', 'On festival days it marks the current time and what is next.'],
@@ -173,7 +173,7 @@ export function makePages({ ev, og, schedule, artists, site, out, pageCSS }) {
     '</section>',
     '<!-- /static -->',
   ].join('\n');
-  const appTitle = `${ev.name} 排團工具：時間表、我的團序、撞團抽籤`;
+  const appTitle = `${ev.name} 排團工具：時間表、自己的團序、撞團抽籤`;
   const appDesc = `${ev.name}（${ev.subtitle}）排團工具：${schedule.length} 場演出的時間表與藝人介紹，排出自己的團序、撞團抽籤。離線可用、免註冊、不蒐集個資。`;
   const appHead = head('', appTitle, appDesc, [webPage('', appTitle, appDesc, { about: { '@id': festId } }), festival(true), webAppJsonLd({ name: `${ev.name} 排團工具`, url: base, lang: ev.lang }), faqJsonLd()]);
   const appMd = [

@@ -146,8 +146,16 @@ test('no page calls itself unofficial — not the homepage, privacy page, llms.t
   // English in its data.
   // (Also at its Home Screen address, features.homePath: the same file.)
   const lineupPages = listEvents().filter((s) => loadEvent(s).event.status === 'lineup').flatMap((s) => [`${s}/index.html`, `${s}/home/index.html`, `${s}/home/first/index.html`]);
-  assert.deepEqual(hits.filter(([f]) => !lineupPages.includes(f)).map(([f]) => f), []);
-  for (const [, lines] of hits) {
+  assert.deepEqual(hits.filter(([f]) => !lineupPages.includes(f) && !(f.endsWith('/data.js') && loadEvent(f.split('/')[0]).event.tryout)).map(([f]) => f), []);
+  // On a sample layout ("tryout") the same line is in the 陣容 tab and in the text for readers without JavaScript, and its
+  // English in data.js.
+  for (const s of listEvents().filter((x) => loadEvent(x).event.tryout)) {
+    const own = hits.filter(([f]) => f.startsWith(`${s}/`));
+    assert.deepEqual(own.map(([f]) => f).sort(), [...lineupPages.filter((f) => f.startsWith(`${s}/`)), `${s}/data.js`].sort());
+    for (const [f, lines] of own) assert.equal(lines.length, f.endsWith('data.js') ? 1 : 2, f);
+  }
+  for (const [f, lines] of hits) {
+    if (loadEvent(f.split('/')[0]).event.tryout) continue;
     assert.equal(lines.length, 2, lines.join('\n'));
     assert.match(lines[0], /^\s*<p id="luDisclaimer">這是非官方的排團工具。<\/p>$/);
     assert.match(lines[1], /^<script>window\.FP_LINEUP = .*"disclaimerEn":"This is an unofficial planner\."/);

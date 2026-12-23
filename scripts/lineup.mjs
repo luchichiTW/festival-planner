@@ -6,11 +6,12 @@
 // The lineup page is event.json urls.lineup (a WordPress page: one link per act). Each act's own page on that site
 // gives its English name and the links the festival lists for it (Facebook, Instagram, YouTube, X, official site).
 // Intros are not copied from anywhere: data/artists.json is written by hand, in our own words, from each act's own
-// website or the music media the event's rules allow (see the event's CLAUDE.md). The last line printed is a JSON summary, for scripts that run this every day.
+// website or the music media the event's rules allow (see the event's CLAUDE.md). With a sample layout (event.json
+// "tryout") --write also gives each new act a place in data/tryout.json; places already there never move. The last line printed is a JSON summary, for scripts that run this every day.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, loadEvent, validate, lineupId } from './validate.mjs';
+import { ROOT, loadEvent, validate, lineupId, splitArtists } from './validate.mjs';
 
 const UA = 'chiparashi-festival-planner/1.0 (+https://chiparashi.tw/)';
 const LABELS = { FACEBOOK: 'facebook', INSTAGRAM: 'instagram', YOUTUBE: 'youtube', X: 'x', TWITTER: 'x', OFFICIAL: 'official' };
@@ -99,6 +100,54 @@ export function diffLineup(before, after) {
   return { added, removed, changed, reordered, same: !added.length && !removed.length && !changed.length && !reordered };
 }
 
+// The sample layout after the lineup changed. Rows already there keep their id, seq and place, so nobody's picks move.
+// - A new act that is already there from the festival's social pages (the same name, or one inside the other: 薄暮 and
+//   薄暮 EVENFALL) gets linked: its links and spelling now come from lineup.json. renames: what artists.json has to call it.
+// - Any other new act goes to the shortest column (day × stage), last.
+// - A row whose acts all left the lineup page goes too (removed).
+const fold = (s) => String(s || '').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+const sameAct = (a, b) => {
+  const [x, y] = [fold(a), fold(b)].sort((p, q) => p.length - q.length);
+  return !!x && (x === y || (y.includes(x) && x.length >= (/^[a-z0-9]+$/.test(x) ? 4 : 2)));
+};
+const performersOf = (name) => splitArtists(name).flatMap((n) => n.split(/\s+presents\s+/i));
+export function syncTryout(rows, acts, { days, stages }) {
+  const live = new Set(acts.map((a) => lineupId(a.page)));
+  const out = rows.map((r) => {
+    const { lineup, ...rest } = r;
+    const ids = [].concat(lineup ?? []).filter((id) => live.has(id));
+    return { ...rest, ...(ids.length ? { lineup: Array.isArray(lineup) ? ids : ids[0] } : {}) };
+  });
+  const linked = new Set(out.flatMap((r) => r.lineup ?? []));
+  const news = { linked: [], placed: [], removed: [], renames: [] };
+  for (const a of acts) {
+    const id = lineupId(a.page);
+    if (linked.has(id)) continue;
+    linked.add(id);
+    const row = out.find((r) => r.name && !r.lineup && sameAct(r.name, a.name) && performersOf(r.name).length === 1)
+      || out.find((r) => r.name && performersOf(r.name).length > 1 && performersOf(r.name).some((n) => sameAct(n, a.name)));
+    if (row) {
+      const was = performersOf(row.name).find((n) => sameAct(n, a.name));
+      if (was !== a.name) news.renames.push([was, a.name]);
+      news.linked.push(`${row.name} → ${a.name}`);
+      if (performersOf(row.name).length === 1) { delete row.name; delete row.en; row.lineup = id; }
+      else { row.name = row.name.replace(was, a.name); row.lineup = [].concat(row.lineup ?? [], id); }
+      continue;
+    }
+    const seq = Math.max(-1, ...out.map((r) => r.seq)) + 1;
+    const latin = id.normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const taken = (x) => out.some((r) => r.id === `act-${x}`);
+    const count = (day, stage) => out.filter((r) => r.day === day && r.stage === stage);
+    const spot = days.flatMap((_, d) => stages.map((s) => ({ day: d + 1, stage: s.id })))
+      .sort((p, q) => count(p.day, p.stage).length - count(q.day, q.stage).length)[0];
+    out.push({ id: `act-${latin && !taken(latin) ? latin : `a${seq}`}`, seq, ...spot, n: Math.max(0, ...count(spot.day, spot.stage).map((r) => r.n)) + 1, lineup: id });
+    news.placed.push(a.name);
+  }
+  const gone = out.filter((r) => !r.name && !r.lineup);
+  news.removed = gone.map((r) => r.id);
+  return { rows: out.filter((r) => !gone.includes(r)), ...news };
+}
+
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 async function main() {
@@ -129,6 +178,20 @@ async function main() {
     const ev = JSON.parse(fs.readFileSync(evFile, 'utf8'));
     ev.dataDate = today();
     fs.writeFileSync(evFile, `${JSON.stringify(ev, null, 2)}\n`);
+    if (ev.tryout) {
+      const t = syncTryout(loaded.tryout, acts, ev.tryout);
+      fs.writeFileSync(path.join(dir, 'data', 'tryout.json'), `[\n${t.rows.map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n]\n`);
+      if (t.placed.length) console.log(`示範排法排進 ${t.placed.length} 組：${t.placed.join('、')}`);
+      if (t.linked.length) console.log(`示範排法本來就有、現在官網也有了（看一下對不對）：${t.linked.join('、')}`);
+      if (t.removed.length) console.log(`示範排法拿掉：${t.removed.join('、')}`);
+      if (t.renames.length) {
+        const file = path.join(dir, 'data', 'artists.json');
+        const names = new Map(t.renames);
+        const artists = Object.fromEntries(Object.entries(loaded.artists).map(([n, a]) => [names.get(n) || n, a]));
+        fs.writeFileSync(file, `${JSON.stringify(artists, null, 2)}\n`);
+        console.log(`artists.json 改用官網的寫法：${t.renames.map(([a, b]) => `${a} → ${b}`).join('、')}`);
+      }
+    }
     const report = validate(loadEvent(slug));
     report.errors.forEach((m) => console.log(`  ✗ ${m}`));
     report.warnings.forEach((m) => console.log(`  ! ${m}`));

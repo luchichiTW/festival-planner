@@ -16,10 +16,11 @@ node scripts/fonts.mjs <slug>           # 重抓字型子集（藝人名單改�
 node scripts/icons.mjs <slug>           # 從 assets/icon.html 重畫主畫面圖示
 node scripts/icons.mjs site            # 從 site/favicon.svg 畫首頁的 favicon.ico（16–144）和 apple-touch-icon.png（180）
 node scripts/check-embeds.mjs <slug>    # 連網核對每個試聽：存在、可嵌入、是這位藝人的（改了 embeds 要跑）
+node scripts/find-embeds.mjs <slug>     # 幫還沒有試聽的藝人找播放器，用歌名在各平台間核對（做法見 .claude/skills/stream-preview）
 node scripts/og.mjs <slug>              # 畫分享預覽圖（1200×630）→ assets/og.png
 node scripts/og.mjs site                # 畫首頁與 /privacy/ 的分享預覽圖 → site/og.png（新增活動或換圖示時要跑）
 node scripts/board.mjs <slug>           # 畫手機上的時間表（淺色、深色）→ assets/board-light.webp、board-dark.webp（陣容頁上方卡片用）
-node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官方陣容頁比對，--write 才寫入 data/lineup.json
+node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官方陣容頁比對，--write 才寫入 data/lineup.json（有 tryout 時也寫 data/tryout.json）
 ```
 
 建置與測試都只用 Node 內建功能，不需要 `npm install`。
@@ -29,7 +30,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | 位置 | 內容 |
 | --- | --- |
 | `core/index.html` | 頁面骨架，`{{…}}` 由 build 填入 |
-| `core/app.js` | 時間表、我的團序、撞團與備選、抽籤、長按卡片、搜尋、下一團、備份連結、第一次打開的導覽（怎麼排團、我的團序） |
+| `core/app.js` | 時間表、我的、撞團與備選、抽籤、長按卡片、搜尋、下一團、備份連結、第一次打開的導覽（怎麼排團、我的） |
 | `core/styles.css` | 版面。顏色與字型不寫在這裡，由 build 從 `event.json` 產生 CSS 變數 |
 | `core/lineup.js`、`core/lineup.css` | `"status": "lineup"` 的陣容頁：上方說明卡、英文、深淺色、點一下或長按打開的卡片（最下面一排官方連結）、每組的「想看」與底部的想看數、陣容長了才出現的底部搜尋（頁首與卡片沿用 styles.css） |
 | `core/i18n.js` | 英文介面字串：鍵是 `core/` 裡寫的中文（含 `{變數}`），`t()` 在英文模式回傳英文 |
@@ -45,6 +46,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `events/<slug>/data/schedule.json` | 一筆一場演出 |
 | `events/<slug>/data/artists.json` | 以演出者名稱為鍵：簡介、來源、平台連結、試聽 ID、多位演出者 |
 | `events/<slug>/data/lineup.json` | `"status": "lineup"` 時的陣容：官方陣容頁上的順序，每組的官方英文名、官網上的頁面（`page`，網址最後一段是這組的 id）、官方頁列出的連結（`links`：facebook、instagram、youtube、x、official）。時間表公布後留著，排團工具用它把「想看」換成團序 |
+| `events/<slug>/data/tryout.json` | 選用，`event.json` 有 `tryout` 時的示範排法：一筆一場，只寫哪天、哪個舞台、第幾個 |
 | `events/<slug>/data/venue.json` | 選用：地圖熱區（圖的百分比）、舞台座標、官方圖清單（`images`）、資訊圖清單（`info`：地圖頁第 4 個分頁「資訊」，按鈕換成 i 圖示；只進網站版，不進單一檔案） |
 | `events/<slug>/artifact/` | 單檔版本與發佈說明，跟著 git tag 走 |
 | `events/<slug>/CLAUDE.md` | 這個活動的來源、限制、資料規則、待辦 |
@@ -55,7 +57,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `site/wrangler.jsonc`、`site/worker.js` | 首頁的 Worker（`fp-home`）：首頁由 `dist-site/` 的檔案回應，其他路徑原封不動交給原站 |
 | `core/page.css` | 藝人頁與 Claude 頁的樣式（`features.pages`），配色和字型沿用活動的 tokens |
 | `scripts/lib/pages.mjs` | 不用 JavaScript 也讀得到的頁面：文字版時間表、藝人頁、Claude 頁、各頁的 metadata、JSON-LD、Markdown 版、sitemap |
-| `scripts/` | validate、build、serve、fonts、icons、og、board、lineup、check-embeds；`lib/chrome.mjs` 是不用套件的無頭 Chrome 驅動 |
+| `scripts/` | validate、build、serve、fonts、icons、og、board、lineup、check-embeds、find-embeds；`lib/chrome.mjs` 是不用套件的無頭 Chrome 驅動 |
 | `tests/` | `node:test`；`e2e.test.mjs` 用無頭 Chrome 跑；`helpers.mjs` 是共用的測試資料（例如從 megaport2027 改出來的 tba 活動） |
 
 `core/` 裡不能出現任何特定活動的名稱、日期或顏色。活動專屬的東西放 `event.json`；真的需要活動專屬邏輯時，先想能不能變成 `event.json` 的設定。
@@ -82,7 +84,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 `slug` 是藝人頁的網址（`artists/<slug>/`，`features.pages` 時有簡介或連結的藝人都要有），用官方英文名轉小寫加連字號，上線後不要改。
 
-其他選用欄位：`embeds`（試聽 ID：整個藝人或專輯用 `spotify`、`appleMusic`；單首推薦曲用 `spotifyTrack`、`appleMusicSong`（`<專輯 ID>?i=<歌曲 ID>`）、`youtube`（影片）；另有 `spotifyPodcast`、`streetvoice`。一個平台只放一個播放器，事件要開 `features.embeds`）、`picks`（每個試聽的推薦說明：`title`、`why`、`sources`，只留在 repo 給人審，不會進網頁）、`members`（一個演出底下的演出者，各自是 `artists.json` 的鍵）。
+其他選用欄位：`embeds`（試聽 ID：整個藝人或專輯用 `spotify`、`appleMusic`；單首推薦曲用 `spotifyTrack`、`appleMusicSong`（`<專輯 ID>?i=<歌曲 ID>`）、`youtube`（影片）；另有 `spotifyPodcast`、`streetvoice`。一個平台只放一個播放器，事件要開 `features.embeds`）、`picks`（每個試聽的推薦說明：`title`、`why`、`sources`，只留在 repo 給人審，不會進網頁）、`members`（一個演出底下的演出者，各自是 `artists.json` 的鍵）、`social`（只在官方社群公布、官網還沒有頁面的組：官方貼文標的帳號，種類同 `lineup.json` 的 `links`；官網有了就以 `lineup.json` 為準）。
 
 `event.json` 的選用設定：`languages`（`["zh", "en"]` 時出現 EN／中 切換，英文名放 `nameEn`、`subtitleEn`、`sourceNoteEn`、舞台 `en`、演出 `en`）、`features`（`embeds`、`map`、`pages`、`homePath`：從主畫面打開時網址顯示成 `/<slug>/home/`，一支手機第一次從主畫面打開是 `/<slug>/home/first/`（在背景載入的不算，例如切到背景時換新版），匿名流量統計就能把主畫面、瀏覽器和有幾支手機分開算；手機只在 localStorage 存 `fp:<slug>:home-counted`，不送出、不用 cookie、不產生識別碼；`/home/`、`/home/first/` 都是同一頁，canonical 照舊）、`organizer`（主辦單位 `name`、`url`）、`venue`（場地 `name`、`locality`、`region`、`country`）、`ogImage`（分享預覽圖，PNG，1200×630 或同比例的整數倍；`scripts/og.mjs` 產生 `og.png`，也可以放自己做的圖，網站上沿用檔名；陣容頁有設就用它，沒設用圖示）、`urls.official`、`urls.tickets`、`lottery`（抽籤彩蛋：`favorite` 那一場一定抽中）、`rules`（`minBioSources`、`minBioChars`，預設 2 與 40；`picks: true` 時每個試聽都要有 `picks` 說明，而且同一組藝人每個平台放不同首）、`css`（活動專屬的少量樣式，例如字標漸層）。
 
@@ -115,7 +117,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - `?try`（`core/app.js` 的 `TRYING`，只在網站版）：排團工具當成活動還沒開始，時間表不會變灰、沒有現在線和下一團，也不跳「加到主畫面」那一步（`core/pwa.js`）；其他照常。直接打開網址的人照舊：活動結束就變灰。改到這段時，要重新部署 `demo` 指的那個活動，線上的試玩才會跟著變。
 - 陣容下面是「藝人介紹」：每組的簡介和來源（沒有簡介就寫目前沒有找到可靠的介紹資料）、官方頁列出的連結，都寫在 HTML 裡，不執行 JavaScript 也讀得到。執行 JavaScript 時這段藏起來（`@media (scripting: enabled)`，`core/lineup.js` 也會藏），改成點團名開卡片。
 - 點一下或長按一組：打開一張卡片（「舞台和時間待公布」、名稱、簡介和來源），最下面一排圓形按鈕是官方頁列出的連結（Facebook、Instagram、YouTube、X、官方網站，各用自己的字樣圖示）。卡片的簡介、來源和連結直接從上面那段「藝人介紹」讀，頁面的資料（`FP_LINEUP`）只留 id、團名和英文名，同一份文字只寫一次。連結的名稱寫在 `scripts/validate.mjs` 的 `LINEUP_LINKS`。
-- 每組一顆「想看」：存在這台裝置（`fp:<slug>:want`），用這組的 id（`page` 網址最後一段，官方改團名寫法也對得上）記。底部浮動條寫已標幾組。時間表公布後，排團工具第一次打開時把想看的組的場次加進團序（只做一次，`fp:<slug>:want-moved`），並跳一行「已把 N 組想看排進團序」。
+- 每組一顆「想看」：存在這台裝置（`fp:<slug>:want`），用這組的 id（`page` 網址最後一段，官方改團名寫法也對得上）記。底部浮動條寫已標幾組。時間表公布後，排團工具第一次打開時把想看的組的場次加進團序（只做一次，`fp:<slug>:want-moved`），並跳一行「已把 N 組想看排進「我的」」。
 - 陣容到 20 組（`LINEUP_SEARCH_MIN`）才在底部加搜尋；想看數在搜尋框上面，打字時只留搜尋框。
 - 團名只在詞與詞之間換行（`word-break: keep-all`，我是機車少女不拆開）；中日韓文字和英文直接相連的（馬克SAVAGE.M），build 在交界加 `<wbr>`，從那裡換行。卡片的團名沿用格子上的寫法。頁尾連結各自不換行。
 - 可以加到主畫面：跟排團工具同一份 manifest 和 App 標籤，加到主畫面的就是之後的排團工具。iPhone 上 Safari 和主畫面 App 的資料分開存，所以在 iPhone 每天第一次標想看時跳一張「先加主畫面再標想看！」卡片（Safari 顯示 `iosInstallSteps` 的 5 張步驟圖，跟排團工具共用今天的提醒次數）；電腦、Android、已在主畫面、App 內建瀏覽器都不跳。
@@ -130,7 +132,23 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 更新陣容：`node scripts/lineup.mjs <slug>` 會抓官方陣容頁和每組的頁面，列出新增、消失、連結改了的組；加 `--write` 才寫入 `data/lineup.json`（新的組 `added` 記今天，已有的組照舊，用 `page` 對）並把 `dataDate` 改成今天。新的組要寫簡介時，照活動 `CLAUDE.md` 的規則寫。
 
-時間表公布後：拿掉 `status` 和 `demo`，照「新增一個活動」補齊。`lineup.json` 要留著：validate 會檢查每一組都對得到時間表上的場次（名稱或英文名，忽略大小寫、空白、標點和「[JP]」這類標記）；對不上的，在 schedule.json 那一場加 `"lineup": "<id>"`（幾組同台就寫成陣列），不然那組的想看會不見。
+時間表公布後：拿掉 `status`、`tryout` 和 `demo`，照「新增一個活動」補齊。`lineup.json` 要留著：validate 會檢查每一組都對得到時間表上的場次（名稱或英文名，忽略大小寫、空白、標點和「[JP]」這類標記）；對不上的，在 schedule.json 那一場加 `"lineup": "<id>"`（幾組同台就寫成陣列），不然那組的想看會不見。
+
+### 先用示範排法排團（`tryout`）
+
+陣容公布後想讓大家先玩排團時，`status` 照舊是 `"lineup"`，再加 `event.json` 的 `tryout`：`days`（`label`、`date`，不寫時段）、`stages`（格式同 `stages`）、`stagesFrom`（舞台名稱沿用哪一年），和 `data/tryout.json`。build 就不出陣容頁，改出排團工具（選團、撞團、抽籤、搜尋、卡片、試聽、離線都跟正式的一樣），另外：
+
+```json
+{ "id": "act-the-hu", "seq": 6, "day": 1, "stage": "SO", "n": 2, "lineup": "the-hu" }
+```
+
+- `n` 是那一欄的第幾個。**不寫任何時間**：這個 repo 是公開的，編出來的時間會被當成流出的時間表。畫面需要的分鐘數由 build 從 `n` 算（`tryoutPlanner`，從 00:00 起算），不會顯示。
+- 團名、英文名、公布日期從 `lineup.json` 來，只寫 `lineup`（id）；幾組同台寫 `name` 和 id 的陣列；只在官方社群公布的寫 `name`、`added`，連結放 `artists.json` 的 `social`。
+- 畫面上每一處都說清楚舞台和時間還沒公布：舞台名稱正下方一行「舞台和時間尚未公布」（捲動時跟著舞台列固定）、每個舞台名稱標「暫定」、演出標「待公布」、卡片寫「舞台和時間待公布」，第一次打開有一張說明（每個人都看一次，`fp:<slug>:onboard-tbc`）。文案寫「已公布／還沒公布」。
+- 底部多一個「陣容」分頁：新公布的在前，點團名開卡片，「想看」等於選進「我的」。頁尾和陣容頁一樣（非官方、來源、連結）。
+- 標題、描述、`index.md`、不執行 JavaScript 的文字版只寫已公布的事：陣容、簡介、連結，不寫哪天、哪個舞台。沒有結構化資料。
+- 陣容頁標過的「想看」第一次打開時加進「我的」。選好的團記著 `tbc`：時間表公布後團會留著，示範撞團的選擇和抽籤結果不留。所以 **`tryout.json` 的 `id` 和 `seq` 之後要原樣搬進 `schedule.json`**（`act-…` 的 id 可以用），`tryout.json` 留著讓 validate 檢查。
+- `node scripts/lineup.mjs <slug> --write` 會把新的組排到最短的那一欄最後面；已經在的不動。原本只在社群公布的組，官網有了會自動接上（輸出會列出來，看一下對不對）。
 
 ## 不用 JavaScript 也讀得到的頁面（`features.pages`）
 
@@ -177,7 +195,7 @@ service worker 只把工具頁本身當 App；其他頁面直接走網路，不�
 - 手機橫放時，時間表貼齊螢幕左右兩邊：左邊安全區給時間軸和格線，右邊安全區給最後一個舞台的底色，文字和演出卡都避開動態島。
 - 頁首按鈕 44pt（Apple 的最小觸控尺寸）。看得懂才有用的次要文字（空檔、來源、說明）至少 13px、用 `--muted`；`--faint` 只給刻意淡化的東西（例如已結束的演出）。
 - 節日當天的「演出中」和「下一團」是同一條膠囊：上一行演出中、下一行下一團，點一下帶到下一團（沒有下一團才帶到演出中）。
-- 常用操作都放在底部的 dock（拇指範圍）：各天的分頁、我的團序、搜尋；頁首只放品牌、日期地點與深淺色切換。dock 懸浮在 Home 橫條上方，內容延伸到螢幕底；可捲動的內容底部要留 `--dock-space`（app.js 會依 dock 實際高度更新）。
+- 常用操作都放在底部的 dock（拇指範圍）：各天的分頁、我的、搜尋；頁首只放品牌、日期地點與深淺色切換。dock 懸浮在 Home 橫條上方，內容延伸到螢幕底；可捲動的內容底部要留 `--dock-space`（app.js 會依 dock 實際高度更新）。
 - 文字不能被切掉或變成「…」：列表改換行；時間表格子由 `fitBlocks()` 逐步縮小字級。`tests/e2e.test.mjs` 會在 390／375／320px 檢查。
 - 不用浮動角標（容易被切掉），數量直接寫進文字。
 - 不放 × 按鈕：卡片點外面關（保留只給螢幕閱讀器的關閉鈕）；從團序移除在卡片裡做（點列表上的團就開卡片）。
@@ -186,7 +204,7 @@ service worker 只把工具頁本身當 App；其他頁面直接走網路，不�
 ## 待辦（core）
 
 - 無障礙：面板（關於、隱私說明、抽籤、導覽）、地圖頁和藝人卡片打開時，Tab 鍵焦點會跑到被遮住的頁面（宣告了 `aria-modal`，焦點卻沒有留在裡面；WCAG 2.4.3）。要讓 Tab 只在打開的那一層循環，關掉後回到原本的按鈕。
-- 無障礙：時間表上的藝人卡片只能長按或滑鼠右鍵打開，鍵盤使用者要先加進團序、再從「我的團序」點開（WCAG 2.1.1）。要給時間表上的團一個打開卡片的按鍵。
+- 無障礙：時間表上的藝人卡片只能長按或滑鼠右鍵打開，鍵盤使用者要先加進團序、再從「我的」點開（WCAG 2.1.1）。要給時間表上的團一個打開卡片的按鍵。
 
 ## Commit
 

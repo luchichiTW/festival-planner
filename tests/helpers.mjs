@@ -4,11 +4,24 @@ import { loadEvent } from '../scripts/validate.mjs';
 // No event is waiting for its announcement right now: tests turn megaport2027 back into one, under any slug.
 export function tbaEvent(slug = 'megaport2027') {
   const e = loadEvent('megaport2027');
-  const { status, subtitle, subtitleEn, dataDate, sourceNote, sourceNoteEn, rules, languages, ogImage, ...rest } = e.event;
+  const { status, tryout, subtitle, subtitleEn, dataDate, sourceNote, sourceNoteEn, rules, languages, ogImage, ...rest } = e.event;
   e.slug = slug;
   e.event = { ...rest, slug, status: 'tba', notice: '待官方資訊公布', noticeEn: 'Waiting for the official announcement.', ticketNote: '待官方資訊公布・每年更新', urls: { ...rest.urls, site: `https://chiparashi.tw/${slug}/` } };
   e.lineup = [];
+  e.tryout = [];
   e.artists = {};
+  return e;
+}
+
+// An event that shows its lineup as one page (event.json "status": "lineup" without "tryout"), with a past event to try:
+// megaport2027 as it was before its sample layout.
+export function lineupEvent() {
+  const e = loadEvent('megaport2027');
+  const { tryout, ...event } = e.event;
+  const { embeds, ...features } = event.features;
+  e.event = { ...event, features, demo: 'vagabond2026' };
+  e.tryout = [];
+  e.artists = Object.fromEntries(Object.entries(e.artists).filter(([n]) => e.lineup.some((a) => a.name === n)));
   return e;
 }
 

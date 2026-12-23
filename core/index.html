@@ -26,10 +26,10 @@
     <section class="pick" id="pickView" aria-label="時間表" data-i18n-attr="aria-label">
       <div class="board" id="board"><div class="grid" id="grid"></div></div>
     </section>
-    <section class="mine" id="mineView" aria-label="我的團序" data-i18n-attr="aria-label" hidden>
+    <section class="mine" id="mineView" aria-label="我的" data-i18n-attr="aria-label" hidden>
       <div class="mine-in" id="mineIn"></div>
     </section>
-{{static}}
+{{actsView}}{{static}}
   </main>
 
   <!-- Everything you tap often sits here, in reach of the thumb. -->
@@ -37,8 +37,8 @@
     <div class="next" id="nextBar" aria-live="polite" hidden></div>
     <nav class="dock-row" aria-label="頁面" data-i18n-attr="aria-label">
       <div class="tabbar">
-{{dayTabs}}
-        <button type="button" class="tab" id="tabMine" aria-pressed="false"><b data-i18n>我的團序</b><span class="tab-sub" id="mineSub">0 團</span></button>
+{{dayTabs}}{{actsTab}}
+        <button type="button" class="tab" id="tabMine" aria-pressed="false"><b data-i18n>我的</b><span class="tab-sub" id="mineSub">0 團</span></button>
       </div>
 {{mapBtn}}
       <button type="button" class="dock-btn" id="searchBtn" aria-label="搜尋藝人" data-i18n-attr="aria-label">

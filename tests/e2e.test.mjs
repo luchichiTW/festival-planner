@@ -8,8 +8,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { ROOT, loadEvent, lineupId, lineupOrder } from '../scripts/validate.mjs';
-import { build, buildEvent, buildSite, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
-import { tbaEvent, plannerWithLineup } from './helpers.mjs';
+import { build, buildEvent, buildSite, tryoutPlanner, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
+import { tbaEvent, plannerWithLineup, lineupEvent } from './helpers.mjs';
 import { serve } from '../scripts/serve.mjs';
 import { launch, sleep } from '../scripts/lib/chrome.mjs';
 
@@ -109,7 +109,7 @@ before(async () => {
   process.env.FP_BUILD = 'e2e-main';
   try {
     build('megaport2026', { out: mainRoot, artifactOut: path.join(tmp, 'main-mp-art') });
-    build('megaport2027', { out: mainRoot, artifactOut: path.join(tmp, 'main-mp-art') });
+    buildEvent(lineupEvent(), { out: mainRoot, artifactOut: path.join(tmp, 'main-mp-art') });
     buildEvent(tbaEvent('tbaexample'), { out: mainRoot, artifactOut: path.join(tmp, 'main-mp-art') });
     buildEvent(longLineup('lineuplong'), { out: mainRoot, artifactOut: path.join(tmp, 'main-mp-art') });
     buildEvent(plannerWithLineup('wantexample').e, { out: mainRoot, artifactOut: path.join(tmp, 'main-mp-art') });
@@ -518,7 +518,7 @@ test('?try (a lineup page’s 用〇〇試玩): a past festival to try — nothi
   await closePage(page);
 });
 
-test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的團序 and map, add to the home screen — then that last card alone', { skip: SKIP }, async () => {
+test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 and map, add to the home screen — then that last card alone', { skip: SKIP }, async () => {
   const srv = await origin();
   const url = `${srv.base}/${SLUG}/`;
   const page = await open(url, { onboard: true, ua: UA.iphone });
@@ -1042,7 +1042,7 @@ test('iPhone layout: glass header under the status bar, floating tab bar, conten
   assert.ok(d.bar.bottom - d.bar.top <= 60, 'capsule is no taller than a tab bar');
   assert.equal(d.boardBottom, d.h, 'timetable runs to the bottom edge, under the capsule');
   assert.deepEqual(d.scrollbars, ['none', 'none', 'none', 'none', 'none']);
-  // The last show and the end of 我的團序 can scroll clear of the capsule.
+  // The last show and the end of 我的 can scroll clear of the capsule.
   const lastClear = await dark.eval(async () => {
     const b = document.getElementById('board');
     b.scrollTop = b.scrollHeight;
@@ -1060,7 +1060,7 @@ test('iPhone layout: glass header under the status bar, floating tab bar, conten
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     return document.getElementById('aboutBtn').getBoundingClientRect().bottom <= document.querySelector('.tabbar').getBoundingClientRect().top;
   });
-  assert.ok(mineClear, 'the end of 我的團序 scrolls above the capsule');
+  assert.ok(mineClear, 'the end of 我的 scrolls above the capsule');
   await dark.tap('#aboutBtn');
   const scrim = await dark.eval(() => { const r = document.getElementById('scrim').getBoundingClientRect(); return { top: r.top, h: r.height }; });
   assert.deepEqual(scrim, { top: 0, h: d.h }, 'the sheet scrim covers the status bar area too');
@@ -1074,7 +1074,7 @@ test('iPhone layout: glass header under the status bar, floating tab bar, conten
   assert.doesNotMatch(l.wordmarkShadow, /^(none|(rgba\(0, 0, 0, 0\)[^,]*,?\s*)+)$/, `light wordmark has a colour underneath (${l.wordmarkShadow})`);
 
   // More stages to the right → fade on the right edge, gone once scrolled to the end. (This origin reopens on
-  // 我的團序 from the dark run; switching to 排團 must recompute the fade.)
+  // 我的 from the dark run; switching to 排團 must recompute the fade.)
   await light.tap('#day1');
   assert.equal(await light.eval(`document.getElementById('pickView').classList.contains('more-right')`), true);
   await light.until(() => getComputedStyle(document.getElementById('pickView'), '::after').opacity === '1');
@@ -1345,7 +1345,7 @@ test('Liquid Glass: one lens per tab bar (dock and map page) follows the chosen 
   await page.tap('#day2');
   await settle();
   assert.deepEqual(await lensOn('.dock .tabbar'), { glass: true, off: 0 }, 'slid to DAY 2');
-  // Drag from DAY 2 across to 我的團序 and let go there: that tab is chosen.
+  // Drag from DAY 2 across to 我的 and let go there: that tab is chosen.
   const pt = (sel) => page.eval((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
   const a = await pt('#day2');
   const b = await pt('#tabMine');
@@ -1354,7 +1354,7 @@ test('Liquid Glass: one lens per tab bar (dock and map page) follows the chosen 
   await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.until(() => document.getElementById('tabMine').getAttribute('aria-pressed') === 'true');
   await settle();
-  assert.deepEqual(await lensOn('.dock .tabbar'), { glass: true, off: 0 }, 'dragged onto 我的團序');
+  assert.deepEqual(await lensOn('.dock .tabbar'), { glass: true, off: 0 }, 'dragged onto 我的');
   // Scrolling the timetable down shrinks the dock; back up, it returns. Sideways does nothing.
   await page.tap('#day1');
   const small = () => page.eval(() => document.getElementById('dock').classList.contains('small'));
@@ -1378,7 +1378,7 @@ test('Liquid Glass: one lens per tab bar (dock and map page) follows the chosen 
   await main.close();
 });
 
-test('controls live at the bottom: day tabs, 我的團序 and search in the dock; header has none', { skip: SKIP }, async () => {
+test('controls live at the bottom: day tabs, 我的 and search in the dock; header has none', { skip: SKIP }, async () => {
   const main = await origin();
   const page = await open(`${main.base}/${SLUG}/`, { safeArea: { top: 59, bottom: 34 } });
   const lay = await page.eval(() => {
@@ -1387,11 +1387,11 @@ test('controls live at the bottom: day tabs, 我的團序 and search in the dock
     return { headerButtons: [...document.querySelectorAll('.top button')].map((b) => b.id).join(), dockTop: dock.top, h: innerHeight, inDock: ids.every((r) => r.top >= dock.top - 1 && r.bottom <= dock.bottom + 1), lowest: Math.max(...ids.map((r) => r.bottom)) };
   });
   assert.equal(lay.headerButtons, 'langBtn,themeBtn', 'the header only holds EN／中 and the light/dark switch');
-  assert.ok(lay.inDock, 'day tabs, 我的團序 and search sit in the bottom dock');
+  assert.ok(lay.inDock, 'day tabs, 我的 and search sit in the bottom dock');
   assert.ok(lay.dockTop > lay.h * 0.8, `dock is in the thumb zone (${Math.round(lay.dockTop)}/${lay.h})`);
   assert.ok(lay.lowest <= lay.h - 20, 'controls clear the home indicator');
 
-  // Day tabs switch the board; from 我的團序 they bring the board back on that day.
+  // Day tabs switch the board; from 我的 they bring the board back on that day.
   await page.tap('#day2');
   assert.equal(await page.eval(`document.getElementById('day2').getAttribute('aria-pressed') + document.getElementById('pickView').hidden`), 'truefalse');
   await page.tap('.block[data-id="d2-coldrain"]');
@@ -1547,7 +1547,7 @@ test('light/dark icon in the header flips the theme, and flipping back to what t
 });
 
 
-test('no × buttons: tap a 我的團序 item for its card (remove from there); tap outside to close the card', { skip: SKIP }, async () => {
+test('no × buttons: tap a 我的 item for its card (remove from there); tap outside to close the card', { skip: SKIP }, async () => {
   const main = await origin();
   const page = await open(`${main.base}/${SLUG}/`);
   await page.tap('.block[data-id="d1-nell"]');
@@ -1655,13 +1655,13 @@ test('megaport in English: labels, stage and artist names switch, and it is reme
     sub: document.getElementById('topSub').textContent,
     btn: document.getElementById('langBtn').textContent,
   }));
-  assert.deepEqual(en, { tab: 'My Picks', stage: 'SOUTHERN OVERLORD', block: 'The Chairs', word: 'Megaport', sub: 'Mar 21–22 · Kaohsiung Pier-2', btn: '中' });
+  assert.deepEqual(en, { tab: 'Picks', stage: 'SOUTHERN OVERLORD', block: 'The Chairs', word: 'Megaport', sub: 'Mar 21–22 · Kaohsiung Pier-2', btn: '中' });
   await page.reload();
   await page.until(() => document.querySelectorAll('#grid .block').length > 0);
   assert.equal(await page.eval(`document.documentElement.lang`), 'en', 'language is remembered');
   await page.tap('#langBtn');
   await page.until(() => document.documentElement.lang !== 'en' && document.querySelectorAll('#grid .block').length > 0);
-  assert.equal(await page.eval(`document.querySelector('#tabMine b').textContent`), '我的團序');
+  assert.equal(await page.eval(`document.querySelector('#tabMine b').textContent`), '我的');
   await closePage(page);
   await main.close();
 });
@@ -1926,7 +1926,7 @@ const LU_READY = () => document.querySelectorAll('.lu-tile').length > 0;
 // megaport2027 with made-up acts added after the real ones, long enough for the search field.
 const LONG_EXTRA = 18;
 function longLineup(slug) {
-  const e = loadEvent('megaport2027');
+  const e = lineupEvent();
   e.slug = slug;
   e.event = { ...e.event, slug, urls: { ...e.event.urls, site: `https://chiparashi.tw/${slug}/` } };
   e.lineup = [...e.lineup, ...Array.from({ length: LONG_EXTRA }, (_, i) => ({ name: `Test Act ${i + 1}`, page: `https://megaportfest.com/portfolio-item/test-act-${i + 1}/`, links: {}, added: '2026-11-01' }))];
@@ -1935,8 +1935,8 @@ function longLineup(slug) {
 test('lineup page: the acts in the festival’s order; a tap or a long press opens the card with the festival’s links; readable at 390 and 320 px', { skip: SKIP }, async () => {
   const main = await origin();
   // In the page's order: the newest announcement first.
-  const { artists } = loadEvent('megaport2027');
-  const lineup = lineupOrder(loadEvent('megaport2027').lineup);
+  const { artists } = lineupEvent();
+  const lineup = lineupOrder(lineupEvent().lineup);
   const cardOpen = () => !document.getElementById('lpCard').hidden;
   for (const [width, theme] of [[390, 'dark'], [320, 'light']]) {
     const page = await chrome.newPage({ width, height: 844, touch: true });
@@ -2060,8 +2060,8 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
 test('lineup page without JavaScript: the acts, then each act’s intro, sources and links to read; its Markdown copy in the headers', { skip: SKIP }, async () => {
   const main = await origin();
   // In the page's order: the newest announcement first.
-  const { artists } = loadEvent('megaport2027');
-  const lineup = lineupOrder(loadEvent('megaport2027').lineup);
+  const { artists } = lineupEvent();
+  const lineup = lineupOrder(lineupEvent().lineup);
   for (const width of [390, 320]) {
     const page = await chrome.newPage({ width, height: 844 });
     await page.send('Emulation.setScriptExecutionDisabled', { value: true });
@@ -2096,7 +2096,7 @@ test('lineup page without JavaScript: the acts, then each act’s intro, sources
 
 test('a long lineup gets search at the bottom: Chinese or English names, a line when nothing matches, the last act clear of the field', { skip: SKIP }, async () => {
   const main = await origin();
-  const total = loadEvent('megaport2027').lineup.length + LONG_EXTRA;
+  const total = lineupEvent().lineup.length + LONG_EXTRA;
   const page = await open(`${main.base}/lineuplong/`, { ready: LU_READY });
   const shown = () => [...document.querySelectorAll('.lu-tile')].filter((li) => !li.hidden).map((li) => li.querySelector('b').textContent);
   const query = (q) => page.eval((v) => { const s = document.getElementById('luSearch'); s.value = v; s.dispatchEvent(new Event('input')); }, q);
@@ -2140,8 +2140,8 @@ test('a long lineup gets search at the bottom: Chinese or English names, a line 
 
 test('想看: a button on each act marks it, the count sits at the bottom, kept on this device; a mark is not a tap on the act', { skip: SKIP }, async () => {
   const main = await origin();
-  const { event: ev } = loadEvent('megaport2027');
-  const lineup = lineupOrder(loadEvent('megaport2027').lineup);
+  const { event: ev } = lineupEvent();
+  const lineup = lineupOrder(lineupEvent().lineup);
   const demoEv = loadEvent(ev.demo).event;
   const last = lineup.length - 1;
   const page = await open(`${main.base}/megaport2027/`, { ready: LU_READY, width: 320, theme: 'light' });
@@ -2308,7 +2308,7 @@ test('想看 marks join the picks once the timetable is out: once, with a line s
   const want = JSON.stringify({ v: 1, ids: ['fire-ex', 'linked', 'gone'] });
   const page = await open(`${main.base}/wantexample/`, { seed: { 'fp:wantexample:onboard': '1', 'fp:wantexample:install-hint': FULL, 'fp:wantexample:want': want } });
   await page.until(() => document.getElementById('toast').classList.contains('show'));
-  assert.equal(await page.eval(`document.getElementById('toast').textContent`), '已把 2 組想看排進團序');
+  assert.equal(await page.eval(`document.getElementById('toast').textContent`), '已把 2 組想看排進「我的」');
   const picks = () => JSON.parse(localStorage.getItem('fp:wantexample:picks') || '{"picks":[]}').picks.sort();
   assert.deepEqual(await page.eval(picks), [ids.fire, ids.linked].sort());
   assert.equal(await page.eval(`localStorage.getItem('fp:wantexample:want-moved')`), '1');
@@ -2327,7 +2327,7 @@ test('想看 marks join the picks once the timetable is out: once, with a line s
 test('lineup page: offline after the first visit, at once on a network that never answers, the 想看 marks kept', { skip: SKIP }, async () => {
   const root = path.join(tmp, 'lu-offline');
   process.env.FP_BUILD = 'e2e-lu1';
-  try { build('megaport2027', { out: root, artifactOut: path.join(tmp, 'lu-offline-art') }); } finally { delete process.env.FP_BUILD; }
+  try { buildEvent(lineupEvent(), { out: root, artifactOut: path.join(tmp, 'lu-offline-art') }); } finally { delete process.env.FP_BUILD; }
   const srv = await serve({ root, port: 0 });
   servers.push(srv); // closed after the tests even if this one fails before going offline
   const base = `http://127.0.0.1:${srv.port}`;
@@ -2433,7 +2433,7 @@ test('a long sheet opens at its top: the 關於 sheet starts at its title, not a
   await closePage(page);
 });
 
-test('我的團序 footer: 關於・自己做一個 and 隱私說明 side by side; the 關於 sheet shows the features and questions, in Chinese and English', { skip: SKIP }, async () => {
+test('我的 footer: 關於・自己做一個 and 隱私說明 side by side; the 關於 sheet shows the features and questions, in Chinese and English', { skip: SKIP }, async () => {
   const main = await origin();
   for (const [slug, lng, width] of [[SLUG, 'zh', 390], [SLUG, 'zh', 320], [MP, 'en', 320]]) {
     const page = await chrome.newPage({ width, height: 844 });
@@ -2476,3 +2476,130 @@ test('我的團序 footer: 關於・自己做一個 and 隱私說明 side by sid
   await main.close();
 });
 
+
+// The planner on a sample layout, while the acts are announced but not their stages or times (event.json "tryout").
+const CLOCKS = () => [document.body.innerText, ...[...document.querySelectorAll('[aria-label], [title]')].map((e) => `${e.getAttribute('aria-label') || ''} ${e.title}`)].join('\n').match(/\b\d{1,2}:\d{2}\b/g) || [];
+const TRY_SEEN = { 'fp:megaport2027:onboard': '1', 'fp:megaport2027:onboard-tbc': '1', 'fp:megaport2027:install-hint': FULL };
+let tryRoot;
+const trySite = () => {
+  if (!tryRoot) { tryRoot = path.join(tmp, 'tryout'); process.env.FP_BUILD = 'e2e-try'; try { build('megaport2027', { out: tryRoot, artifactOut: path.join(tmp, 'tryout-art') }); } finally { delete process.env.FP_BUILD; } }
+  return serve({ root: tryRoot, port: 0 });
+};
+test('sample layout: pick, clash, draw and 陣容 work, every stage and set says it is not announced, and no clock time shows anywhere', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  const base = `http://127.0.0.1:${srv.port}`;
+  try {
+    const page = await open(`${base}/megaport2027/`, { seed: TRY_SEEN });
+    const clean = async (where) => assert.deepEqual(await page.eval(CLOCKS), [], where);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.sh')].filter((h) => !h.textContent.includes('暫定')).length), 0, 'every stage: 暫定');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#grid .block .tm')].filter((h) => !h.textContent.startsWith('待公布')).length), 0, 'every set: 待公布');
+    // The line sits right under the stage names, and stays there, readable, however the board is scrolled.
+    const note = () => { const n = document.querySelector('.tbc-note'); const s = n.querySelector('b').getBoundingClientRect(); return { text: n.textContent, under: Math.abs(n.getBoundingClientRect().top - document.querySelector('.sh').getBoundingClientRect().bottom) < 1, inView: s.left >= 0 && s.right <= innerWidth }; };
+    const want = { text: '舞台和時間尚未公布', under: true, inView: true };
+    assert.deepEqual(await page.eval(note), want);
+    await page.eval(() => document.getElementById('board').scrollTo(300, 200));
+    assert.deepEqual(await page.eval(note), want, 'scrolled down and right');
+    await page.eval(() => document.getElementById('board').scrollTo(0, 0));
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#grid .block')].filter((b) => b.textContent.includes('♫')).map((b) => b.dataset.id).sort()), ['act-a0', 'act-the-hu'], 'the sets whose card plays music');
+    await clean('board');
+    const [a, b] = await page.eval(() => {
+      const r = [...document.querySelectorAll('#grid .block')].map((x) => ({ id: x.dataset.id, t: x.offsetTop, h: x.offsetHeight, c: x.parentElement }));
+      return [r[0].id, r.find((y) => y.c !== r[0].c && y.t < r[0].t + r[0].h && r[0].t < y.t + y.h).id];
+    });
+    for (const id of [a, b]) await page.tap(`.block[data-id="${id}"]`);
+    await page.tap('#tabMine');
+    await page.until(() => !!document.querySelector('.draw'));
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mineIn .pill')].every((x) => x.textContent.endsWith('暫定'))), true);
+    await clean('我的');
+    await page.tap('.draw');
+    await page.tap('[data-act="spin"]');
+    await page.until(() => !!document.querySelector('[data-act="accept"]') && !document.getElementById('lotResult').hidden, { ms: 9000 });
+    assert.match(await page.eval(() => document.getElementById('lotResult').textContent), /示範抽籤，時間表公布後再抽一次/);
+    await clean('draw');
+    await page.tap('[data-act="accept"]');
+    await page.until(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).prefs.length === 1, { ms: 5000 });
+    assert.equal(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).tbc), true);
+    await page.until(() => document.getElementById('sheet').hidden, { ms: 5000 });
+    // 陣容: newest announcement first; 想看 is a pick; the name opens the card.
+    await page.tap('#tabActs');
+    const rows = await page.eval(() => ({ heads: [...document.querySelectorAll('#actsIn h2')].map((h) => h.textContent), n: document.querySelectorAll('.act').length, on: document.querySelectorAll('.act-want[aria-pressed="true"]').length, foot: document.querySelector('.acts-foot').textContent }));
+    assert.equal(rows.n, loadEvent('megaport2027').tryout.length);
+    assert.equal(rows.on, 2);
+    assert.match(rows.heads[0], /公布$/);
+    assert.match(rows.foot, /這是非官方的排團工具。/);
+    await page.eval(() => document.querySelector('.act[data-id="act-the-hu"] .act-want').click());
+    assert.equal(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).picks.includes('act-the-hu')), true);
+    await clean('陣容');
+    await page.eval(() => document.querySelector('.act[data-id="act-enno-cheng"] .act-open').click());
+    await page.until(() => !document.getElementById('lpCard').hidden);
+    assert.match(await page.eval(() => document.getElementById('lpCard').textContent), /舞台和時間待公布/);
+    await clean('card');
+    // Where to listen and where to follow the act are two blocks; the players take the place of the streaming links.
+    await page.eval(() => document.getElementById('lpBackdrop').click());
+    await page.eval(() => document.querySelector('.act[data-id="act-the-hu"] .act-open').click());
+    await page.until(() => !!document.querySelector('#lpEmbed iframe'));
+    const blocks = () => ({ players: [...document.querySelectorAll('#lpEmbed [data-emb]')].map((b) => b.textContent), links: [...document.querySelectorAll('#lpPlat a')].length, social: [...document.querySelectorAll('#lpSocial a')].map((a) => a.textContent), heads: [...document.querySelectorAll('.lp-sec')].filter((h) => !h.hidden).map((h) => h.textContent) });
+    assert.deepEqual(await page.eval(blocks), { players: ['Spotify', 'Apple Music', 'YouTube'], links: 0, social: ['IG', 'Facebook', '官方網站'], heads: ['串流', '社群與官網'] });
+    // Increase Contrast: a solid bar.
+    await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-contrast', value: 'more' }] });
+    assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.dock .tabbar')).backdropFilter), 'none');
+    await closePage(page);
+    // Without players (offline, or a page that cannot load them) the streaming links stand in their own row, inside the card.
+    const plain = await open(`${base}/megaport2027/`, { seed: TRY_SEEN, width: 390 });
+    await plain.eval(() => { FP_EVENT.features.embeds = false; document.getElementById('tabActs').click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); });
+    const rows2 = await plain.eval(() => ({ listen: [...document.querySelectorAll('#lpPlat a')].map((a) => a.textContent), social: [...document.querySelectorAll('#lpSocial a')].map((a) => a.textContent), inside: [...document.querySelectorAll('.lp-plat a')].every((a) => a.getBoundingClientRect().right <= a.parentElement.getBoundingClientRect().right && a.scrollWidth <= a.clientWidth + 1) }));
+    assert.deepEqual(rows2, { listen: ['Spotify', 'Apple Music', 'YouTube'], social: ['IG', 'Facebook', '官方網站'], inside: true });
+    await closePage(plain);
+    // English: no Chinese left in the page's own words.
+    const en = await open(`${base}/megaport2027/`, { seed: { ...TRY_SEEN, 'fp:megaport2027:lang': 'en' }, width: 320 });
+    assert.deepEqual(await en.eval(() => ['.tbc-note', '.sh .tbd', '#grid .tm', '#tabActs b'].map((s) => document.querySelector(s).textContent).filter((x) => /[\u4e00-\u9fff]/.test(x))), []);
+    assert.ok(await en.eval(() => document.documentElement.scrollWidth <= 320));
+    await closePage(en);
+  } finally { await srv.close(); }
+});
+
+test('from the lineup page to the sample layout to the timetable: 想看 becomes picks, everyone sees the note once, picks stay and sample decisions go', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'try-swap');
+  const art = path.join(tmp, 'try-swap-art');
+  const as = (id, ev) => { process.env.FP_BUILD = id; try { buildEvent(ev, { out: root, artifactOut: art }); } finally { delete process.env.FP_BUILD; } };
+  as('e2e-1', lineupEvent());
+  const srv = await serve({ root, port: 0 });
+  const url = `http://127.0.0.1:${srv.port}/megaport2027/`;
+  const saved = () => JSON.parse(localStorage.getItem('fp:megaport2027:picks'));
+  const becomes = (page, id) => page.until((x) => document.querySelectorAll('#grid .block').length > 0 && FP_EVENT.build === x, { args: [id], ms: 15000 });
+  try {
+    // Two acts on one bill (美秀集團 ft. 王識賢) are one set.
+    const page = await open(url, { ready: LU_READY, onboard: true, seed: { 'fp:megaport2027:want': JSON.stringify({ v: 1, ids: ['the-hu', '美秀集團', '王識賢'] }), 'fp:megaport2027:install-hint': FULL } });
+    await page.until(() => navigator.serviceWorker.controller !== null, { ms: 10000 });
+    await page.until(async () => (await caches.keys()).includes('fp-megaport2027-e2e-1'));
+    as('e2e-2', loadEvent('megaport2027'));
+    await page.reload();
+    await becomes(page, 'e2e-2');
+    assert.deepEqual((await page.eval(saved)).picks.sort(), ['act-a0', 'act-the-hu']);
+    assert.equal(await page.eval(() => caches.keys().then((k) => k.join())), 'fp-megaport2027-e2e-2', 'the lineup page’s copy is gone');
+    await onStep(page, '先玩玩看怎麼排團');
+    assert.match(await page.eval(() => document.getElementById('sheet').textContent), /陣容已公布，舞台、順序和時間都還沒公布/);
+    for (let i = 0; i < 4 && !(await page.eval(() => document.getElementById('sheet').hidden)); i++) { await page.eval(() => document.querySelector('#sheet .primary').click()); await sleep(400); }
+    await page.reload();
+    await becomes(page, 'e2e-2');
+    await sleep(500);
+    assert.doesNotMatch(await page.eval(() => (document.getElementById('sheet').hidden ? '' : document.getElementById('sheet').textContent)), /還沒公布/, 'once');
+    await page.eval(() => { const p = JSON.parse(localStorage.getItem('fp:megaport2027:picks')); localStorage.setItem('fp:megaport2027:picks', JSON.stringify({ ...p, prefs: ['act-the-hu'] })); });
+    // The timetable is out: the same ids, real stages and times.
+    const e = loadEvent('megaport2027');
+    const { status, tryout: sample, ...ev } = e.event;
+    const plan = tryoutPlanner(e);
+    e.event = { ...ev, days: sample.days.map((d) => ({ ...d, start: '12:00', end: '22:00' })), stages: sample.stages, rules: { ...ev.rules, bioSource: undefined } };
+    const later = (t) => `${String(Number(t.slice(0, 2)) + 13).padStart(2, '0')}${t.slice(2)}`;
+    e.schedule = plan.schedule.map(({ added, ...s }) => ({ ...s, start: later(s.start), end: later(s.end) }));
+    as('e2e-3', e);
+    await page.reload();
+    await becomes(page, 'e2e-3');
+    assert.equal(await page.eval(() => document.querySelectorAll('.tbc-note, #tabActs, .tbd').length), 0);
+    assert.ok(await page.eval(() => document.querySelector('.block[data-id="act-the-hu"]').classList.contains('sel') && document.querySelector('.block[data-id="act-a0"]').classList.contains('sel')), 'picks stay');
+    await page.tap('.block[data-id="act-sim"]');
+    const now = await page.eval(saved);
+    assert.deepEqual([now.picks.sort(), now.prefs, now.tbc], [['act-a0', 'act-sim', 'act-the-hu'], [], undefined], 'decisions made on the sample are gone');
+    await closePage(page);
+  } finally { await srv.close(); }
+});

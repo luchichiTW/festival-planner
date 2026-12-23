@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { loadEvent } from './validate.mjs';
 
 const UA = { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'accept-language': 'en' };
-const get = async (url, opts = {}) => {
+export const get = async (url, opts = {}) => {
   for (let i = 0; i < 3; i++) {
     const r = await fetch(url, { headers: UA, ...opts }).catch((e) => ({ ok: false, status: 0, error: e }));
     if (r.status !== 429 && r.status !== 0) return r;
@@ -20,11 +20,11 @@ const get = async (url, opts = {}) => {
   }
   return { ok: false, status: 429 };
 };
-const text = async (url) => { const r = await get(url); return r.ok ? r.text() : ''; };
-const json = async (url) => { const r = await get(url); return r.ok ? r.json() : null; };
+export const text = async (url) => { const r = await get(url); return r.ok ? r.text() : ''; };
+export const json = async (url) => { const r = await get(url); return r.ok ? r.json() : null; };
 // Loose title match: lower case, no spaces or punctuation; either contains the other. Video titles often carry the
 // song inside brackets (【神岡】, 「c r a z y」), so compare with the brackets' contents kept and with them dropped.
-const squash = (t) => String(t || '').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+export const squash = (t) => String(t || '').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
 const unbracket = (t) => String(t || '').replace(/[(（\[【「][^)）\]】」]*[)）\]】」]/g, '');
 const sameTitle = (a, b) => [[squash(a), squash(b)], [squash(unbracket(a)), squash(unbracket(b))]]
   .some(([x, y]) => !!x && !!y && (x.includes(y) || y.includes(x)));
@@ -34,7 +34,7 @@ const idFrom = {
   apple: (u) => (u || '').match(/\/(\d+)(?:\?.*)?$/)?.[1],
 };
 const channelCache = new Map();
-async function channelOf(url) {
+export async function channelOf(url) {
   if (!url) return null;
   const direct = url.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/);
   if (direct) return direct[1];
@@ -68,6 +68,8 @@ async function check(name, entry, key, id) {
       if (artist && !artists.includes(artist)) err(`不是這位藝人的歌（Spotify 藝人 ${artists.join('、') || '不明'}，連結是 ${artist}）`);
       if (!artist) warn('沒有 Spotify 藝人連結可以比對');
     }
+  // A whole-artist player: the name on Spotify is the act's (spelled its own way: a person looks when it is not).
+    if (kind === 'artist' && !sameTitle(name, out.got)) warn(`Spotify 上的名字是「${out.got}」`);
   } else if (key === 'appleMusicSong' || key === 'appleMusic') {
     const [album, song] = String(id).split('?i=');
     const d = await json(`https://itunes.apple.com/lookup?id=${song || album}&country=tw`);
@@ -100,8 +102,11 @@ async function check(name, entry, key, id) {
 }
 
 export async function checkEmbeds(slug) {
-  const { artists } = loadEvent(slug);
-  const jobs = Object.entries(artists).flatMap(([name, a]) => Object.entries(a.embeds || {}).map(([k, id]) => () => check(name, a, k, id)));
+  const { artists, lineup } = loadEvent(slug);
+  // The channel the festival links to, for an act still on its lineup page (data/lineup.json).
+  const listed = new Map(lineup.map((a) => [a.name, a.links?.youtube]));
+  const withChannel = (name, a) => (a.links?.youtube || !listed.get(name) ? a : { ...a, links: { ...a.links, youtube: listed.get(name) } });
+  const jobs = Object.entries(artists).flatMap(([name, a]) => Object.entries(a.embeds || {}).map(([k, id]) => () => check(name, withChannel(name, a), k, id)));
   const results = [];
   let next = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {

@@ -7,6 +7,10 @@
   const EVT = window.FP_EVENT;
   const DATA = window.FP_DATA;
   const PX = 2; // px per minute
+  // event.json "tryout": the acts are announced, their stages, order and times are not. The board works (pick, clash,
+  // draw) with a sample layout (data/tryout.json). Every stage says 暫定 and no clock time is ever shown, so no picture
+  // of it can pass for the festival's timetable.
+  const TBC = !!EVT.tryout;
   const key = (name) => `fp:${EVT.slug}:${name}`;
   const KEY_HINT = key('hint-seen');
   const KEY_PICKS = key('picks');
@@ -18,8 +22,13 @@
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
   const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const span = (s, sep = '–') => (TBC ? t('時間待公布') : `${fmt(s.start)}${sep}${fmt(s.end)}`);
   const fmt = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Sets whose card can play music: a ♫ on the sample layout and in 陣容 (website only, where the players are).
+  const hears = (s) => !!(EVT.features?.embeds && EVT.mode !== 'artifact') && [s.name, ...(ARTISTS[s.name]?.members || splitArtists(s.name))].some((n) => Object.keys(ARTISTS[n]?.embeds || {}).length);
+  // A stage's name beside a set: 暫定 after it while the festival has not said who plays where.
+  const stageName = (st) => esc(st.short) + (TBC ? `<i class="tbd">${t('暫定')}</i>` : '');
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
   // Language: Chinese unless the visitor picked English with EN／中 (offered when event.json "languages" has "en";
   // the choice is remembered, switching reloads the page). Not guessed from the browser: search engines render pages
@@ -67,7 +76,7 @@
   // Board order: day, stage, start. Backup links don't depend on it — they use each show's permanent seq.
   const SHOWS = DATA.schedule.map((r) => ({
     id: r.id, seq: r.seq, day: r.day, stage: STAGES[STAGE_AT.get(r.stage)], si: STAGE_AT.get(r.stage),
-    start: toMin(r.start), end: toMin(r.end), name: r.name, note: (lang === 'en' && r.noteEn) || r.note || '', noteZh: r.note || '', en: r.en || '', alias: r.alias || '',
+    start: toMin(r.start), end: toMin(r.end), added: r.added || '', name: r.name, note: (lang === 'en' && r.noteEn) || r.note || '', noteZh: r.note || '', en: r.en || '', alias: r.alias || '',
     label: lang === 'en' && r.en ? r.en : r.name, // what the page shows; name stays the data key
   })).sort((a, b) => a.day - b.day || a.si - b.si || a.start - b.start);
   const BYID = new Map(SHOWS.map((s) => [s.id, s]));
@@ -83,7 +92,7 @@
   // board has ended and the whole timetable can be tried out. Website only; without it a past event looks ended.
   const TRYING = EVT.mode !== 'artifact' && new URLSearchParams(location.search).has('try');
   function festNow() {
-    if (TRYING) return { iso: '', min: 0 };
+    if (TRYING || TBC) return { iso: '', min: 0 };
     try {
       const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
         timeZone: EVT.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -130,10 +139,12 @@
     const raw = JSON.parse(store.get(KEY_PICKS) || 'null');
     const arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.picks) ? raw.picks : []);
     arr.forEach((id) => { if (BYID.has(id)) picks.add(id); });
-    if (raw && Array.isArray(raw.prefs)) raw.prefs.forEach((id) => { if (picks.has(id)) prefs.add(id); });
+    // Picks made on the sample layout (tbc) stay when the timetable comes out; what was decided or drawn for its made-up
+    // clashes does not.
+    if (raw && Array.isArray(raw.prefs) && (TBC || !raw.tbc)) raw.prefs.forEach((id) => { if (picks.has(id)) prefs.add(id); });
     if (raw && typeof raw.t === 'number') stamp = raw.t;
   } catch (e) { /* unreadable copy: start empty */ }
-  const savePicks = () => store.set(KEY_PICKS, JSON.stringify({ v: 1, picks: [...picks], prefs: [...prefs], t: stamp }));
+  const savePicks = () => store.set(KEY_PICKS, JSON.stringify({ v: 1, picks: [...picks], prefs: [...prefs], t: stamp, ...(TBC ? { tbc: true } : {}) }));
   // Acts marked 想看 on the lineup page (core/lineup.js) before the timetable was out: their sets join the picks, once.
   // EVT.wants (website only, from data/lineup.json): an act's id → its sets.
   let wantMoved = 0;
@@ -154,7 +165,7 @@
   const state = { view: 'pick', day: DAY_NUMS[0] };
   try {
     const v = JSON.parse(store.get(KEY_VIEW) || '{}');
-    if (v.view === 'mine' || v.view === 'pick') state.view = v.view;
+    if (v.view === 'mine' || v.view === 'pick' || (v.view === 'acts' && $('actsView'))) state.view = v.view;
     if (DAYS[v.day]) state.day = v.day;
   } catch (e) { /* unreadable view: defaults */ }
   const today = festNow();
@@ -231,8 +242,10 @@
   // Chinese, Japanese or Korean in a name: keep its words whole (styles.css .cjk). Not for Thai, which WebKit then
   // can't break between words at all.
   const CJK = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]/;
-  // A Thai word in a timetable block stays whole and breaks from what follows it: ผ้าอ้อม / 99999.
-  const blockName = (label) => esc(label).replace(/[\u0e00-\u0e7f]+/g, (w) => `<span class="nb">${w}</span><wbr>`);
+  // A Thai word in a timetable block stays whole and breaks from what follows it: ผ้าอ้อม / 99999. So does a name with a
+  // dot inside: 馬克 / SAVAGE.M.
+  const blockName = (label) => esc(label).replace(/[\u0e00-\u0e7f]+/g, (w) => `<span class="nb">${w}</span><wbr>`)
+    .replace(/[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)+/g, (w) => `<wbr><span class="nb">${w}</span>`);
   function renderGrid() {
     const d = DAYS[state.day];
     grid.innerHTML = '';
@@ -241,15 +254,21 @@
     grid.style.setProperty('--hour', 60 * PX + 'px');
 
     grid.append(el('div', 'corner'));
+    if (TBC) { // right under the stage names, and stays there with them while the board scrolls
+      grid.classList.add('tbc');
+      const note = el('p', 'tbc-note');
+      note.innerHTML = `<span><b>${t('舞台和時間尚未公布')}</b></span>`;
+      grid.append(note);
+    }
     for (const st of STAGES) {
       const h = el('div', 'sh' + (st.long ? ' long' : ''));
       h.style.setProperty('--c', st.c);
-      h.innerHTML = `<b>${esc(st.name)}</b>`;
+      h.innerHTML = `<b>${esc(st.name)}</b>${TBC ? `<small class="tbd">${t('暫定')}</small>` : ''}`;
       grid.append(h);
     }
 
     const times = el('div', 'times');
-    for (let m = Math.ceil(d.start / 60) * 60; m <= d.end; m += 60) {
+    for (let m = Math.ceil(d.start / 60) * 60; m <= d.end && !TBC; m += 60) {
       const t = el('span', 'hl');
       const y = (m - d.start) * PX;
       t.textContent = String(m / 60);
@@ -270,12 +289,12 @@
         b.dataset.id = s.id;
         b.style.top = (s.start - d.start) * PX + 2 + 'px';
         b.style.height = (s.end - s.start) * PX - 4 + 'px';
-        b.title = `${s.note ? s.note + '｜' : ''}${s.label}　${fmt(s.start)}–${fmt(s.end)}`;
-        b.setAttribute('aria-label', t('{name}，{stage}，{start} 到 {end}', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }));
+        b.title = `${s.note ? s.note + '｜' : ''}${s.label}　${span(s)}`;
+        b.setAttribute('aria-label', TBC ? t('{name}，暫定 {stage}，舞台和時間待公布', { name: s.label, stage: st.short }) + (hears(s) ? t('，可試聽') : '') : t('{name}，{stage}，{start} 到 {end}', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }));
         b.innerHTML =
           (s.note ? `<span class="nt${CJK.test(s.note) ? ' cjk' : ''}">${esc(s.note)}</span>` : '') +
           `<span class="nm${s.label.length > 18 ? ' sm' : ''}${CJK.test(s.label) ? ' cjk' : ''}">${blockName(s.label)}</span>` +
-          `<span class="tm">${fmt(s.start)}–${fmt(s.end)}</span>`;
+          `<span class="tm">${TBC ? t('待公布') : span(s)}${TBC && hears(s) ? ' ♫' : ''}</span>`;
         col.append(b);
         blockEls.set(s.id, b);
       }
@@ -446,7 +465,7 @@
   /* ---------- where the picks are kept (cloud.js may take this over) ---------- */
   const sync = {
     state: 'local',
-    text: EVT.mode === 'artifact'
+    text: TBC && EVT.mode === 'artifact' ? t('這是預覽版，選的團只存在這個瀏覽器裡。') : EVT.mode === 'artifact'
       ? t('團序存在這個瀏覽器裡，換裝置或清除瀏覽資料就會不見。建議複製一份備份連結存著。')
       : t('團序存在這台裝置裡，換手機或清除瀏覽資料就會不見。建議複製一份備份連結存著。'),
   };
@@ -479,9 +498,9 @@
       ? `<button type="button" class="choose" data-choose="${s.id}">${t('去這團')}</button>`
       : opt.chosen ? `<span class="go-tag">${t('要去')}</span>` : '';
     return `<article class="item${opt.choosable ? ' choosable' : ''}" data-id="${s.id}"${opt.choosable ? ` data-choose="${s.id}"` : ''} style="--c:${s.stage.c}">
-      <div class="it"><b>${fmt(s.start)}</b><span>${fmt(s.end)}</span></div>
+      <div class="it">${TBC ? `<span class="it-tbc">${t('待公布')}</span>` : `<b>${fmt(s.start)}</b><span>${fmt(s.end)}</span>`}</div>
       <div class="im">
-        <div class="imeta"><span class="pill">${esc(s.stage.short)}</span><span class="dur">${t('{n} 分', { n: s.end - s.start })}</span>${extra}</div>
+        <div class="imeta"><span class="pill">${stageName(s.stage)}</span>${TBC ? '' : `<span class="dur">${t('{n} 分', { n: s.end - s.start })}</span>`}${extra}</div>
         <h3>${esc(s.label)}</h3>
         ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
       </div>
@@ -492,7 +511,7 @@
     return `<div class="alt-row" data-id="${s.id}" style="--c:${s.stage.c}">
       <button type="button" class="alt-main" data-choose="${s.id}" aria-label="${esc(t('改去 {name}', { name: s.label }))}">
         <span class="alt-label">${t('備選')}</span>
-        <span class="alt-time">${fmt(s.start)}–${fmt(s.end)}</span>
+        <span class="alt-time">${TBC ? '' : span(s)}</span>
         <span class="alt-name">${esc(s.label)}</span>
         <span class="alt-act">${t('改去這團')}</span>
       </button>
@@ -500,6 +519,7 @@
   }
 
   function gapHTML(gap) {
+    if (TBC) return '';
     if (gap <= 0) return `<div class="gap tight">${t('無縫接下一團')}</div>`;
     if (gap <= 10) return `<div class="gap tight">${t('{n} 分鐘換場，提早移動', { n: gap })}</div>`;
     return `<div class="gap">${t('空檔 {d}', { d: dur(gap) })}</div>`;
@@ -509,7 +529,7 @@
     const out = [];
     const perDay = DAY_NUMS.map((n) => `${DAYS[n].label} ${[...picks].filter((id) => BYID.get(id).day === n).length}`).join('・');
     const k = conflictCount();
-    out.push(`<div class="mine-head"><div class="mine-sum"><b>${t('我的團序')}</b><span>${t('已選 {n} 團（{days}）', { n: picks.size, days: perDay })}${k ? ` · <button type="button" class="warn">${t('{n} 處撞團', { n: k })}</button>` : ''}</span><span>${esc(subtitle)}</span></div></div>`);
+    out.push(`<div class="mine-head"><div class="mine-sum"><b>${t('我的')}</b><span>${t('已選 {n} 團（{days}）', { n: picks.size, days: perDay })}${k ? ` · <button type="button" class="warn">${t('{n} 處撞團', { n: k })}</button>` : ''}</span><span>${esc(subtitle)}</span></div></div>`);
     for (const day of DAY_NUMS) {
       const d = DAYS[day];
       const cl = clusters(day);
@@ -536,8 +556,9 @@
       out.push('</section>');
     }
     const actions = [];
-    if (picks.size && hasBigInt) actions.push(`<button type="button" class="pill-btn" id="backupBtn">${t('複製備份連結')}</button>`);
-    if (hasBigInt) actions.push(`<button type="button" class="pill-btn quiet" id="importBtn">${t('從備份連結還原')}</button>`);
+    const backup = hasBigInt && !(TBC && EVT.mode === 'artifact'); // a preview has no page a link could go back to
+    if (picks.size && backup) actions.push(`<button type="button" class="pill-btn" id="backupBtn">${t('複製備份連結')}</button>`);
+    if (backup) actions.push(`<button type="button" class="pill-btn quiet" id="importBtn">${t('從備份連結還原')}</button>`);
     if (picks.size) actions.push(`<button type="button" class="pill-btn quiet" id="clearBtn">${t('清除全部')}</button>`);
     out.push(`<div class="keep"><p class="sync" id="syncNote" data-state="${sync.state}">${esc(sync.text)}</p>${actions.length ? `<div class="keep-actions">${actions.join('')}</div>` : ''}</div>`);
     out.push(`<p class="src">${esc(sourceNote)}</p>`);
@@ -546,7 +567,7 @@
     refreshStatus();
   }
 
-  // Festival-day status in 我的團序: 演出中 (with progress) and 已結束 (faded). Festival time.
+  // Festival-day status in 我的: 演出中 (with progress) and 已結束 (faded). Festival time.
   function showStatus(s, now) {
     const iso = DAYS[s.day].iso;
     if (!now.iso || now.iso < iso) return '';
@@ -633,12 +654,14 @@
   /* ---------- views & counts ---------- */
   const pickView = $('pickView');
   const mineView = $('mineView');
+  const actsView = $('actsView'); // 陣容: every act, newest first (event.json "tryout" only)
   const dayBtns = DAY_NUMS.map((n) => $('day' + n));
 
-  // The dock's tabs: one per festival day (that day's board) and 我的團序.
+  // The dock's tabs: one per festival day (that day's board) and 我的.
   function markTabs() {
     dayBtns.forEach((b, i) => b.setAttribute('aria-pressed', state.view === 'pick' && DAY_NUMS[i] === state.day ? 'true' : 'false'));
     $('tabMine').setAttribute('aria-pressed', state.view === 'mine' ? 'true' : 'false');
+    if (actsView) $('tabActs').setAttribute('aria-pressed', state.view === 'acts' ? 'true' : 'false');
   }
 
   function setView(v) {
@@ -646,9 +669,11 @@
     document.querySelector('.app').dataset.view = v;
     pickView.hidden = v !== 'pick';
     mineView.hidden = v !== 'mine';
+    if (actsView) actsView.hidden = v !== 'acts';
     markTabs();
     if (v === 'pick') updateEdge();
     if (v === 'mine') renderMine();
+    if (v === 'acts') renderActs();
     saveView();
   }
 
@@ -661,11 +686,48 @@
     saveView();
   }
 
-  // Count and clashes are the 我的團序 tab's second line: plain text that always fits, never a floating badge.
+  // Count and clashes are the 我的 tab's second line: plain text that always fits, never a floating badge.
   function updateCounts() {
     const k = conflictCount();
     $('mineSub').innerHTML = `${t('{n} 團', { n: picks.size })}${k ? ` · <span class="clash">${t('撞 {n}', { n: k })}</span>` : ''}`;
-    $('tabMine').setAttribute('aria-label', t('我的團序，已選 {n} 團', { n: picks.size }) + (k ? t('，{n} 處撞團', { n: k }) : ''));
+    $('tabMine').setAttribute('aria-label', t('我的，已選 {n} 團', { n: picks.size }) + (k ? t('，{n} 處撞團', { n: k }) : ''));
+  }
+
+  // 陣容: every act on the bill, the newest announced first. 想看 adds it to the picks; the name opens its card.
+  function renderActs() {
+    if (lang === 'en') { $('actsDisclaimer').textContent = EVT.tryout.disclaimerEn; $('actsSource').textContent = sourceNote; }
+    const list = [...SHOWS].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
+    let day = '';
+    $('actsIn').innerHTML = `<div class="acts-head"><b>${t('已公布陣容')}</b><span>${t('{n} 場演出・{date} 更新', { n: list.length, date: mmdd(EVT.dataDate) })}</span></div>`
+      + list.map((s) => {
+        const head = s.added !== day ? `${day ? '</ul>' : ''}<h2>${t('{date} 公布', { date: mmdd(s.added) })}</h2><ul class="acts-grid">` : '';
+        day = s.added;
+        const on = picks.has(s.id);
+        const en = s.en && lang !== 'en' ? `<i>${esc(s.en)}</i>` : '';
+        return `${head}<li class="act" data-id="${s.id}"><button type="button" class="act-open"><b>${esc(s.label)}</b>${en}${hears(s) ? `<small>♫ ${t('可試聽')}</small>` : ''}</button><button type="button" class="act-want" aria-pressed="${on}" aria-label="${esc(t('想看：{name}', { name: s.label }))}">${on ? '✓' : '＋'} ${t('想看')}</button></li>`;
+      }).join('') + '</ul>';
+  }
+  if (actsView) {
+    actsView.addEventListener('click', (e) => {
+      if (consumePress()) return;
+      const act = e.target.closest('.act');
+      if (!act) return;
+      const id = act.dataset.id;
+      if (!e.target.closest('.act-want')) { openArtist(id, act, false); return; }
+      if (picks.has(id)) picks.delete(id); else addPick(id);
+      commit();
+    });
+    $('tabActs').addEventListener('click', () => setView('acts'));
+  }
+  // Same list, only the marks change: the page keeps its place.
+  function refreshActs() {
+    if (!actsView || actsView.hidden) return;
+    actsView.querySelectorAll('.act').forEach((li) => {
+      const on = picks.has(li.dataset.id);
+      const b = li.querySelector('.act-want');
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = `${on ? '✓' : '＋'} ${t('想看')}`;
+    });
   }
 
   const commitHooks = [];
@@ -678,6 +740,7 @@
     renderNext();
     if (!lpCard.hidden && lpShowId) renderLpAct();
     if (state.view === 'mine') renderMine();
+    refreshActs();
     commitHooks.forEach((fn) => { try { fn(); } catch (e) { console.error('[fp] commit hook failed', e); } });
   }
 
@@ -703,7 +766,7 @@
       }
       setView('pick');
     }
-    if (state.day !== s.day) setDay(s.day);
+    if (state.day !== s.day || state.view !== 'pick') setDay(s.day);
     const b = blockEls.get(id);
     if (!b) return;
     const br = board.getBoundingClientRect();
@@ -793,7 +856,7 @@
     const en = s.en && !s.name.toLowerCase().includes(s.en.toLowerCase()) ? `<span class="sp-en">${mark(s.en, raw)}</span>` : '';
     return `<button type="button" class="sp-item" data-loc="${s.id}" style="--c:${s.stage.c}">
       <i></i><span class="sp-nm">${mark(s.name, raw)}${en}</span>
-      <span class="sp-meta">${d.label} · <span class="mono">${fmt(s.start)}</span> · ${esc(s.stage.short)}${tag}</span></button>`;
+      <span class="sp-meta">${TBC ? t('舞台和時間待公布') : `${d.label} · <span class="mono">${fmt(s.start)}</span> · ${esc(s.stage.short)}`}${tag}</span></button>`;
   }
   const spRes = $('spRes');
   const spInput = $('spInput');
@@ -919,7 +982,7 @@
     sheet.innerHTML = `<div class="grab"></div>
       <h2 id="sheetTitle">${t('撞團抽籤')}</h2>
       <p class="sub">${t('{n} 團撞在一起，交給運氣決定', { n: cands.length })}</p>
-      <div class="cands">${cands.map((s, i) => `<div class="cand" data-i="${i}" style="--c:${s.stage.c}"><span class="pill">${esc(s.stage.short)}</span><span class="cn">${esc(s.label)}</span><span class="ct">${fmt(s.start)}–${fmt(s.end)}</span></div>`).join('')}</div>
+      <div class="cands">${cands.map((s, i) => `<div class="cand" data-i="${i}" style="--c:${s.stage.c}"><span class="pill">${stageName(s.stage)}</span><span class="cn">${esc(s.label)}</span><span class="ct">${TBC ? '' : span(s)}</span></div>`).join('')}</div>
       <div class="lot-result" id="lotResult" hidden></div>
       <div class="sheet-actions" id="lotActions">
         <button type="button" class="ghost" data-act="close">${t('取消')}</button>
@@ -966,7 +1029,7 @@
     const r = $('lotResult');
     const L = EVT.lottery || {};
     const caption = lot.rigged ? (lang === 'en' && L.captionEn) || L.caption : '';
-    r.innerHTML = `<span>${esc(caption || t('就決定是你了'))}</span><b>${esc(s.label)}</b><small>${esc(s.stage.short)} · ${fmt(s.start)}–${fmt(s.end)}</small>`
+    r.innerHTML = `<span>${esc(caption || t('就決定是你了'))}</span><b>${esc(s.label)}</b><small>${TBC ? t('示範抽籤，時間表公布後再抽一次') : `${esc(s.stage.short)} · ${span(s)}`}</small>`
       + (lot.rigged && L.emoji && !reduceMotion() ? `<div class="lot-burst" aria-hidden="true">${Array.from({ length: 12 }, (_, k) => `<i style="--a:${k * 30}deg">${esc(L.emoji)}</i>`).join('')}</div>` : '');
     r.hidden = false;
     $('lotActions').innerHTML = `<button type="button" class="ghost" data-act="spin">${t('再抽一次')}</button><button type="button" class="primary" data-act="accept">${t('就去這團')}</button>`;
@@ -1135,7 +1198,7 @@
   });
 
   /* ---------- first visit: the walkthrough (the cards of 大港撞團) ---------- */
-  // A centred card, one step at a time: long-press for the artist card, 我的團序 and the map, then (website only,
+  // A centred card, one step at a time: long-press for the artist card, 我的 and the map, then (website only,
   // from pwa.js) adding it to the home screen. People who already used the
   // app — picks, or the old one-line hint dismissed — get only the add-on steps that are due (the home-screen step: up
   // to three times a day on a phone). 跳過 closes it;
@@ -1157,12 +1220,12 @@
       const E = window.FP_EMBED;
       const embeds = ARTISTS[s.name]?.embeds || {};
       const plats = E ? [...new Set(E.platforms.filter((k) => embeds[k]).map((k) => E.label(k)))] : [];
-      return `<p class="ob-desc">${t('長按任一演出，就能看表演者介紹、試聽串流音樂。')}</p>
+      return `<p class="ob-desc">${TBC && !playable() ? t('長按任一演出，就能看表演者介紹和官方連結。') : t('長按任一演出，就能看表演者介紹、試聽串流音樂。')}</p>
         <div class="ob-mock" aria-hidden="true">
-          <div class="lp-head" style="--c:${s.stage.c}"><span class="pill">${esc(s.stage.short)}</span><span class="lp-time">${fmt(s.start)} – ${fmt(s.end)}</span><span class="lp-dur">${t('{n} 分鐘', { n: s.end - s.start })}</span></div>
+          <div class="lp-head" style="--c:${s.stage.c}">${TBC ? `<span class="lp-time">${t('舞台和時間待公布')}</span>` : `<span class="pill">${esc(s.stage.short)}</span><span class="lp-time">${span(s, ' – ')}</span><span class="lp-dur">${t('{n} 分鐘', { n: s.end - s.start })}</span>`}</div>
           <p class="lp-name">${esc(s.label)}</p>
           ${plats.length > 1 ? `<div class="emb-seg ob-seg">${plats.map((p, i) => `<button type="button" tabindex="-1" aria-selected="${i === 0}">${esc(p)}</button>`).join('')}</div>` : ''}
-          ${playable() ? `<button type="button" class="ob-player ob-play" data-act="ob-play">▶ ${t('點一下試聽')}</button><div class="lp-embed ob-embed" hidden></div>` : `<div class="ob-player">♫ ${t('串流音樂預覽')}</div>`}
+          ${playable() ? `<button type="button" class="ob-player ob-play" data-act="ob-play">▶ ${t('點一下試聽')}</button><div class="lp-embed ob-embed" hidden></div>` : TBC ? '' : `<div class="ob-player">♫ ${t('串流音樂預覽')}</div>`}
         </div>`;
     },
     // The real player, only once tapped: nothing from YouTube, Spotify or Apple loads before that (see 隱私說明).
@@ -1182,11 +1245,21 @@
   function playable() {
     return !!(EVT.features && EVT.features.embeds && EVT.mode !== 'artifact' && window.FP_EMBED && ARTISTS[exampleShow().name]?.embeds);
   }
+  // First card on the sample layout: what is announced (the acts) and what is not (stages, order, times). Everyone sees
+  // it once, also people who already have picks (their 想看 from the lineup page).
+  const KEY_OB_TBC = key('onboard-tbc');
+  const OB_TBC = {
+    id: 'tbc',
+    icon: '🎲',
+    title: () => t('先玩玩看怎麼排團'),
+    body: () => `<p class="ob-desc">${t('陣容已公布，舞台、順序和時間都還沒公布。現在看到的是示範排法，舞台名稱先用 {year} 年的。', { year: EVT.tryout.stagesFrom })}</p><p class="ob-desc">${t('點一下選團，撞團可以抽籤。你選的團會留著，時間表公布後會換上官方的舞台和時間。')}</p>`,
+    seen: () => store.set(KEY_OB_TBC, '1'),
+  };
   const OB_MINE = {
     id: 'mine',
     icon: '🗺️',
     title: () => t('團序、時間表與地圖'),
-    body: () => `<p class="ob-desc">${t('切換「我的團序」看已選的團和撞團，撞在一起可以抽籤決定。')}${$('mapBtn') ? t(window.FP_VENUE?.info?.length ? '下方的 i 按鈕可以看場地圖和入場資訊。' : '下方的地圖按鈕可以看場地圖。') : ''}${hasBigInt ? t('換手機前，到「我的團序」按「複製備份連結」就能搬過去。') : ''}</p>`,
+    body: () => `<p class="ob-desc">${t('切換「我的」看已選的團和撞團，撞在一起可以抽籤決定。')}${$('mapBtn') ? t(window.FP_VENUE?.info?.length ? '下方的 i 按鈕可以看場地圖和入場資訊。' : '下方的地圖按鈕可以看場地圖。') : ''}${hasBigInt ? t('換手機前，到「我的」按「複製備份連結」就能搬過去。') : ''}</p>`,
   };
 
   function showStep(i) {
@@ -1214,7 +1287,7 @@
   function startOnboard() {
     if (!sheet.hidden) return; // a backup link's question is open: next time
     const returning = !!(store.get(KEY_ONBOARD) || store.get(KEY_HINT) || picks.size);
-    const steps = [...(returning ? [] : [OB_PRESS, OB_MINE]), ...obAddOns.filter((st) => !st.due || st.due())];
+    const steps = [...(TBC && !store.get(KEY_OB_TBC) ? [OB_TBC] : []), ...(returning ? [] : [OB_PRESS, ...(TBC ? [] : [OB_MINE])]), ...obAddOns.filter((st) => !st.due || st.due())];
     if (!steps.length) return;
     ob = { steps, i: 0, shown: new Set() };
     sheet.classList.add('ob-card');
@@ -1289,6 +1362,8 @@
     { key: 'apple', label: 'Apple Music' },
     { key: 'youtube', label: 'YouTube' },
   ];
+  // The links a festival's lineup page lists for an act (data/lineup.json), when the event has no platform links.
+  const SOCIAL = [{ key: 'instagram', label: 'IG' }, { key: 'facebook', label: 'Facebook' }, { key: 'x', label: 'X' }, { key: 'official', label: t('官方網站') }];
   // Which link button a player in the card stands in for (core/embed.js keys → artists.json "links" keys).
   const EMBED_LINK = { spotify: 'spotify', spotifyTrack: 'spotify', appleMusic: 'apple', appleMusicSong: 'apple', youtube: 'youtube' };
   // "A ft. B" and "A × B" are separate artists; scripts/validate.mjs splits the same way.
@@ -1303,12 +1378,18 @@
     if (!embedded && $('lpEmbed')) { $('lpEmbed').hidden = true; $('lpEmbed').innerHTML = ''; }
     // A platform with a player in the card needs no link button; one without a player keeps its link.
     const played = new Set(embedded ? Object.keys(entry.embeds).map((k) => EMBED_LINK[k]).filter(Boolean) : []);
-    const links = entry.links || {};
-    const avail = PLATFORMS.filter((p) => !played.has(p.key) && /^https:\/\//.test(links[p.key] || ''));
-    const plat = $('lpPlat');
-    plat.innerHTML = avail.map((p) =>
-      `<a href="${esc(links[p.key])}" target="_blank" rel="noopener">${p.label}</a>`).join('');
-    plat.hidden = !avail.length;
+    const links = { ...entry.links, ...entry.social };
+    // Two blocks: where to listen (the players, or links when there are none) and where to follow the act.
+    const fillLinks = (box, list) => {
+      const avail = list.filter((p) => !played.has(p.key) && /^https:\/\//.test(links[p.key] || ''));
+      box.innerHTML = avail.map((p) => `<a href="${esc(links[p.key])}" target="_blank" rel="noopener">${p.label}</a>`).join('');
+      box.hidden = !avail.length;
+      return avail.length > 0;
+    };
+    const listens = fillLinks($('lpPlat'), PLATFORMS) || embedded;
+    const follows = fillLinks($('lpSocial'), SOCIAL);
+    $('lpListenHead').hidden = !(listens && follows); // one block alone needs no name
+    $('lpSocialHead').hidden = !(listens && follows);
     lpCard.querySelectorAll('[data-lp-tab]').forEach((b) => b.setAttribute('aria-selected', String(Number(b.dataset.lpTab) === i)));
     renderBio(a);
   }
@@ -1320,11 +1401,13 @@
     const a = ARTISTS[name] && ARTISTS[name].bio ? ARTISTS[name] : ARTISTS[lpBillName];
     box.hidden = false;
     if (!a || !a.bio) { box.innerHTML = `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>`; return; }
-    const srcs = (a.sources || []).map((u) => {
-      let host = '';
-      try { host = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { host = ''; }
-      return host ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host)}</a>` : '';
-    }).filter(Boolean);
+    const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+    const all = (a.sources || []).filter(hostOf);
+    // Several pages of one site: the site's name once, then 2, 3…
+    const srcs = all.map((u, i) => {
+      const nth = all.slice(0, i).filter((x) => hostOf(x) === hostOf(u)).length;
+      return `<a href="${esc(u)}" target="_blank" rel="noopener">${nth ? nth + 1 : esc(hostOf(u))}</a>`;
+    });
     box.innerHTML = `${a.bio.split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}${srcs.length ? `<div class="lp-src">${t('資料來源：')}${srcs.join(listSep)}</div>` : ''}`;
   }
 
@@ -1336,7 +1419,7 @@
     // Who the card covers: the billing's own members list, the whole billing when it has data of its own, nothing for
     // a talk without data, otherwise "A ft. B" / "A × B" split into artists.
     const own = ARTISTS[s.name];
-    const hasData = (a) => !!a && (!!a.bio || !!(a.embeds && Object.keys(a.embeds).length) || !!(a.links && Object.keys(a.links).length));
+    const hasData = (a) => !!a && (!!a.bio || !!(a.embeds && Object.keys(a.embeds).length) || !!(a.links && Object.keys(a.links).length) || !!a.social);
     lpArtists = own?.members?.length ? own.members : hasData(own) ? [s.name] : s.note ? [] : splitArtists(s.name);
     lpBillName = s.name;
     const tabs = lpArtists.length > 1
@@ -1345,15 +1428,16 @@
     // .lp-main holds everything but the intro: one column on a phone, the left of two on a wide, short screen.
     lpCard.innerHTML = `<div class="lp-main">
       <div class="lp-head" style="--c:${s.stage.c}">
-        <span class="pill">${esc(s.stage.short)}</span>
-        <span class="lp-time">${fmt(s.start)} – ${fmt(s.end)}</span>
-        <span class="lp-dur">${t('{n} 分鐘', { n: s.end - s.start })}</span>
+        ${TBC ? `<span class="lp-time">${t('舞台和時間待公布')}</span>` : `<span class="pill">${esc(s.stage.short)}</span>
+        <span class="lp-time">${span(s, ' – ')}</span>
+        <span class="lp-dur">${t('{n} 分鐘', { n: s.end - s.start })}</span>`}
         <button type="button" class="sr-only" data-lp="close">${t('關閉')}</button>
       </div>
       <h2 class="lp-name" id="lpName">${esc(s.label)}</h2>
       ${s.note ? `<p class="lp-note">${esc(s.note)}</p>` : ''}
       <div class="lp-act" id="lpAct"></div>
-      ${lpArtists.length ? `${tabs}<div class="lp-embed" id="lpEmbed" hidden></div><div class="lp-plat" id="lpPlat"></div>` : ''}
+      ${lpArtists.length ? `${tabs}<h3 class="lp-sec" id="lpListenHead" hidden>${t('串流')}</h3><div class="lp-embed" id="lpEmbed" hidden></div><div class="lp-plat" id="lpPlat"></div>
+      <h3 class="lp-sec" id="lpSocialHead" hidden>${t('社群與官網')}</h3><div class="lp-plat" id="lpSocial" hidden></div>` : ''}
       </div><div class="lp-bio" id="lpBio" hidden></div>`;
     lpShowId = s.id;
     renderLpAct();
@@ -1382,7 +1466,7 @@
     const on = picks.has(s.id);
     const alt = on && isAlt(s.id);
     const others = [...picks].filter((id) => id !== s.id && !isAlt(id)).map((id) => BYID.get(id)).filter((o) => overlap(o, s));
-    const names = (list) => list.map((o) => `${fmt(o.start)} ${esc(o.label)}`).join(listSep);
+    const names = (list) => list.map((o) => `${TBC ? '' : `${fmt(o.start)} `}${esc(o.label)}`).join(listSep);
     const btn = (act, label, cls) => `<button type="button" class="${cls}" data-lp-act="${act}">${label}</button>`;
     let html;
     if (!on && others.length) {
@@ -1444,7 +1528,7 @@
     if (tab) renderPlat(Number(tab.dataset.lpTab));
   });
 
-  const pressTarget = (e) => e.target.closest('.block, .item, .alt-row');
+  const pressTarget = (e) => e.target.closest('.block, .item, .alt-row, .act');
   function cancelPress() {
     clearTimeout(press.timer);
     clearTimeout(press.vis);
@@ -1454,7 +1538,7 @@
   function startPress(e) {
     press.type = e.pointerType;
     const t = pressTarget(e);
-    if (!t || e.target.closest('.draw, .choose, .alt-main')) return;
+    if (!t || e.target.closest('.draw, .choose, .alt-main, .act-want')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     cancelPress();
     press.fired = 0;
@@ -1478,7 +1562,7 @@
     press.fired = 0;
     return !!recent;
   }
-  for (const host of [board, mineIn]) {
+  for (const host of [board, mineIn, actsView].filter(Boolean)) {
     host.addEventListener('pointerdown', startPress);
     host.addEventListener('pointermove', movePress);
     host.addEventListener('pointerup', cancelPress);
@@ -1545,7 +1629,7 @@
   updateCounts();
   renderNext();
   requestAnimationFrame(scrollBoard);
-  if (wantMoved) toast(t('已把 {n} 組想看排進團序', { n: wantMoved }), 3200);
+  if (wantMoved) toast(t('已把 {n} 組想看排進「我的」', { n: wantMoved }), 3200);
 
   // #show-<id> (from an artist page's 在時間表上看): open on that show, then drop it from the address.
   const showLink = /^#show-(.+)$/.exec(location.hash || '');

@@ -1,7 +1,7 @@
 /* Liquid Glass motion, one piece for every one-row tab bar (the dock, the map page). Styles: styles.css, "Liquid Glass".
    - A lens under the chosen tab: it follows whichever tab the app marks aria-pressed, slides and stretches on the way,
      swells under the finger, and follows a finger dragged across the bar (let go over a tab to choose it).
-   - The dock shrinks while the timetable or 我的團序 scrolls down, and comes back on the way up or at the top.
+   - The dock shrinks while the timetable or 我的 scrolls down, and comes back on the way up or at the top.
    Runs last: every tab bar (map.js builds the map page's) is on the page by then. */
 (() => {
   function lens(bar, { onPress } = {}) {
@@ -83,7 +83,7 @@
   let run = 0; // how far the scrolling has gone in one direction
   document.addEventListener('scroll', (e) => {
     const box = e.target;
-    if (!(box instanceof Element) || !box.matches('.board, .mine')) return;
+    if (!(box instanceof Element) || !box.matches('.board, .mine, .acts')) return;
     const y = box.scrollTop;
     const prev = last.has(box) ? last.get(box) : y;
     last.set(box, y);

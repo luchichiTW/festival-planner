@@ -171,7 +171,6 @@ body.lu-body { background-repeat: no-repeat; background-size: 100% 100%; }
 .lu-body .lp-backdrop { backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .lu-body .lp-card { gap: 8px; padding: 18px; border-radius: 18px; }
 /* The card takes focus when it opens (so a screen reader starts there); its links show their own focus ring. */
-.lu-body .lp-card:focus { outline: none; }
 .lu-tba { font-size: 13px; color: var(--muted); }
 .lu-body .lp-name { font-size: 22px; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 .lu-body .lp-note { margin: -4px 0 0; font-size: 15px; color: var(--muted); }

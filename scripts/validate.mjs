@@ -71,8 +71,8 @@ export function loadEvent(slug) {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const opt = (f, empty) => (fs.existsSync(path.join(dir, f)) ? read(f) : empty);
   // An event announced by name only ("status": "tba") has no timetable files yet; one with its lineup out
-  // ("status": "lineup") has data/lineup.json.
-  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []) };
+  // ("status": "lineup") has data/lineup.json, and data/tryout.json when the planner opens on a sample layout ("tryout").
+  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []) };
 }
 
 export function listEvents() {
@@ -127,6 +127,12 @@ function checkArtists({ ev, artists, performers, unknown, officialSite = () => '
       if (!LINK_PATTERNS[k]) err(`${at}: 不支援的平台 "${k}"（只收 ${Object.keys(LINK_PATTERNS).join('、')}）`);
       else if (!LINK_PATTERNS[k].test(u)) err(`${at}: ${k} 連結 ${u} 不是藝人頁格式`);
     }
+    // An act the festival has announced only on its social pages: the links it gave there (its own page on the festival
+    // site, once there is one, takes over: scripts/build.mjs).
+    for (const [k, u] of Object.entries(a.social || {})) {
+      if (!Object.hasOwn(LINEUP_LINKS, k)) err(`${at}: social "${k}" 不是官方會列的種類（只收 ${Object.keys(LINEUP_LINKS).join('、')}）`);
+      else if (!/^https:\/\/[^\s]+$/.test(u)) err(`${at}: social 的 ${k} 連結 ${u} 要是 https 網址`);
+    }
     for (const [k, id] of Object.entries(a.embeds || {})) {
       if (!EMBED_PATTERNS[k]) err(`${at}: 不支援的內嵌平台 "${k}"（只收 ${Object.keys(EMBED_PATTERNS).join('、')}）`);
       else if (!EMBED_PATTERNS[k].test(id)) err(`${at}: ${k} 的 ID "${id}" 格式不對`);
@@ -175,7 +181,68 @@ function checkInstallSteps(ev, dir, err) {
   }
 }
 
-export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [] }) {
+// "status": "lineup" with "tryout": the planner on a sample layout, while the stages and times are not announced.
+// event.json tryout.days and tryout.stages, and data/tryout.json: a row per set with its day, stage and place in that
+// column (n). No clock time anywhere: these files are public, and a made-up time could pass for the festival's.
+// Returns the names that may have an intro in artists.json.
+// A row for an act on the festival site ("lineup": its id, or a list for a set shared by several acts) takes its name,
+// English name and date from lineup.json; a shared set writes its own name, and an act announced only on the
+// festival's social pages its name and date too. tryoutRows fills them in.
+export function tryoutRows(rows, lineup) {
+  const acts = new Map((lineup || []).map((a) => [lineupId(a.page), a]));
+  return (rows || []).map((r) => {
+    const linked = [].concat(r.lineup ?? []).map((id) => acts.get(id)).filter(Boolean);
+    const one = linked.length === 1 && !r.name ? linked[0] : null;
+    const added = r.added || linked.map((a) => a.added).sort().at(-1);
+    return { ...r, ...(one ? { name: one.name, ...(one.en ? { en: one.en } : {}) } : {}), ...(added ? { added } : {}) };
+  });
+}
+const TRYOUT_ID = /^act-[a-z0-9]+(-[a-z0-9]+)*$/;
+const TRYOUT_KEYS = ['id', 'seq', 'day', 'stage', 'n', 'name', 'en', 'added', 'lineup'];
+function checkTryout({ ev, lineup, rows, artists, err }) {
+  const { days, stages, stagesFrom } = ev.tryout;
+  if (!/^\d{4}$/.test(stagesFrom || '')) err('event.json tryout: stagesFrom 要寫舞台名稱沿用哪一年（例如 "2026"），第一張說明卡會告訴大家');
+  if (!Array.isArray(days) || !days.length) err('event.json tryout: days 不能是空的');
+  (days || []).forEach((d, i) => {
+    if (!DATE.test(d.date || '') || !d.label) err(`event.json tryout.days[${i}]: 要有 date（YYYY-MM-DD）和 label`);
+    if (d.start !== undefined || d.end !== undefined) err(`event.json tryout.days[${i}]: 時間還沒公布，不要寫 start／end`);
+  });
+  const stageIds = new Set((stages || []).map((s) => s.id));
+  if (!stageIds.size || stageIds.size !== (stages || []).length) err('event.json tryout: stages 不能是空的，id 不能重複');
+  for (const s of stages || []) if (!/^[A-Za-z0-9]+$/.test(s.id || '') || !s.name || !HEX.test(s.color?.dark || '') || !HEX.test(s.color?.light || '')) err(`event.json tryout 舞台 "${s.id}": 要有 id、name、color.dark、color.light`);
+  const names = new Set();
+  const known = new Set((lineup || []).map((a) => lineupId(a.page)));
+  const seen = { id: new Set(), seq: new Set(), place: new Set(), lineup: new Set() };
+  const once = (kind, v, at, what) => { if (seen[kind].has(v)) err(`${at}: ${what} 重複`); seen[kind].add(v); };
+  if (!Array.isArray(rows) || !rows.length) { err('tryout.json: 有 tryout 就要有 data/tryout.json（node scripts/lineup.mjs <活動代號> --write 會補上新的組）'); return names; }
+  tryoutRows(rows, lineup).forEach((r, i) => {
+    const at = `tryout.json [${i}]${r.name ? ` "${r.name}"` : ''}`;
+    const extra = Object.keys(r).filter((k) => !TRYOUT_KEYS.includes(k));
+    if (extra.length) err(`${at}: 不收 ${extra.join('、')}（時間還沒公布，這裡只寫哪天、哪個舞台、第幾個）`);
+    if (!TRYOUT_ID.test(r.id || '')) err(`${at}: id "${r.id}" 要像 act-the-hu`);
+    once('id', r.id, at, 'id');
+    if (!Number.isInteger(r.seq) || r.seq < 0) err(`${at}: seq 要是 0 以上的整數`);
+    once('seq', r.seq, at, `seq ${r.seq}（永久不變、不能重用）`);
+    if (!r.name || typeof r.name !== 'string') { err(`${at}: 缺少 name（官網上的組寫 lineup 就好；幾組同場或只在社群公布的要寫 name）`); return; }
+    if (r.en !== undefined && (typeof r.en !== 'string' || !r.en.trim())) err(`${at}: en 要是文字，沒有就不寫`);
+    if (!DATE.test(r.added || '') || (DATE.test(ev.dataDate || '') && r.added > ev.dataDate)) err(`${at}: added 要是公布的日期（YYYY-MM-DD），不能晚於 dataDate`);
+    if (!(days || [])[r.day - 1]) err(`${at}: day ${r.day} 不在 tryout.days 裡`);
+    if (!stageIds.has(r.stage)) err(`${at}: 舞台 "${r.stage}" 不在 tryout.stages 裡`);
+    if (!Number.isInteger(r.n) || r.n < 1 || r.n > 15) err(`${at}: n（這一欄的第幾個）要是 1 到 15 的整數`);
+    once('place', `${r.day}-${r.stage}-${r.n}`, at, `第 ${r.day} 天 ${r.stage} 的第 ${r.n} 個`);
+    for (const id of [].concat(r.lineup ?? [])) {
+      if (!known.has(id)) err(`${at}: lineup "${id}" 不在 lineup.json 裡（用那一組 page 網址的最後一段）`);
+      once('lineup', id, at, `lineup "${id}"`);
+    }
+    names.add(r.name);
+    splitArtists(r.name).forEach((a) => names.add(a));
+    (artists?.[r.name]?.members || []).forEach((m) => names.add(m));
+  });
+  for (const a of lineup || []) if (!seen.lineup.has(lineupId(a.page))) err(`lineup.json "${a.name}"：示範排法裡沒有這組，跑 node scripts/lineup.mjs ${ev.slug} --write，或在 tryout.json 加 "lineup": "${lineupId(a.page)}"`);
+  return names;
+}
+
+export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [], tryout = [] }) {
   const errors = [];
   const warnings = [];
   const notes = [];
@@ -210,7 +277,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     if (!ev.theme?.dark?.bg || !ev.theme?.light?.bg) err('event.json: theme 要有 dark 與 light（至少 bg）');
     if (!/^https:\/\/[^/]+\/.+\/$/.test(ev.urls?.site || '') || !ev.urls.site.endsWith(`/${slug}/`)) err(`event.json: urls.site 要是 https 開頭、以 /${slug}/ 結尾的網址`);
     if (!/^https:\/\//.test(ev.urls?.lineup || '')) err('event.json: urls.lineup 要是官方陣容頁的 https 網址（陣容從那裡更新）');
-    if ((schedule || []).length || (ev.days || []).length) err('event.json: 有日期或時間表就不是 lineup 了，把 status 拿掉再補完整資料');
+    if ((schedule || []).length || (ev.days || []).length) err('event.json: 有時間表就不是 lineup 了，把 status 和 tryout 拿掉再補完整資料');
     checkInstallSteps(ev, dir, err);
     if (!Array.isArray(lineup) || !lineup.length) err('lineup.json: 陣容至少要有一組（lineup 是官方陣容頁上的順序）');
     const lineupHost = host(ev.urls?.lineup || '');
@@ -242,9 +309,10 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
       else for (const f of ['board-light.webp', 'board-dark.webp']) if (!fs.existsSync(path.join(ROOT, 'events', ev.demo, 'assets', f))) err(`event.json: demo 需要 events/${ev.demo}/assets/${f}（node scripts/board.mjs ${ev.demo}）`);
     }
     const official = new Map((Array.isArray(lineup) ? lineup : []).map((a) => [a?.name, a?.links?.official]));
-    checkArtists({ ev, artists, performers: seen, unknown: '不在陣容裡，可能是名字拼法不一致', officialSite: (n) => official.get(n), err, warn });
-    const withBio = [...seen].filter((n) => artists?.[n]?.bio).length;
-    return { errors, warnings, notes: [`陣容公布、時間表還沒：${seen.size} 組，${withBio} 組有簡介`] };
+    const performers = ev.tryout ? new Set([...seen, ...checkTryout({ ev, lineup, rows: tryout, artists, err })]) : seen;
+    checkArtists({ ev, artists, performers, unknown: '不在陣容裡，可能是名字拼法不一致', officialSite: (n) => official.get(n) || artists?.[n]?.social?.official, err, warn });
+    const withBio = [...performers].filter((n) => artists?.[n]?.bio).length;
+    return { errors, warnings, notes: [`陣容公布、時間表還沒：官網 ${seen.size} 組，${withBio} 組有簡介${ev.tryout ? `；示範排法 ${tryout.length} 場` : ''}`] };
   }
   for (const k of ['name', 'shortName', 'lang', 'timezone', 'dataDate', 'sourceNote']) if (!ev[k]) err(`event.json: 缺少 ${k}`);
   if (ev.dataDate && !DATE.test(ev.dataDate)) err(`event.json: dataDate "${ev.dataDate}" 要是 YYYY-MM-DD`);
@@ -301,8 +369,9 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
   const byStage = new Map();
   schedule.forEach((s, i) => {
     const at = `schedule.json #${i} (${s.id || s.name || '?'})`;
-    if (!/^d\d+-[a-z0-9]+(-[a-z0-9]+)*$/.test(s.id || '')) err(`${at}: id 要像 d1-ano（d＋第幾天＋小寫代號）`);
-    else if (!s.id.startsWith(`d${s.day}-`)) err(`${at}: id 開頭 d${s.id.match(/^d(\d+)/)[1]} 跟 day ${s.day} 不一致`);
+    // A set that was on the sample layout keeps its act-… id, so the picks people made there find it.
+    if (!/^d\d+-[a-z0-9]+(-[a-z0-9]+)*$/.test(s.id || '') && !TRYOUT_ID.test(s.id || '')) err(`${at}: id 要像 d1-ano（d＋第幾天＋小寫代號），或沿用 tryout.json 的 act-…`);
+    else if (/^d\d+-/.test(s.id) && !s.id.startsWith(`d${s.day}-`)) err(`${at}: id 開頭 d${s.id.match(/^d(\d+)/)[1]} 跟 day ${s.day} 不一致`);
     if (ids.has(s.id)) err(`${at}: id 重複`);
     ids.add(s.id);
     if (!Number.isInteger(s.seq) || s.seq < 0) err(`${at}: seq 要是 0 以上的整數`);
@@ -341,6 +410,9 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     const sets = lineupSets(lineup, schedule);
     for (const a of lineup) if (!sets[lineupId(a.page)]?.length) err(`lineup.json "${a.name}"：時間表裡找不到這組（名稱或英文名對不上），在 schedule.json 那一場加 "lineup": "${lineupId(a.page)}"`);
   }
+
+  // The sample layout's sets (kept after the timetable is out): the same id, or the picks made on it would be lost.
+  for (const r of tryout || []) if (!ids.has(r.id)) err(`tryout.json "${r.name}"：時間表裡沒有 id "${r.id}"，大家先選好的團會不見；那一場的 id 和 seq 要沿用這裡的（取消演出就從 tryout.json 拿掉）`);
 
   /* ---------- artists.json ---------- */
   const performers = new Set();

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, lineupOrder, LINEUP_LINKS, host, pngSize } from './validate.mjs';
+import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, lineupOrder, splitArtists, tryoutRows, LINEUP_LINKS, host, pngSize } from './validate.mjs';
 import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES, mdEsc } from './lib/pages.mjs';
 import { aboutForPage, webAppJsonLd, PRIVACY_PATH, PRIVACY_UPDATED } from './lib/copy.mjs';
 
@@ -99,6 +99,8 @@ function clientConfig(ev, build, mode) {
     subtitle: ev.subtitle || '', subtitleEn: ev.subtitleEn, header: ev.header, dataDate: ev.dataDate, sourceNote: ev.sourceNote, sourceNoteEn: ev.sourceNoteEn,
     days: ev.days, stages: ev.stages.map(({ id, name, short, en, shortEn, long }) => ({ id, name, short, en, shortEn, long })),
     features: ev.features || {}, lottery: ev.lottery, urls: ev.urls || {}, onboardExample: ev.onboardExample, build, mode,
+    // The sample layout ("tryout"): the page's own words for it.
+    tryout: ev.tryout ? { stagesFrom: ev.tryout.stagesFrom, disclaimerEn: UNOFFICIAL.en } : undefined,
     // Safari's 加入主畫面 steps as pictures, next to the page (website only: the single file never asks to install).
     iosInstallSteps: mode === 'artifact' || !ev.iosInstallSteps ? undefined : ev.iosInstallSteps.map(a2hsName),
     iosInstallStepsBefore27: mode === 'artifact' || !ev.iosInstallStepsBefore27 ? undefined : ev.iosInstallStepsBefore27.map(a2hsName),
@@ -240,6 +242,23 @@ function copyOgImage(ev, dir, site) {
   return { name, width, height };
 }
 
+// What a shared link and a search result show: the page's address, its title and description, and the picture.
+const OG_ALT = (ev) => `${ev.name} 排團工具：手機上的時間表，和自己選好的團`;
+const shareHead = (base, { title, description, preview }) => (base ? [
+  `<link rel="canonical" href="${esc(base)}">`,
+  '<meta property="og:type" content="website">',
+  `<meta property="og:title" content="${esc(title)}">`,
+  `<meta property="og:description" content="${esc(description)}">`,
+  `<meta property="og:url" content="${esc(base)}">`,
+  ...(preview ? [
+    `<meta property="og:image" content="${esc(base)}${preview.name}">`,
+    `<meta property="og:image:width" content="${preview.width}">`,
+    `<meta property="og:image:height" content="${preview.height}">`,
+    `<meta property="og:image:alt" content="${esc(preview.alt)}">`,
+    `<meta name="twitter:card" content="${preview.card}">`,
+  ] : []),
+] : []).join('\n');
+
 // The pages built before the timetable is out ("status" tba or lineup): a fresh folder with the event's icons and
 // fonts, and the <head> lines they share — title, description, canonical, a link preview with ogImage or the square icon.
 // No artifact. The tba page has no service worker; the lineup page adds the planner's (buildLineup).
@@ -258,15 +277,14 @@ function onePage({ event: ev, dir }, out, { title, description }) {
   }
   const base = ev.urls?.site || '';
   const og = copyOgImage(ev, dir, site);
-  const preview = og ? { ...og, alt: `${ev.name} 排團工具：手機上的時間表，和自己選好的團`, card: 'summary_large_image' }
+  const preview = og ? { ...og, alt: OG_ALT(ev), card: 'summary_large_image' }
     : icon['512'] ? { name: icon['512'], width: 512, height: 512, alt: `${ev.name} 的圖示`, card: 'summary' } : null;
   const head = `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="${esc(ev.icons?.themeColor || ev.theme.dark.bg)}">
-${base ? `<link rel="canonical" href="${esc(base)}">\n<meta property="og:type" content="website">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(description)}">\n<meta property="og:url" content="${esc(base)}">` : ''}
-${base && preview ? `<meta property="og:image" content="${esc(base)}${preview.name}">\n<meta property="og:image:width" content="${preview.width}">\n<meta property="og:image:height" content="${preview.height}">\n<meta property="og:image:alt" content="${esc(preview.alt)}">\n<meta name="twitter:card" content="${preview.card}">` : ''}
+${shareHead(base, { title, description, preview })}
 ${icon.svg ? '<link rel="icon" href="icon.svg" type="image/svg+xml">' : icon['192'] ? '<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">' : ''}
 ${icon['180'] ? '<link rel="apple-touch-icon" href="icon-180.png">' : ''}`;
   const css = (file) => `${themeCSS({ ...ev, stages: ev.stages || [] }, fontName)}\n${read(path.join(CORE, file))}${ev.css ? '\n' + read(path.join(dir, ev.css)) : ''}`;
@@ -336,13 +354,39 @@ const UNOFFICIAL = { zh: '這是非官方的排團工具。', en: 'This is an un
 // 想看 (core/lineup.js): a plus that becomes a check.
 const WANT_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="lu-plus" d="M8 3.5v9M3.5 8h9"/><path class="lu-check" d="M3.5 8.5l3 3 6-7"/></svg>';
 
+// An act in the page's HTML: its intro (in our own words, from the act's own site, with its sources) or a line saying
+// there is none yet, and the links the festival lists, in its order. Then the same as Markdown.
+function actIntro(info) {
+  if (!info?.bio) return '<p class="lp-none" data-i18n>目前沒有找到可靠的介紹資料。</p>';
+  // Each link reads differently: a site's name alone when it is the only article from it; several articles from one
+  // site (Blow) show the site's name once, then 報導 1, 報導 2…
+  const urls = (info.sources || []).filter(host);
+  const hosts = urls.map(host);
+  const srcs = urls.map((u, j) => {
+    const h = hosts[j];
+    const n = hosts.slice(0, j + 1).filter((x) => x === h).length;
+    const link = (text) => `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>`;
+    if (hosts.filter((x) => x === h).length === 1) return link(esc(h));
+    return `${n === 1 ? `${esc(h)} ` : ''}${link(`<span data-i18n>報導</span> ${n}`)}`;
+  });
+  return `<p class="lu-bio" lang="zh-Hant">${esc(info.bio)}</p>${srcs.length ? `<div class="lp-src"><span data-i18n>資料來源：</span>${srcs.join(' ')}</div>` : ''}`;
+}
+const actLinks = (links) => Object.entries(links || {}).map(([k, u]) => `<li><a href="${esc(u)}" data-k="${k}" target="_blank" rel="noopener"${k === 'official' ? ' data-i18n' : ''}>${esc(LINEUP_LINKS[k])}</a></li>`).join('');
+const actMd = (info, links) => [
+  info?.bio ? mdEsc(info.bio) : '目前沒有找到可靠的介紹資料。', '',
+  ...(info?.bio && info.sources?.length ? [`資料來源：${info.sources.join(' ')}`, ''] : []),
+  ...(Object.keys(links || {}).length ? [...Object.entries(links).map(([k, u]) => `- ${LINEUP_LINKS[k]}：${u}`), ''] : []),
+];
+const lineupTitle = (ev) => `${ev.name} 陣容・排團工具`;
+const lineupDescription = (ev, names, next) => `${spaced(ev.name)}已公布 ${names.length} 組陣容：${firstNames(names)}（${slashDate(ev.dataDate)} 更新）。${next}`;
+
 function buildLineup(loaded, out) {
   const { event: ev, artists } = loaded;
   // The newest announcement first: on the page, in its Markdown copy and in its description.
   const lineup = lineupOrder(loaded.lineup);
   const n = lineup.length;
-  const title = `${ev.name} 陣容・排團工具`;
-  const description = `${spaced(ev.name)}已公布 ${n} 組陣容：${firstNames(lineup.map((a) => a.name))}（${slashDate(ev.dataDate)} 更新）。時間表公布後，這裡會變成排團工具。`;
+  const title = lineupTitle(ev);
+  const description = lineupDescription(ev, lineup.map((a) => a.name), '時間表公布後，這裡會變成排團工具。');
   const { site, head, css, icon, og } = onePage(loaded, out, { title, description });
   const build = buildId(); // once: the page and its service worker carry the same version
   // It can go on the Home Screen as the planner it will become; on an iPhone the 想看 card shows Safari's steps.
@@ -355,27 +399,9 @@ function buildLineup(loaded, out) {
   const header = /<header class="top"[\s\S]*?<\/header>/.exec(read(path.join(CORE, 'index.html')))[0];
   const langBtn = (ev.languages || []).includes('en') ? '    <button type="button" class="hdr-btn hdr-lang" id="langBtn">EN</button>' : '';
   const acts = lineup.map((a) => ({ id: lineupId(a.page), name: a.name, en: a.en }));
-  // After the acts, for readers without JavaScript: each act's intro (in our own words, from the act's own site, with
-  // its sources) or a line saying there is none yet, and the links the festival lists, in its order. With JavaScript
-  // the list is hidden (core/lineup.css) and the card shows this same copy (core/lineup.js reads it from the page).
-  const intro = (a) => {
-    const info = artists[a.name];
-    if (!info?.bio) return '<p class="lp-none" data-i18n>目前沒有找到可靠的介紹資料。</p>';
-    // Each link reads differently: a site's name alone when it is the only article from it; several articles from one
-    // site (Blow) show the site's name once, then 報導 1, 報導 2…
-    const urls = (info.sources || []).filter(host);
-    const hosts = urls.map(host);
-    const srcs = urls.map((u, j) => {
-      const h = hosts[j];
-      const n = hosts.slice(0, j + 1).filter((x) => x === h).length;
-      const link = (text) => `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>`;
-      if (hosts.filter((x) => x === h).length === 1) return link(esc(h));
-      return `${n === 1 ? `${esc(h)} ` : ''}${link(`<span data-i18n>報導</span> ${n}`)}`;
-    });
-    return `<p class="lu-bio" lang="zh-Hant">${esc(info.bio)}</p>${srcs.length ? `<div class="lp-src"><span data-i18n>資料來源：</span>${srcs.join(' ')}</div>` : ''}`;
-  };
-  const linkList = (a) => Object.entries(a.links || {}).map(([k, u]) => `<li><a href="${esc(u)}" data-k="${k}" target="_blank" rel="noopener"${k === 'official' ? ' data-i18n' : ''}>${esc(LINEUP_LINKS[k])}</a></li>`).join('');
-  const about = lineup.map((a, i) => `        <article class="lu-act" data-i="${i}"><h3>${actName(a.name)}${a.en ? `<span lang="en">${esc(a.en)}</span>` : ''}</h3><div class="lu-act-bio">${intro(a)}</div>${linkList(a) ? `<ul class="lu-act-links">${linkList(a)}</ul>` : ''}</article>`).join('\n');
+  // After the acts, for readers without JavaScript: each act's intro and links. With JavaScript the list is hidden
+  // (core/lineup.css) and the card shows this same copy (core/lineup.js reads it from the page).
+  const about = lineup.map((a, i) => `        <article class="lu-act" data-i="${i}"><h3>${actName(a.name)}${a.en ? `<span lang="en">${esc(a.en)}</span>` : ''}</h3><div class="lu-act-bio">${actIntro(artists[a.name])}</div>${actLinks(a.links) ? `<ul class="lu-act-links">${actLinks(a.links)}</ul>` : ''}</article>`).join('\n');
   // The card on top (event.json "demo"): what this page becomes once the timetable is out, and a past event's real
   // timetable to try it on. In the HTML, so it reads without JavaScript; core/lineup.js puts it in English.
   const demoEv = ev.demo ? loadEvent(ev.demo).event : null;
@@ -411,7 +437,7 @@ function buildLineup(loaded, out) {
         </div>
         <div class="lu-demo-go">
           <a class="lu-demo-btn" id="luDemoBtn" href="/${esc(ev.demo)}/?try">用${esc(spaced(demoEv.name))}試玩</a>
-          <p class="lu-demo-note" data-i18n>已結束的活動，時間表是真的</p>
+          <p class="lu-demo-note" data-i18n>已結束的活動，用當時公布的時間表</p>
         </div>
       </section>`;
   }
@@ -486,16 +512,7 @@ ${read(path.join(CORE, 'offline.js'))}
     ...(demoEv ? [`- 用${spaced(demoEv.name)}試玩：${HOST}/${ev.demo}/?try`] : []),
     `- 用 Claude 做你自己的排團工具：${HOST}/claude/`, '',
     '## 已公布陣容', '',
-    ...lineup.flatMap((a) => {
-      const info = artists[a.name];
-      const links = Object.entries(a.links || {}).map(([k, u]) => `- ${LINEUP_LINKS[k]}：${u}`);
-      return [
-        `### ${mdEsc(a.name)}${a.en ? `（${mdEsc(a.en)}）` : ''}`, '',
-        info?.bio ? mdEsc(info.bio) : '目前沒有找到可靠的介紹資料。', '',
-        ...(info?.bio && info.sources?.length ? [`資料來源：${info.sources.join(' ')}`, ''] : []),
-        ...(links.length ? [...links, ''] : []),
-      ];
-    }),
+    ...lineup.flatMap((a) => [`### ${mdEsc(a.name)}${a.en ? `（${mdEsc(a.en)}）` : ''}`, '', ...actMd(artists[a.name], a.links)]),
     // Where the facts come from. Not the footer's 非官方 line: only the page itself says that (tests/site.test.mjs).
     ev.sourceNote,
   ].join('\n') + '\n');
@@ -506,6 +523,67 @@ ${read(path.join(CORE, 'offline.js'))}
   writeHomePage(site, ev);
   writeRouting(out);
   return { build: 'lineup', site, artifact: null, files: [], report: { warnings: [] } };
+}
+
+// "status": "lineup" with "tryout": the planner itself, on a sample layout, while the festival has announced the acts
+// but not their stages, order or times. data/tryout.json says which day, stage and place in the column; the page needs
+// minutes to draw blocks and find clashes, so they are counted here from the place, on a day that starts at 00:00 —
+// never a time that could pass for the festival's, and never shown (core/app.js TBC). The stages start a little apart,
+// so some neighbours clash and the draw can be tried.
+const TRY_PITCH = 70;
+const TRY_LENGTH = 40;
+const TRY_OFFSETS = [0, 30, 10, 40, 20, 50];
+const hhmm = (n) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+export function tryoutPlanner(loaded) {
+  const { event, lineup = [] } = loaded;
+  const tryout = tryoutRows(loaded.tryout, lineup);
+  const { days, stages } = event.tryout;
+  const offset = (r) => TRY_OFFSETS[stages.findIndex((s) => s.id === r.stage) % TRY_OFFSETS.length];
+  const start = (r) => 10 + (r.n - 1) * TRY_PITCH + offset(r);
+  const end = hhmm(Math.max(...tryout.map(start)) + TRY_LENGTH + 10);
+  // The links on each act's page on the festival site; an act announced only on its social pages keeps its own "social".
+  const artists = structuredClone(loaded.artists);
+  for (const a of lineup) if (Object.keys(a.links || {}).length) artists[a.name] = { bio: '', sources: [], ...artists[a.name], social: a.links };
+  return {
+    ...loaded, artists, tryout,
+    event: { ...event, stages, days: days.map((d) => ({ ...d, start: '00:00', end })) },
+    schedule: tryout.map((r) => ({ id: r.id, seq: r.seq, day: r.day, stage: r.stage, start: hhmm(start(r)), end: hhmm(start(r) + TRY_LENGTH), name: r.name, en: r.en || '', note: '', added: r.added, ...(r.lineup ? { lineup: r.lineup } : {}) })),
+  };
+}
+// Its page head, the acts as text for readers without JavaScript, and the page's Markdown copy: only what is announced,
+// so nothing about days, stages or order.
+const tryoutFoot = (ev) => `<a href="/claude/" data-i18n>用 Claude 做你自己的排團工具</a>${ev.urls?.official ? `<a href="${esc(ev.urls.official)}" data-i18n>官方網站</a>` : ''}<a href="${PRIVACY_PATH}" data-i18n>隱私說明</a>`;
+function tryoutPage({ event: ev, artists, tryout }, site, og) {
+  const rows = [...tryout].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
+  const title = lineupTitle(ev);
+  const next = '舞台和時間都還沒公布，可以先用示範排法選團、撞團抽籤，時間表公布後會換上。';
+  const description = lineupDescription(ev, rows.map((r) => r.name), next);
+  const who = (r) => artists[r.name]?.members || splitArtists(r.name);
+  const each = (r, one, many) => (who(r).length === 1 ? one(artists[r.name]) : who(r).flatMap((n) => many(n, artists[n])));
+  const html = (info) => `${actIntro(info)}${actLinks(info?.social) ? `<ul>${actLinks(info.social)}</ul>` : ''}`;
+  fs.writeFileSync(path.join(site, 'index.md'), [
+    `# ${title}`, '', description, '',
+    ...(ev.urls?.site ? [`- 排團工具：${ev.urls.site}`] : []),
+    ...(ev.urls?.official ? [`- 官方網站：${ev.urls.official}`] : []),
+    `- 用 Claude 做你自己的排團工具：${HOST}/claude/`, '',
+    '## 已公布陣容', '',
+    ...rows.flatMap((r) => [`### ${mdEsc(r.name)}${r.en ? `（${mdEsc(r.en)}）` : ''}`, '', ...each(r, (info) => actMd(info, info?.social), (n, info) => [`#### ${mdEsc(n)}`, '', ...actMd(info, info?.social)])]),
+    ev.sourceNote,
+  ].join('\n') + '\n');
+  return {
+    title: esc(title), description: esc(description),
+    head: `${shareHead(ev.urls?.site || '', { title, description, preview: og && { ...og, alt: OG_ALT(ev), card: 'summary_large_image' } })}\n<link rel="alternate" type="text/markdown" href="index.md">`,
+    static: [
+      '<section class="static" id="static" aria-label="已公布陣容">',
+      '  <h2>已公布陣容</h2>',
+      `  <p>${rows.length} 組・${slashDate(ev.dataDate)} 更新。舞台和時間都還沒公布。</p>`,
+      ...rows.map((r) => `  <article><h3>${esc(r.name)}${r.en ? ` <span lang="en">${esc(r.en)}</span>` : ''}</h3>${each(r, (info) => [html(info)], (n, info) => [`<h4>${esc(n)}</h4>${html(info)}`]).join('')}</article>`),
+      `  <p>${UNOFFICIAL.zh}${esc(ev.sourceNote)}</p>`,
+      `  <p>${tryoutFoot(ev).replace(/<\/a><a/g, '</a>・<a').replace(/ data-i18n/g, '')}</p>`,
+      '</section>',
+      '<!-- /static -->',
+    ].join('\n'),
+  };
 }
 
 export function build(slug, opts = {}) {
@@ -522,7 +600,12 @@ export function buildEvent(loaded, { releaseArtifact = false, out = path.join(RO
     throw e;
   }
   if (loaded.event.status === 'tba') return buildTba(loaded, out);
-  if (loaded.event.status === 'lineup') return buildLineup(loaded, out);
+  if (loaded.event.status === 'lineup' && !loaded.event.tryout) return buildLineup(loaded, out);
+  return buildPlanner(loaded.event.tryout ? tryoutPlanner(loaded) : loaded, report, { releaseArtifact, out, artifactOut });
+}
+
+function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
+  const { slug } = loaded;
   const { event: ev, schedule, artists, venue, dir, lineup = [] } = loaded;
   // Acts marked 想看 on the lineup page, before the timetable was out, join the picks once (website only: the single
   // file never had the lineup page). Act id → its sets.
@@ -536,6 +619,9 @@ export function buildEvent(loaded, { releaseArtifact = false, out = path.join(RO
     // event.json "header": the year moves from beside the wordmark to the right, as two lines (date over place).
     wordmark: esc(ev.wordmark?.text || ev.shortName), wordmarkSub: ev.header ? '' : esc(ev.wordmark?.sub || ''),
     subtitle: ev.header ? `<span class="ts-l">${esc(ev.header.date)}</span><span class="ts-l">${esc(ev.header.place)}</span>` : esc(ev.subtitle || ''), dayTabs: dayTabs(ev),
+    // event.json "tryout": the 陣容 tab (core/app.js) with the lineup page's footer.
+    actsView: ev.tryout ? `    <section class="acts" id="actsView" aria-label="陣容" data-i18n-attr="aria-label" hidden><div class="acts-in"><div id="actsIn"></div><footer class="acts-foot"><p id="actsDisclaimer">${UNOFFICIAL.zh}</p><p id="actsSource">${esc(ev.sourceNote)}</p><p>${tryoutFoot(ev)}</p></footer></div></section>\n` : '',
+    actsTab: ev.tryout ? `\n        <button type="button" class="tab" id="tabActs" aria-pressed="false"><b data-i18n>陣容</b><span class="tab-sub">${schedule.length}</span></button>` : '',
   };
   // Venue images: on the website they're files next to the page (img/…); in the single file, data: URIs of the
   // Chinese versions only (the English ones would double the size). The page shows the map from its images entry
@@ -600,13 +686,14 @@ export function buildEvent(loaded, { releaseArtifact = false, out = path.join(RO
   }
   const scripts = ['data.js', ...CORE_JS].map((f) => `<script src="${f}"></script>`).join('\n');
   // features.pages: the timetable as text in the page, artist pages, the Claude page, metadata (scripts/lib/pages.mjs).
-  const og = ev.features?.pages ? copyOgImage(ev, dir, site) : null;
+  const og = ev.features?.pages || ev.tryout ? copyOgImage(ev, dir, site) : null;
   const pg = ev.features?.pages
     ? makePages({ ev, og, schedule, artists, site, out, pageCSS: themeCSS(ev, fontName) + '\n' + read(path.join(CORE, 'page.css')) })
     : null;
   const page = pg
     ? { title: esc(pg.appTitle), description: esc(pg.appDesc), head: `${head}\n${pg.appHead}`, static: pg.staticBlock }
     : { static: '' };
+  if (ev.tryout) { const tp = tryoutPage(loaded, site, og); Object.assign(page, tp, { head: `${head}\n${tp.head}` }); }
   fs.writeFileSync(path.join(site, 'index.html'), fill(template, { ...common, homePath: homePathHead(ev), head, scripts, ...page }).replace(/ *<!-- \/?fp:(web|body) -->\n/g, ''));
   fs.writeFileSync(path.join(site, 'styles.css'), themeCSS(ev, fontName) + '\n' + styles + eventCSS);
   fs.writeFileSync(path.join(site, 'data.js'), dataJS('web', imgName));
@@ -708,7 +795,7 @@ export function buildSite({ out = path.join(ROOT, 'dist-site'), config = readSit
     const report = validate(loaded);
     if (report.errors.length) throw Object.assign(new Error(`${slug} 的資料有錯，首頁不建置`), { report });
     // The lineup page's ticket and llms.txt line say how many acts are out.
-    return loaded.event.status === 'lineup' ? { ...loaded.event, lineupCount: loaded.lineup.length } : loaded.event;
+    return loaded.event.status === 'lineup' ? { ...loaded.event, lineupCount: loaded.event.tryout ? loaded.tryout.length : loaded.lineup.length } : loaded.event;
   });
   // Coming up first (soonest first), then the ones waiting for dates, then the ones that are over (most recent
   // first). The page re-sorts by the visitor's today; this order is for readers without JavaScript.
