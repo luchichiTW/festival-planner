@@ -764,6 +764,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .sheet.ob-card .ob h2 { font: 800 22px/1.3 var(--body); letter-spacing: 0; color: var(--fg); }
 .ob-body { width: 100%; display: flex; flex-direction: column; gap: 14px; }
 .ob-desc { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.ob-ph { display: inline-block; } /* one clause: a new line only after a comma, in every browser */
 .ob-mock { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--bg-2); text-align: left; }
 .ob-mock .lp-name { font-size: 16px; }
 .ob-mock .emb-seg button { cursor: default; }
@@ -777,7 +778,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .ob-dots i.on { width: 20px; background: var(--accent-text); }
 .sheet.ob-card .sheet-actions { margin-top: 0; }
 .sheet-actions:has(.ob-later) { flex-wrap: wrap; }
-.sheet-actions .ob-later { flex: 0 0 100%; min-height: 0; padding: 10px 10px 16px; border: 0; background: none; color: var(--muted); font: 500 14px/20px var(--body); }
+.sheet-actions .ob-later { flex: 0 0 100%; min-height: 0; padding: 10px 10px 16px; border: 0; background: none; color: var(--muted); font: 500 14px/20px var(--body); text-decoration: underline; text-underline-offset: 4px; }
 /* Safari's 加入主畫面 steps (pwa.js): one screenshot per step, swiped sideways, the button to tap framed as the sun */
 .a2hs { width: 100%; display: grid; gap: 10px; }
 .a2hs-track { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -795,7 +796,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 /* The card is tall with the pictures: on a short screen it loses the big icon, and its buttons stay at the bottom
    while the rest scrolls, so they are always in reach. */
 .sheet.ob-card:has(.a2hs) .sheet-actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px 24px; background: var(--surface); }
-.sheet.ob-card .sheet-actions:has(.ob-later) { row-gap: 0; padding-bottom: 0; }
+.sheet.ob-card .sheet-actions:has(.ob-later) { row-gap: 0; margin-bottom: -24px; padding-bottom: 0; }
 @media (max-height: 740px) {
   .sheet.ob-card:has(.a2hs) { padding-top: 22px; gap: 14px; }
   .ob:has(.a2hs) .ob-icon { display: none; }

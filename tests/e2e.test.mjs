@@ -538,6 +538,12 @@ const readOnboard = () => {
 };
 const onStep = (page, title) => page.until((t) => document.querySelector('#sheet:not([hidden]) .ob h2')?.textContent === t, { args: [title] });
 const IOS_INSTALL = '先加主畫面再排！';
+// The way out of the walkthrough: the line under the buttons, then 直接使用 on the question it opens.
+const leaveCards = async (page) => {
+  await page.tap('#sheet .ob-later');
+  await page.until(() => document.querySelector('#sheet [data-step="leave"]'));
+  await page.tap('#sheet [data-act="ob-done"]');
+};
 const PHONE_INSTALL = '加到主畫面，沒網路也能開';
 
 test('?try (a lineup page’s 用〇〇試玩): a past festival to try — nothing faded, no add-to-home-screen card; without it, ended as before', { skip: SKIP }, async () => {
@@ -566,7 +572,20 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   assert.deepEqual(await page.eval(() => [document.getElementById('coach'), document.getElementById('installHint')]), [null, null], 'the old one-line hints are gone');
   let s = await page.eval(readOnboard);
   assert.equal(s.dots, 3);
-  assert.deepEqual(s.buttons, ['跳過', '下一步']);
+  assert.deepEqual(s.buttons, ['上一步', '下一步', '先不看，直接使用']);
+  assert.equal(await page.eval(() => document.querySelector('#sheet [data-act="ob-back"]').disabled), true, 'nothing before the first card');
+  // A tap beside the card does not end it. The line below the buttons asks first, and 繼續看 comes back to the same card.
+  await page.eval(() => document.getElementById('scrim').click());
+  assert.equal(await page.eval(() => document.getElementById('sheet').hidden), false);
+  await page.tap('#sheet .ob-later');
+  await onStep(page, '不看了嗎🥹');
+  s = await page.eval(readOnboard);
+  assert.match(s.text, /關掉後，這份教學不會再出現/);
+  assert.deepEqual(s.buttons, ['直接使用', '繼續看']);
+  await page.eval(() => document.getElementById('scrim').click());
+  assert.equal(await page.eval(() => document.getElementById('sheet').hidden), false);
+  await page.tap('#sheet [data-act="ob-stay"]');
+  await onStep(page, '長按查看表演者資訊');
   const card = await page.eval(() => { const r = document.getElementById('sheet').getBoundingClientRect(); return { centred: Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 4, cls: document.getElementById('sheet').className }; });
   assert.ok(card.centred && /ob-card/.test(card.cls), 'a card in the middle of the screen, as in 大港撞團');
   const mock = await page.eval(() => ({ pill: document.querySelector('#sheet .ob-mock .pill')?.textContent, time: document.querySelector('#sheet .ob-mock .lp-time')?.textContent, name: document.querySelector('#sheet .ob-mock .lp-name')?.textContent, seg: [...document.querySelectorAll('#sheet .ob-mock .emb-seg button')].map((b) => b.textContent) }));
@@ -581,7 +600,7 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   await page.tap('#sheet [data-act="ob-next"]');
   await onStep(page, '行程、時刻表與地圖');
   s = await page.eval(readOnboard);
-  assert.deepEqual(s.buttons, ['上一步', '下一步']);
+  assert.deepEqual(s.buttons, ['上一步', '下一步', '先不看，直接使用']);
   for (const w of [/抽籤/, /地圖/, /複製備份連結/]) assert.match(s.text, w);
 
   await page.tap('#sheet [data-act="ob-next"]');
@@ -596,7 +615,7 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   await onStep(page, '行程、時刻表與地圖');
   await page.tap('#sheet [data-act="ob-next"]');
   await onStep(page, IOS_INSTALL);
-  await page.tap('#sheet [data-act="ob-done"]');
+  await leaveCards(page);
   await page.until(() => document.getElementById('sheet').hidden && document.getElementById('scrim').hidden);
   assert.equal(await page.eval(() => document.getElementById('sheet').className), 'sheet', 'back to an ordinary sheet for everything else');
   await closePage(page);
@@ -639,6 +658,13 @@ test('the add-to-Home-Screen steps are gone through with the big button; only th
   await at(5);
   await sleep(700);
   assert.deepEqual(await now(), { pic: 5, back: true, next: '知道了', open: true });
+  // The line below asks first, and 繼續看 comes back to the same picture.
+  await page.tap('#sheet .ob-later');
+  await onStep(page, '先不加到主畫面？');
+  assert.match((await page.eval(readOnboard)).text, /選好的演出要用備份連結帶過去/);
+  await page.tap('#sheet [data-act="ob-stay"]');
+  await at(5);
+  await page.until((q) => document.querySelector(q)?.textContent === '知道了', { args: [next] });
   // A swipe back renames the button as well.
   await page.eval(() => { document.querySelector('#sheet .a2hs-track').scrollLeft = 0; });
   await at(1);
@@ -727,13 +753,13 @@ test("Safari on an iPhone: the five steps as pictures; the card comes back up to
   // A tap on the picture goes to the next one; the dots follow.
   await page.tap('#sheet .a2hs-step img');
   await page.until(() => document.querySelectorAll('#sheet .a2hs-dots i')[1].classList.contains('on'));
-  await page.tap('#sheet [data-act="ob-done"]');
+  await leaveCards(page);
   await page.until(() => document.getElementById('sheet').hidden);
   assert.equal(JSON.parse(await page.eval(() => localStorage.getItem('fp:vagabond2026:install-hint'))).n, 1);
   // Safari keeps the page open: coming back after half an hour away brings it up again.
   await page.eval(() => { window.__fpSetVis('hidden'); const now = Date.now(); Date.now = () => now + 31 * 60 * 1000; window.__fpSetVis('visible'); });
   await onStep(page, IOS_INSTALL);
-  await page.tap('#sheet [data-act="ob-done"]');
+  await leaveCards(page);
   await page.until(() => document.getElementById('sheet').hidden);
   // A few minutes away is not enough.
   await page.eval(() => { window.__fpSetVis('hidden'); window.__fpSetVis('visible'); });
@@ -742,7 +768,7 @@ test("Safari on an iPhone: the five steps as pictures; the card comes back up to
   await closePage(page);
   const third = await open(url, opts);
   await onStep(third, IOS_INSTALL);
-  await third.tap('#sheet [data-act="ob-done"]');
+  await leaveCards(third);
   await third.until(() => document.getElementById('sheet').hidden);
   await closePage(third);
   const fourth = await open(url, opts);
@@ -758,12 +784,12 @@ test("Safari on an iPhone: the five steps as pictures; the card comes back up to
   await closePage(crios);
 });
 
-test('跳過 closes it, as in 大港撞團; the add-to-home-screen card comes back; where the browser offers it, one tap installs', { skip: SKIP }, async () => {
+test('先不看，直接使用 closes it; the add-to-home-screen card comes back; where the browser offers it, one tap installs', { skip: SKIP }, async () => {
   const srv = await origin();
   const url = `${srv.base}/${SLUG}/`;
   const first = await open(url, { onboard: true, ua: UA.android });
   await onStep(first, '長按查看表演者資訊');
-  await first.tap('#sheet [data-act="ob-skip"]');
+  await leaveCards(first);
   await first.until(() => document.getElementById('sheet').hidden);
   await closePage(first);
   const page = await open(url, { onboard: true, ua: UA.android });
@@ -782,7 +808,7 @@ test('跳過 closes it, as in 大港撞團; the add-to-home-screen card comes ba
   });
   await page.until(() => !!document.querySelector('#sheet [data-act="ob-install"]'));
   s = await page.eval(readOnboard);
-  assert.deepEqual(s.buttons, ['先不用', '安裝']);
+  assert.deepEqual(s.buttons, ['安裝', '先不加，直接使用']);
   await page.tap('#sheet [data-act="ob-install"]');
   await page.until(() => document.getElementById('sheet').hidden);
   assert.equal(await page.eval('window.__prompted'), true);
@@ -1125,7 +1151,7 @@ test('the walkthrough speaks English when the page does', { skip: SKIP }, async 
   const srv = await origin();
   const page = await open(`${srv.base}/${SLUG}/`, { onboard: true, ua: UA.iphone, seed: { [`fp:${SLUG}:lang`]: 'en' } });
   await onStep(page, 'Press and hold for artist info');
-  assert.deepEqual((await page.eval(readOnboard)).buttons, ['Skip', 'Next']);
+  assert.deepEqual((await page.eval(readOnboard)).buttons, ['Back', 'Next', 'Skip this, start using it']);
   for (const title of ['Schedule, timetable and map', 'Add to Home Screen first!']) {
     await page.tap('#sheet [data-act="ob-next"]');
     await onStep(page, title);
@@ -3047,7 +3073,7 @@ test('from the lineup page to the sample layout to the timetable: 想看 becomes
     assert.deepEqual((await page.eval(saved)).picks.sort(), ['act-a0', 'act-the-hu']);
     assert.equal(await page.eval(() => caches.keys().then((k) => k.join())), 'fp-megaport2027-e2e-2', 'the lineup page’s copy is gone');
     await onStep(page, '先玩玩看怎麼排');
-    assert.match(await page.eval(() => document.getElementById('sheet').textContent), /陣容已公布，舞台、順序和時間都還沒公布/);
+    assert.match(await page.eval(() => document.getElementById('sheet').textContent), /舞台和時間還沒公布，先用 2026 年的當示範/);
     for (let i = 0; i < 4 && !(await page.eval(() => document.getElementById('sheet').hidden)); i++) { await page.eval(() => document.querySelector('#sheet .primary').click()); await sleep(400); }
     await page.reload();
     await becomes(page, 'e2e-2');
@@ -3314,6 +3340,30 @@ test('a link opened in a tab that already shows this page is read too: backup li
     assert.equal(await page.eval(() => window.before), true, 'not loaded again');
   } finally {
     await closePage(page);
+    await edge.close();
+  }
+});
+
+test('opening a backup link with a card on the way: what was restored is said after the card is closed, not over its buttons', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'link-card');
+  release2027(root, 'e2e-lc', 'lc');
+  const edge = await edgeOf(root);
+  const said = () => { const e = document.getElementById('toast'); return e.classList.contains('show') ? e.textContent : ''; };
+  try {
+    const page = await open(`${edge.url}#p1-2`, { ua: UA.iphone, onboard: true, seed: { 'fp:megaport2027:onboard': '1', 'fp:megaport2027:onboard-tbc': '1' } });
+    await onStep(page, IOS_INSTALL);
+    await sleep(500);
+    assert.equal(await page.eval(said), '', 'nothing over the card');
+    assert.equal(await page.eval(() => FP.snapshot().picks.length), 1, 'restored all the same');
+    await leaveCards(page);
+    await page.until(said);
+    assert.match(await page.eval(said), /已從連結還原 1 組/);
+    await closePage(page);
+    // No card today: said at once.
+    const plain = await open(`${edge.url.replace('127.0.0.1', 'localhost')}#p1-2`, { ua: UA.iphone, seed: { 'fp:megaport2027:onboard-tbc': '1' } });
+    assert.match(await plain.until(said), /已從連結還原 1 組/);
+    await closePage(plain);
+  } finally {
     await edge.close();
   }
 });

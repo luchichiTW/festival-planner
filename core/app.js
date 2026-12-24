@@ -1033,7 +1033,7 @@
     sheet.scrollTop = 0;
   }
   function closeSheet() {
-    endOnboard(); // closing the walkthrough any way (button, outside, Esc) counts as seen
+    endOnboard(); // closing the walkthrough any way (button, the line below it, Esc) counts as seen
     clearTimeout(spinTimer);
     lot = null;
     pendingLink = null;
@@ -1042,8 +1042,11 @@
     sheet.innerHTML = '';
     sheet.style.animation = '';
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+    setTimeout(sayWaiting, 0); // after what the button that closed it says
   }
-  scrim.addEventListener('click', closeSheet);
+  // A walkthrough card with more to come is left by the line under its buttons only (askLeave), not by a tap beside it.
+  const midway = () => !!ob && (!!ob.leaving || !!sheet.querySelector('.ob-later'));
+  scrim.addEventListener('click', () => { if (!midway()) closeSheet(); });
   // Pull a sheet down to close it, as on iPhone: from its grab bar, or anywhere while it is scrolled to the top.
   // (Not the walkthrough card, and not while typing.)
   function pullDown(box, can, close) {
@@ -1080,6 +1083,7 @@
     if (e.key !== 'Escape') return;
     if (!$('sp').hidden) closeSearch();
     else if (!$('lpCard').hidden) closeArtist();
+    else if (midway() && !ob.leaving) askLeave(true);
     else if (!sheet.hidden) closeSheet();
   });
 
@@ -1223,7 +1227,7 @@
     const guides = !!link.guides && window.FP_GUIDE.addToken(link.guides);
     if (!n && !guides) return false;
     if (guides && !n && state.view === 'mine') renderMine(); // 複製備份連結 may be new
-    toast(n && guides ? t('已從連結還原 {n} 組和入坑指南的紀錄', { n }) : n ? t('已從連結還原 {n} 組', { n }) : t('已還原入坑指南的紀錄'));
+    toastAfterCard(n && guides ? t('已從連結還原 {n} 組和入坑指南的紀錄', { n }) : n ? t('已從連結還原 {n} 組', { n }) : t('已還原入坑指南的紀錄'));
     return true;
   }
 
@@ -1309,8 +1313,9 @@
     else if (act === 'import') runImport();
     else if (act === 'ob-next' && ob) showStep(ob.i + 1, !e.detail);
     else if (act === 'ob-back' && ob) showStep(ob.i - 1, !e.detail);
-    else if (act === 'ob-skip') closeSheet();
     else if (act === 'ob-done') closeSheet();
+    else if (act === 'ob-leave' && ob) askLeave(!e.detail);
+    else if (act === 'ob-stay' && ob) stay(!e.detail);
     else if (act === 'ob-pic-next') { if (!window.FP_A2HS.turn(sheet, 1)) closeSheet(); }
     else if (act === 'ob-pic-back' && ob) { if (!window.FP_A2HS.turn(sheet, -1)) showStep(ob.i - 1, !e.detail); }
     else if (act === 'privacy') openPrivacySheet();
@@ -1330,11 +1335,13 @@
   // A centred card, one step at a time: long-press for the artist card, 我的 and the map, then (website only,
   // from pwa.js) adding it to the home screen. People who already used the
   // app — picks, or the old one-line hint dismissed — get only the add-on steps that are due (the home-screen step: up
-  // to three times a day on a phone). 跳過 closes it;
+  // to three times a day on a phone). The line under the buttons closes it (a tap beside the card does not);
   // closing it any way counts as seen, and a step counts once it was on screen.
   const KEY_ONBOARD = key('onboard');
-  const obAddOns = []; // { id, icon, keep, title(), body(), cta?() → { act, label }, act?(name, button), due?(), seen?() }
-  let ob = null; // { steps, i, shown }
+  const obAddOns = []; // { id, icon, keep, title(), body(), leave?() → { title, body }, cta?() → { act, label }, act?(name, button), due?(), seen?() }
+  let ob = null; // { steps, i, shown, leaving }
+  // Short sentences on a card, broken between clauses only.
+  const clauses = (s) => esc(s).replace(/[^，]+，?/g, (c) => `<span class="ob-ph">${c}</span>`);
 
   // features.simple: the card's second line, on which stage and when.
   const whenLine = (s) => `<p class="lp-when"><span class="stg">${esc(s.stage.short)}</span><span>${span(s, ' – ')}${comma}</span><span>${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span></p>`;
@@ -1383,7 +1390,7 @@
     id: 'tbc',
     icon: '🎲',
     title: () => t('先玩玩看怎麼排'),
-    body: () => `<p class="ob-desc">${t('陣容已公布，舞台、順序和時間都還沒公布。現在看到的舞台和時間都是示範，舞台名稱和每個時段先用 {year} 年的。', { year: EVT.tryout.stagesFrom })}</p><p class="ob-desc">${t('點一下演出就會加入，撞場可以抽籤。你選的演出會留著，時間表公布後會換上官方的舞台和時間。')}</p>`,
+    body: () => `<p class="ob-desc">${clauses(t('舞台和時間還沒公布，先用 {year} 年的當示範。', { year: EVT.tryout.stagesFrom }))}</p><p class="ob-desc">${clauses(t('點一下演出就加入，公布後會換成官方時間。'))}</p>`,
     seen: () => store.set(KEY_OB_TBC, '1'),
   };
   const OB_MINE = {
@@ -1402,22 +1409,42 @@
     const last = i === steps.length - 1;
     const cta = last && step.cta ? step.cta() : null; // e.g. 安裝, when the browser offers it
     const one = steps.length === 1;
-    // Pictures to follow (Safari's steps, core/pwa.js): the button goes through them, one at a time. The way out is a quiet
-    // line below: as the big button, it was pressed by mistake and the steps were never seen.
+    // The big button only ever goes on: to the next card, or through the pictures to follow (Safari's steps, core/pwa.js),
+    // one at a time. The way out is a quiet line below it: as a button, it was pressed by mistake and nothing was read.
     const pics = last && !cta && !!step.pictures;
-    const left = pics ? ['ob-pic-back', t('上一步')] : cta ? ['ob-done', t('先不用')] : !last ? (i === 0 ? ['ob-skip', t('跳過')] : ['ob-back', t('上一步')]) : one ? null : ['ob-back', t('上一步')];
+    const left = one && !pics ? null : [pics ? 'ob-pic-back' : 'ob-back', t('上一步')];
     const right = pics ? ['ob-pic-next', t('下一步')] : cta ? [cta.act, cta.label] : !last ? ['ob-next', t('下一步')] : one ? ['ob-done', SIMPLE ? t('知道了') : '👌', t('知道了')] : ['ob-done', t('開始使用')];
+    const later = pics || cta ? t('先不加，直接使用') : !last ? t('先不看，直接使用') : '';
     sheet.innerHTML = `<div class="ob" data-step="${esc(step.id)}">
         <div class="ob-icon" aria-hidden="true">${step.icon || ''}</div>
         <h2 id="sheetTitle">${esc(step.title())}</h2>
         <div class="ob-body">${step.body()}</div>
       </div>
       ${steps.length > 1 && !pics ? `<div class="ob-dots" role="img" aria-label="${esc(t('第 {i} 步，共 {n} 步', { i: i + 1, n: steps.length }))}">${steps.map((_, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
-      <div class="sheet-actions">${left ? `<button type="button" class="ghost" data-act="${left[0]}"${pics && !i ? ' disabled' : ''}>${esc(left[1])}</button>` : ''}<button type="button" class="primary" data-act="${esc(right[0])}"${right[2] ? ` aria-label="${esc(right[2])}"` : ''}>${esc(right[1])}</button>${pics ? `<button type="button" class="ob-later" data-act="ob-done">${t('先不加，直接使用')}</button>` : ''}</div>`;
+      <div class="sheet-actions">${left ? `<button type="button" class="ghost" data-act="${left[0]}"${i ? '' : ' disabled'}>${esc(left[1])}</button>` : ''}<button type="button" class="primary" data-act="${esc(right[0])}"${right[2] ? ` aria-label="${esc(right[2])}"` : ''}>${esc(right[1])}</button>${later ? `<button type="button" class="ob-later" data-act="ob-leave">${later}</button>` : ''}</div>`;
     sheet.scrollTop = 0;
     if (!sheet.hidden) (byKey ? sheet.querySelector('.primary') : sheet).focus({ preventScroll: true }); // after a tap, no button wears a focus ring
   }
 
+  // The line under the buttons asks first: once closed, these cards do not come back. A step may say something else
+  // (leave: the Home Screen one does come back).
+  function askLeave(byKey) {
+    const say = ob.steps[ob.i].leave?.() || { title: t('不看了嗎🥹'), body: t('關掉後，這份教學不會再出現。') };
+    ob.leaving = { at: sheet.querySelector('.a2hs-track')?.scrollLeft || 0 };
+    sheet.innerHTML = `<div class="ob" data-step="leave">
+        <h2 id="sheetTitle">${esc(say.title)}</h2>
+        <div class="ob-body"><p class="ob-desc">${clauses(say.body)}</p></div>
+      </div>
+      <div class="sheet-actions"><button type="button" class="ghost" data-act="ob-done">${t('直接使用')}</button><button type="button" class="primary" data-act="ob-stay">${t('繼續看')}</button></div>`;
+    (byKey ? sheet.querySelector('.primary') : sheet).focus({ preventScroll: true });
+  }
+  function stay(byKey) {
+    const { at } = ob.leaving;
+    ob.leaving = null;
+    showStep(ob.i, byKey);
+    const tr = sheet.querySelector('.a2hs-track');
+    if (tr) tr.scrollLeft = at; // the picture it was on
+  }
   // The pictures moved (core/a2hs.js), by the buttons or a swipe.
   sheet.addEventListener('a2hs', (e) => {
     const [back, next] = ['ob-pic-back', 'ob-pic-next'].map((a) => sheet.querySelector(`[data-act="${a}"]`));
@@ -1483,6 +1510,17 @@
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+  }
+  // What the page says on its own as it opens: not over a card (it would lie on its buttons), but right after the card
+  // is closed, one at a time. Whether a card comes at all is known once the walkthrough had its turn (opened).
+  const waiting = [];
+  let opened = false;
+  function toastAfterCard(msg, ms) {
+    if (opened && sheet.hidden) toast(msg, ms); else waiting.push([msg, ms]);
+  }
+  function sayWaiting() {
+    if (!opened || !waiting.length || !sheet.hidden) return; // closing the card comes back here
+    if (toastEl.classList.contains('show')) setTimeout(sayWaiting, 400); else { toast(...waiting.shift()); sayWaiting(); }
   }
 
   /* ---------- long press → artist card ---------- */
@@ -1808,6 +1846,7 @@
     store,
     key,
     toast,
+    toastAfterCard,
     setSync,
     adopt,
     snapshot: () => ({ picks: [...picks], prefs: [...prefs], t: stamp }),
@@ -1829,7 +1868,7 @@
     locateShow: (id) => locateShow(id),
     onCommit: (fn) => { commitHooks.push(fn); },
     onboardStep: (step) => { obAddOns.push(step); },
-    onboardRefresh: (id) => { if (ob && ob.steps[ob.i].id === id) showStep(ob.i); },
+    onboardRefresh: (id) => { if (ob && !ob.leaving && ob.steps[ob.i].id === id) showStep(ob.i); },
     onboardStart: () => startOnboard(),
     closeSheet: () => closeSheet(),
   };
@@ -1856,7 +1895,7 @@
   updateCounts();
   renderNext();
   requestAnimationFrame(scrollBoard);
-  if (wantMoved) toast(t('已把 {n} 組想看排進「我的」', { n: wantMoved }), 3200);
+  if (wantMoved) toastAfterCard(t('已把 {n} 組想看排進「我的」', { n: wantMoved }), 3200);
 
   // #show-<id> (from an artist page's 在時間表上看): open on that show, then drop it from the address.
   const showLink = /^#show-(.+)$/.exec(location.hash || '');
@@ -1873,7 +1912,7 @@
       store.set(KEY_SEEN, tok);
       // Empty browser (new device, cleared data): the picks are stamped old (1), so a newer copy saved in the account
       // (artifact) still wins.
-      if (!restore(link, 1)) toast(t('跟目前的一樣，不用還原'));
+      if (!restore(link, 1)) toastAfterCard(t('跟目前的一樣，不用還原'));
     }
   }
   // A link opened in a tab that already shows this page: only what comes after # differs, so the browser does not load the
@@ -1886,10 +1925,9 @@
   });
   // First visit: the walkthrough, after the add-ons (pwa.js) have added their steps. Not over a backup link's
   // question, and not when arriving to see one show (#show-): those visitors get it next time.
-  if (!showLink) {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startOnboard, { once: true });
-    else startOnboard();
-  }
+  const begin = () => { if (!showLink) startOnboard(); opened = true; sayWaiting(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin, { once: true });
+  else begin();
   // On the website, drop the token from the address so a reload or a home-screen shortcut doesn't carry it.
   if (tok && EVT.mode !== 'artifact') {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* keep the hash */ }

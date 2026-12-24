@@ -83,6 +83,7 @@
       title: () => (isIOS ? t('先加主畫面再排！') : phone ? t('加到主畫面，沒網路也能開') : t('安裝到電腦，沒網路也能開')),
       body: installBody,
       pictures: !!pictures,
+      leave: () => ({ title: t('先不加到主畫面？'), body: isIOS ? t('之後再加的話，選好的演出要用備份連結帶過去。') : t('之後想加，可以從瀏覽器選單安裝。') }),
       cta: () => (offer ? { act: 'ob-install', label: t('安裝') } : null),
       act: (name) => { if (name === 'ob-install') install(); else if (name === 'ob-copy') copyLink(); },
       due,
@@ -110,14 +111,7 @@
         .catch((e) => console.warn('[fp] could not ask to keep the data; asked again on the next open', e));
     }
     if (!navigator.serviceWorker.controller) {
-      navigator.serviceWorker.ready.then(() => {
-        const sheet = document.getElementById('sheet');
-        const say = () => FP.toast(t('可以離線用了'), 3200);
-        if (sheet.hidden) { say(); return; }
-        // Not on top of the walkthrough: right after it closes.
-        const closed = new MutationObserver(() => { if (sheet.hidden) { closed.disconnect(); say(); } });
-        closed.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
-      });
+      navigator.serviceWorker.ready.then(() => FP.toastAfterCard(t('可以離線用了'), 3200));
     }
   }
 })();
