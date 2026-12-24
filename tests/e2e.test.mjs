@@ -1820,7 +1820,7 @@ test('homepage: upcoming events first with a countdown, today on festival days, 
   assert.deepEqual(await at('2026-11-06T09:00:00+08:00'), [['vagabond2026/', '明天 開始'], TBA, ['megaport2026/', '已結束']]);
   // 23:30 on day 1 in Tainan, seen from a phone set to New York time (still the 7th in Taipei).
   assert.deepEqual(await at('2026-11-07T23:30:00+08:00', 'America/New_York'), [['vagabond2026/', '今天 DAY 1 進行中'], TBA, ['megaport2026/', '已結束']]);
-  assert.deepEqual(await at('2026-11-09T09:00:00+08:00'), [TBA, ['vagabond2026/', '已結束'], ['megaport2026/', '已結束']], 'most recent first');
+  assert.deepEqual(await at('2026-11-09T09:00:00+08:00'), [TBA, ['megaport2026/', '已結束'], ['vagabond2026/', '已結束']], 'over: the one in site.json "last" goes to the bottom');
   assert.deepEqual(await at('2026-03-01T12:00:00+08:00'), [['megaport2026/', '還有 20 天'], ['vagabond2026/', '還有 251 天'], TBA], 'soonest first');
   const page = await open(`${main.base}/`, { ready: HOME_READY });
   await page.tap('.ticket[href="vagabond2026/"]');

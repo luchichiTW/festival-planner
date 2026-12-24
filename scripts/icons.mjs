@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Renders home-screen icons with headless Chrome.
-//   node scripts/icons.mjs <slug>   → an event's icons from events/<slug>/assets/icon.html
+//   node scripts/icons.mjs <slug>   → an event's icons from events/<slug>/assets/icon.html, or without one from its
+//                                     icon.svg, whose round corners are the <clipPath id="corners"> (left out here)
 //   node scripts/icons.mjs site     → the homepage's icon files from site/favicon.svg: site/favicon.ico (16, 32, 48,
 //                                     96 and 144 px) and site/apple-touch-icon.png (180 px, square: iOS rounds it)
 // For an event: writes the PNG paths listed in event.json "icons" (png sizes and the maskable one). The maskable icon
@@ -61,7 +62,15 @@ const slug = process.argv[2];
 if (!slug) { console.error('用法：node scripts/icons.mjs <活動代號>，或 node scripts/icons.mjs site（首頁）'); process.exit(2); }
 if (slug === 'site') { await siteIcons(); process.exit(0); }
 const { event: ev, dir } = loadEvent(slug);
-const src = pathToFileURL(path.join(dir, 'assets', 'icon.html')).href;
+const html = path.join(dir, 'assets', 'icon.html');
+// iOS and Android round the icon themselves, and iOS fills see-through corners black: the PNGs go to the edges.
+const fromSvg = () => {
+  const svg = fs.readFileSync(path.join(dir, ev.icons.svg), 'utf8');
+  const square = svg.replace(/(<clipPath id="corners"><rect [^>]*?) rx="\d+"/, '$1');
+  if (square === svg) throw new Error(`${ev.icons.svg}：找不到 <clipPath id="corners"> 的圓角`);
+  return `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><style>html,body{margin:0}svg{display:block;width:100vw;height:100vh}</style>${square}`)}`;
+};
+const src = fs.existsSync(html) ? pathToFileURL(html).href : fromSvg();
 const jobs = Object.entries(ev.icons?.png || {}).map(([size, rel]) => [Number(size), rel]);
 if (ev.icons?.maskable) jobs.push([512, ev.icons.maskable]);
 

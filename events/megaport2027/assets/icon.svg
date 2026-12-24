@@ -1,57 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- 大港 2027's icon: a sound wave on glass, one part of it picked (the brightest yellow). Drawn for this site. The home-screen PNGs
+       are this drawing without the round corners (node scripts/icons.mjs megaport2027); the system rounds those itself. -->
   <defs>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
-      <stop offset="50%" stop-color="rgba(255,255,255,0.08)"/>
-      <stop offset="100%" stop-color="rgba(255,255,255,0.14)"/>
-    </linearGradient>
-    <linearGradient id="spec" x1="0.5" y1="0" x2="0.5" y2="0.5">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.45)"/>
-      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
-    </linearGradient>
-    <radialGradient id="glow1" cx="0.3" cy="0.3" r="0.6">
-      <stop offset="0%" stop-color="#E63946" stop-opacity="0.5"/>
-      <stop offset="100%" stop-color="#E63946" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glow2" cx="0.7" cy="0.7" r="0.5">
-      <stop offset="0%" stop-color="#F4A261" stop-opacity="0.4"/>
-      <stop offset="100%" stop-color="#F4A261" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glow3" cx="0.5" cy="0.5" r="0.4">
-      <stop offset="0%" stop-color="#6C7BD8" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="#6C7BD8" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="txtGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FF6B6B"/>
-      <stop offset="50%" stop-color="#F4A261"/>
-      <stop offset="100%" stop-color="#FFD93D"/>
-    </linearGradient>
+    <clipPath id="corners"><rect width="1024" height="1024" rx="224"/></clipPath>
+    <radialGradient id="red" cx=".24" cy=".22" r=".7"><stop offset="0" stop-color="#E63946" stop-opacity=".75"/><stop offset="1" stop-color="#E63946" stop-opacity="0"/></radialGradient>
+    <radialGradient id="amber" cx=".78" cy=".8" r=".62"><stop offset="0" stop-color="#F4A261" stop-opacity=".63"/><stop offset="1" stop-color="#F4A261" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
+    <linearGradient id="wave" gradientUnits="userSpaceOnUse" x1="0" y1="212" x2="0" y2="812"><stop offset="0" stop-color="#FF6B6B"/><stop offset=".5" stop-color="#F4A261"/><stop offset="1" stop-color="#FFD93D"/></linearGradient>
+    <linearGradient id="pick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE98A"/><stop offset="1" stop-color="#FFD23D"/></linearGradient>
   </defs>
-
-  <!-- Background -->
-  <rect width="512" height="512" rx="112" fill="#050508"/>
-
-  <!-- Ambient light orbs -->
-  <rect width="512" height="512" rx="112" fill="url(#glow1)"/>
-  <rect width="512" height="512" rx="112" fill="url(#glow2)"/>
-  <rect width="512" height="512" rx="112" fill="url(#glow3)"/>
-
-  <!-- Glass panel -->
-  <rect x="56" y="56" width="400" height="400" rx="72" fill="url(#glass)"/>
-  <rect x="56" y="56" width="400" height="400" rx="72" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
-
-  <!-- Top specular highlight -->
-  <rect x="56" y="56" width="400" height="200" rx="72" fill="url(#spec)" opacity="0.6"/>
-
-  <!-- Soundwave bars — centered -->
-  <g opacity="0.9">
-    <rect x="117" y="216" width="26" height="80"  rx="13" fill="url(#txtGrad)"/>
-    <rect x="157" y="168" width="26" height="176" rx="13" fill="url(#txtGrad)"/>
-    <rect x="197" y="128" width="26" height="256" rx="13" fill="url(#txtGrad)"/>
-    <rect x="237" y="152" width="26" height="208" rx="13" fill="url(#txtGrad)"/>
-    <rect x="277" y="116" width="26" height="280" rx="13" fill="url(#txtGrad)"/>
-    <rect x="317" y="148" width="26" height="216" rx="13" fill="url(#txtGrad)"/>
-    <rect x="357" y="184" width="26" height="144" rx="13" fill="url(#txtGrad)"/>
-    <rect x="397" y="224" width="26" height="56"  rx="13" fill="url(#txtGrad)"/>
+  <g clip-path="url(#corners)">
+    <rect width="1024" height="1024" fill="#0B0709"/>
+    <rect width="1024" height="1024" fill="url(#red)"/>
+    <rect width="1024" height="1024" fill="url(#amber)"/>
+    <rect x="96" y="96" width="832" height="832" rx="180" fill="url(#glass)"/>
+    <g fill="url(#wave)">
+      <rect x="210" y="386" width="92" height="252" rx="46"/>
+      <rect x="338" y="272" width="92" height="480" rx="46"/>
+      <rect x="466" y="338" width="92" height="348" rx="46"/>
+      <rect x="594" y="523" width="92" height="289" rx="46"/>
+      <rect x="722" y="374" width="92" height="276" rx="46"/>
+    </g>
+    <rect x="594" y="212" width="92" height="277" rx="46" fill="url(#pick)"/>
   </g>
 </svg>

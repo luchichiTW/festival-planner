@@ -146,7 +146,6 @@ h1 { margin: 0; font: 700 clamp(32px, 7vw, 48px)/1.2 var(--sans); letter-spacing
 .ticket[data-state="tba"] .t-cta { display: none; }
 /* "日期待公布" fits the narrow stub on one line */
 .ticket[data-state="tba"] .t-n.is-word { font-size: 26px; white-space: nowrap; }
-@media (max-width: 600px) { .ticket[data-state="tba"] .t-n.is-word { font-size: 34px; } }
 .t-cta { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 999px; background: var(--t-accent); color: var(--t-ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
 
 /* finished festivals: small used stubs */
@@ -334,9 +333,9 @@ h1 { margin: 0; font: 700 clamp(32px, 7vw, 48px)/1.2 var(--sans); letter-spacing
   });
 
   // Coming up (soonest first, then the ones waiting for dates) stay as full tickets; finished ones become small
-  // stubs (most recent first).
+  // stubs (most recent first, the ones marked data-last at the bottom).
   const upcoming = rows.filter((r) => r.state !== 'past').sort((a, b) => (a.state === 'tba') - (b.state === 'tba') || a.first.localeCompare(b.first));
-  const done = rows.filter((r) => r.state === 'past').sort((a, b) => b.last.localeCompare(a.last));
+  const done = rows.filter((r) => r.state === 'past').sort((a, b) => ('last' in a.t.dataset) - ('last' in b.t.dataset) || b.last.localeCompare(a.last));
   upcoming.forEach((r) => nextBox.append(r.t));
   done.forEach((r) => pastList.append(r.t));
   pastBox.hidden = done.length === 0;

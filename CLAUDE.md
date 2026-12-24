@@ -13,7 +13,7 @@ node scripts/build.mjs site             # → dist-site/：chiparashi.tw/ 首頁
 node scripts/serve.mjs                  # 本機預覽 http://localhost:8787/<slug>/，轉址與快取標頭和正式站一樣
 npm test                                # 資料／建置檢查＋手機寬度的瀏覽器測試（需要本機的 Chrome；FP_E2E=0 跳過瀏覽器測試）
 node scripts/fonts.mjs <slug>           # 重抓字型子集（藝人名單改了要跑）
-node scripts/icons.mjs <slug>           # 從 assets/icon.html 重畫主畫面圖示
+node scripts/icons.mjs <slug>           # 從 assets/icon.html（沒有就用 icon.svg）重畫主畫面圖示
 node scripts/icons.mjs site            # 從 site/favicon.svg 畫首頁的 favicon.ico（16–144）和 apple-touch-icon.png（180）
 node scripts/check-bios.mjs <slug>      # 連網核對簡介：年份、作品名在來源裡找得到，沒有照抄句子（改了簡介要跑）
 node scripts/check-embeds.mjs <slug>    # 連網核對每個試聽：存在、可嵌入、名稱和頻道對不對（改了 embeds 要跑；只用平台給程式用的查詢）
@@ -45,7 +45,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `core/a2hs.js` | 加到主畫面共用：判斷在哪裡打開（iPhone、Safari、App 內建瀏覽器、已在主畫面）、Safari 的 5 張步驟圖，依 Safari 的 `Version/` 分兩套：iOS 27 起網址列沒有「⋯」，第一步是長按網址（`event.json` 的 `iosInstallSteps`）；27 以前第一步點網址列右邊的「⋯」（`iosInstallStepsBefore27`），下面多一行舊版 iOS 的做法。iOS 26 起 UA 的系統版本固定寫 18_x，看 `Version/` 才準；讀不到就用 iOS 27 那套。iPhone Duo 的畫面比例放不下這些圖，改用文字步驟（用 `screen` 466×678 判斷，一律當 iOS 27）、今天提醒過幾次。排團工具（pwa.js）和陣容頁（lineup.js）都用它。步驟圖每個活動用自己的頁面拍（「加入主畫面」畫面會顯示它的圖示、名稱、網址），放在 `events/<slug>/assets/a2hs/`，validate 擋住指到別的活動資料夾的圖。拍法：iPhone 17 Pro 模擬器（iOS 27.2 和 26.5 各一套）、淺色，在 Safari 開線上頁面，捲到背景只有這個活動的內容，依序截 5 個畫面（最後一步按 × 取消），裁成 720×540，框住要點的地方、放手指 |
 | `core/sw.template.js` | service worker 樣板，build 填入版本與檔案清單。排團工具和陣容頁共用 |
 | `core/cloud.js` | 只在 artifact 版：用 Claude 帳號同步選好的團（db＋user 能力） |
-| `events/<slug>/event.json` | 名稱、日期、時區、舞台與顏色、主題 tokens、字型、圖示、網址 |
+| `events/<slug>/event.json` | 名稱、日期、時區、舞台與顏色、主題 tokens、字型、圖示、網址。選用 `ticket`：首頁票券自己的顏色（`light`、`dark` 底色，`stripe` 是還沒有舞台時上緣的漸層），不寫就用主題的深色底 |
 | `events/<slug>/data/schedule.json` | 一筆一場演出 |
 | `events/<slug>/data/artists.json` | 以演出者名稱為鍵：簡介、來源、平台連結、試聽 ID、多位演出者 |
 | `events/<slug>/data/lineup.json` | `"status": "lineup"` 時的陣容：官方陣容頁上的順序，每組的官方英文名、官網上的頁面（`page`，網址最後一段是這組的 id）、官方頁列出的連結（`links`：facebook、instagram、youtube、x、official）。時間表公布後留著，排團工具用它把「想看」換成選好的團 |
@@ -56,7 +56,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `events/<slug>/artifact/` | 單檔版本與發佈說明，跟著 git tag 走 |
 | `events/<slug>/CLAUDE.md` | 這個活動的來源、限制、資料規則、待辦 |
 | `site/index.html` | 首頁樣板：每個活動一張票券（配色、舞台色條、日期、舞台、還有幾天／今天／日期待公布），已結束的收成小票根；單一檔案、不載入其他網站的東西 |
-| `site/claude.html`、`site/site.json` | `/claude/`：替任何音樂祭用 Claude 做排團工具的說明（提示、單檔、資料格式），範例活動是 `site.json` 的 `claudeExample`（換成別的活動時改這裡，README 的提示跟著改）；`site.json` 另有首頁的 `description` |
+| `site/claude.html`、`site/site.json` | `/claude/`：替任何音樂祭用 Claude 做排團工具的說明（提示、單檔、資料格式），範例活動是 `site.json` 的 `claudeExample`（換成別的活動時改這裡，README 的提示跟著改）；`site.json` 另有首頁的 `description`。`site.json` 的 `last`：結束後固定排在首頁、`llms.txt` 和首頁分享圖最下面的活動 |
 | `site/robots.txt`、`site/llms.txt` | 網站層級的 robots.txt（Content Signals、封鎖的爬蟲、各 sitemap）與 llms.txt 樣板，活動清單由 build 從 `event.json` 填入 |
 | `site/favicon.svg`、`favicon.ico`、`apple-touch-icon.png` | 首頁、`/claude/`、`/privacy/` 的網站圖示，固定網址放在根目錄（搜尋結果的小圖示從首頁讀這些檔案）。改圖只改 `favicon.svg`，再跑 `node scripts/icons.mjs site` |
 | `site/wrangler.jsonc`、`site/worker.js` | 首頁的 Worker（`fp-home`）：首頁由 `dist-site/` 的檔案回應，其他路徑原封不動交給原站 |

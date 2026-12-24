@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ROOT, loadEvent, listEvents, HOME_PATHS } from '../scripts/validate.mjs';
+import { ROOT, loadEvent, listEvents, validate, HOME_PATHS } from '../scripts/validate.mjs';
 import { build, buildSite, readSiteConfig, SITE_GUIDE, MAP_TEST } from '../scripts/build.mjs';
 import { claudePrompt, claudePromptEn, claudeFiles } from '../scripts/lib/pages.mjs';
 
@@ -71,7 +71,8 @@ test('one ticket per event, painted from its event.json: wordmark, place, days, 
     const t = ticketOf(html, ev.slug);
     assert.ok(t, `${ev.slug} has a ticket linking to its page`);
     const d = ev.theme.dark;
-    assert.ok(t.includes(`--tl:${d.bg}`), `${ev.slug}: ticket on the light page uses the event's dark background`);
+    assert.ok(t.includes(`--tl:${ev.ticket?.light || d.bg}`), `${ev.slug}: ticket on the light page uses its own colour, or the event's dark background`);
+    if (ev.ticket) assert.ok(t.includes(`--td:${ev.ticket.dark}`) && t.includes(`linear-gradient(90deg,${ev.ticket.stripe.join(',')})`), `${ev.slug}: its own colours`);
     assert.ok(t.includes(`--t-accent:${d['accent-text'] || d.gold}`) && t.includes(`--t-fg:${d.fg}`), `${ev.slug}: text and accent colours`);
     assert.ok(t.includes(`${ev.wordmark?.text || ev.shortName}<small>${ev.wordmark?.sub || ''}</small>`), `${ev.slug}: wordmark`);
     if (ev.status) {
@@ -237,6 +238,24 @@ test('/claude/: make a planner for any festival, the example event from site/sit
   assert.equal(read('_headers'), '/claude/\n  Link: <index.md>; rel="alternate"; type="text/markdown"\n');
   // A wrong example stops the build instead of publishing a guide with broken links.
   assert.throws(() => buildSite({ out: fs.mkdtempSync(path.join(os.tmpdir(), 'fp-site-x-')), config: { ...readSiteConfig(), claudeExample: 'megaport2027' } }), /claudeExample/);
+});
+
+test('event.json "ticket": wrong colours stop the build', () => {
+  const loaded = loadEvent('megaport2027');
+  const bad = (ticket) => validate({ ...loaded, event: { ...loaded.event, ticket } }).errors.filter((e) => /ticket/.test(e)).length;
+  assert.equal(bad(loaded.event.ticket), 0);
+  assert.equal(bad({ light: 'black', dark: '#000000', stripe: ['#FF6B6B', '#FFD93D'] }), 1);
+  assert.equal(bad({ light: '#000000', dark: '#000000', stripe: ['#FF6B6B'] }), 1);
+});
+
+test('a finished festival named in site/site.json "last" comes after every other one, also in llms.txt and without JavaScript', () => {
+  const { last } = readSiteConfig();
+  assert.deepEqual(last, ['vagabond2026']);
+  const slugs = [...read('index.html').matchAll(/<a class="ticket"[^>]*? href="([^"]+)\/"/g)].map((m) => m[1]);
+  assert.equal(slugs.at(-1), 'vagabond2026');
+  const lines = read('llms.txt').split('\n').filter((l) => events.some((ev) => l.startsWith(`- [${ev.name}`)));
+  assert.match(lines.filter((l) => /已結束/.test(l)).at(-1), /浪人祭 2026/);
+  assert.throws(() => buildSite({ out: fs.mkdtempSync(path.join(os.tmpdir(), 'fp-site-l-')), config: { ...readSiteConfig(), last: ['nobody'] } }), /last/);
 });
 
 test('homepage: the description from site/site.json, a link to make your own in the lede, the card right after the tickets', () => {

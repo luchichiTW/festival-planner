@@ -137,6 +137,7 @@
   ],
   "lang": "zh-Hant-TW",
   "timezone": "Asia/Taipei",
+  "ticket": { "light": "#211719", "dark": "#2E2124", "stripe": ["#FF6B6B", "#F4A261", "#FFD93D"] },
   "wordmark": {
     "text": "大港開唱",
     "textEn": "Megaport",

@@ -38,10 +38,11 @@ if (slug === 'site') {
   // The homepage's picture: the brand, what the planner does, and one slim ticket per event in the homepage's own
   // ticket style (the place, no dates, act counts or countdown, so it doesn't go stale). Re-run when an event is added or its icon changes.
   //   node scripts/og.mjs site    → site/og.png
-  const { ticket } = await import('./build.mjs');
+  const { ticket, readSiteConfig } = await import('./build.mjs');
+  const last = (e) => !!readSiteConfig().last?.includes(e.slug);
   const home = fs.readFileSync(path.join(ROOT, 'site', 'index.html'), 'utf8');
   const css = /<style>([\s\S]*?)<\/style>/.exec(home)[1];
-  const evs = listEvents().map((s) => loadEvent(s).event).sort((a, b) => !!a.urls?.archive - !!b.urls?.archive || (a.days?.[0]?.date || '9').localeCompare(b.days?.[0]?.date || '9')).slice(0, 3);
+  const evs = listEvents().map((s) => loadEvent(s).event).sort((a, b) => last(a) - last(b) || !!a.urls?.archive - !!b.urls?.archive || (a.days?.[0]?.date || '9').localeCompare(b.days?.[0]?.date || '9')).slice(0, 3);
   const files = Object.fromEntries(evs.filter((e) => e.icons?.png?.['192']).map((e) => [`icons/${e.slug}.png`, path.join(ROOT, 'events', e.slug, e.icons.png['192'])]));
   const brand = /<span class="brand">([\s\S]*?)<\/span>/.exec(home)[1];
   const html = `<!doctype html><html lang="zh-Hant-TW" data-theme="light"><head><meta charset="utf-8"><style>${css}

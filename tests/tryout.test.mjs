@@ -110,6 +110,16 @@ test('the page: the planner, with only announced facts in its text, head and Mar
   } finally { delete process.env.FP_BUILD; fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(`${out}-art`, { recursive: true, force: true }); }
 });
 
+test('the icon files go to the edges without see-through corners (iOS fills those black), and are drawn from icon.svg', () => {
+  const { event, dir } = loadEvent(SLUG);
+  for (const [size, rel] of Object.entries(event.icons.png)) {
+    const png = fs.readFileSync(path.join(dir, rel));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [Number(size), Number(size)], rel);
+    assert.equal(png[25], 2, `${rel}: colour without an alpha channel`);
+  }
+  assert.match(fs.readFileSync(path.join(dir, event.icons.svg), 'utf8'), /<clipPath id="corners"><rect [^>]*rx="\d+"/); // scripts/icons.mjs squares it
+});
+
 test('a real timetable may be quoted: no data-nosnippet once there is no sample layout', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-tryout-real-'));
   try {

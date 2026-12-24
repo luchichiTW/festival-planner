@@ -809,9 +809,12 @@ export function ticket(ev) {
   const tba = ev.status === 'tba' || ev.status === 'lineup';
   // On the dark page the ticket sits on the event's surface colour, or the next one up when that is too close to
   // the page itself (#1A1617).
-  const td = apart(d.surface, '#1A1617') < 24 ? (d['surface-2'] || d.surface) : d.surface;
+  // event.json "ticket" sets its own: light and dark (the ticket's colour on each homepage theme) and stripe (the band
+  // on top while there are no stages to show there), for an event whose own page is plain black.
+  const own = ev.ticket || {};
+  const td = own.dark || (apart(d.surface, '#1A1617') < 24 ? (d['surface-2'] || d.surface) : d.surface);
   const vars = {
-    '--tl': d.bg, '--td': td, '--t-fg': d.fg, '--t-muted': d.muted, '--t-accent': d['accent-text'] || d.gold,
+    '--tl': own.light || d.bg, '--td': td, '--t-fg': d.fg, '--t-muted': d.muted, '--t-accent': d['accent-text'] || d.gold,
     '--t-brand': d.brand || d.gold, '--t-shadow': d['brand-shadow'] || 'transparent', '--t-ink': d.ink,
     '--t-line': d['line-2'] || d.line, '--t-chip': d.line,
   };
@@ -820,11 +823,11 @@ export function ticket(ev) {
   // A long Chinese stage name shows its short form; Latin names fit as they are.
   const chip = (st) => (st.short && /[㐀-鿿\u{20000}-\u{2ffff}]/u.test(st.name) && [...st.name].length > 4 ? st.short : st.name);
   const days = (ev.days || []).map((day) => `          <div><dt>${esc(day.label)}</dt><dd>${mmdd(day.date)}（${dowOf(day.date)}）</dd><dd class="t-time">${day.start}–${day.end}</dd></div>`);
-  return `    <a class="ticket" href="${ev.slug}/" data-name="${esc(ev.name)}" data-tz="${esc(ev.timezone || 'Asia/Taipei')}"
+  return `    <a class="ticket" href="${ev.slug}/" data-name="${esc(ev.name)}" data-tz="${esc(ev.timezone || 'Asia/Taipei')}"${ev.last ? ' data-last' : ''}
        data-days='${esc(JSON.stringify((ev.days || []).map((x) => ({ date: x.date, label: x.label }))))}'
        style="${Object.entries(vars).map(([k, v]) => `${k}:${esc(v)}`).join(';')}">
       <div class="t-main">
-        <div class="t-stripe" aria-hidden="true">${tba ? `<b style="flex:1;background:var(--t-accent)"></b>` : stages.map((st, i) => `<i style="--s:${esc(st.color.dark)};--n:${i}"></i>`).join('')}</div>
+        <div class="t-stripe" aria-hidden="true">${tba ? `<b style="flex:1;background:${own.stripe ? `linear-gradient(90deg,${own.stripe.map(esc).join(',')})` : 'var(--t-accent)'}"></b>` : stages.map((st, i) => `<i style="--s:${esc(st.color.dark)};--n:${i}"></i>`).join('')}</div>
         <div class="t-head">
           ${img ? `<img class="t-icon" src="${img}" alt="" width="56" height="56">` : ''}
           <div class="t-title">
@@ -841,23 +844,28 @@ ${tba ? '' : `        <dl class="t-days">\n${days.join('\n')}\n        </dl>\n  
 }
 
 // site/site.json: the homepage description, and claudeExample, the event whose single file and data /claude/ uses as
-// its example (switch it when another event becomes the better example).
+// its example (switch it when another event becomes the better example), and last, the events that go below every other
+// one once they are over (the ones not made again every year).
 export const SITE_GUIDE = `${HOST}/claude/`;
 export function readSiteConfig() { return JSON.parse(read(path.join(ROOT, 'site', 'site.json'))); }
 
 export function buildSite({ out = path.join(ROOT, 'dist-site'), config = readSiteConfig() } = {}) {
-  const events = listEvents().map((slug) => {
+  const known = listEvents();
+  const lost = (config.last || []).filter((slug) => !known.includes(slug));
+  if (lost.length) throw new Error(`site/site.json: last 裡沒有這個活動：${lost.join('、')}`);
+  const events = known.map((slug) => {
     const loaded = loadEvent(slug);
+    if (config.last?.includes(slug)) loaded.event.last = true;
     const report = validate(loaded);
     if (report.errors.length) throw Object.assign(new Error(`${slug} 的資料有錯，首頁不建置`), { report });
     // The lineup page's ticket and llms.txt line say how many acts are out.
     return loaded.event.status === 'lineup' ? { ...loaded.event, lineupCount: loaded.event.tryout ? loaded.tryout.length : loaded.lineup.length } : loaded.event;
   });
   // Coming up first (soonest first), then the ones waiting for dates, then the ones that are over (most recent
-  // first). The page re-sorts by the visitor's today; this order is for readers without JavaScript.
+  // first, the ones in "last" at the bottom). The page re-sorts by the visitor's today; this order is for readers without JavaScript.
   const today = todayIn('Asia/Taipei');
   const state = (ev) => (!ev.days?.length ? 1 : ev.days.at(-1).date < today ? 2 : 0);
-  events.sort((a, b) => state(a) - state(b) || (state(a) === 2 ? b.days.at(-1).date.localeCompare(a.days.at(-1).date) : (a.days?.[0]?.date || '').localeCompare(b.days?.[0]?.date || '')));
+  events.sort((a, b) => state(a) - state(b) || (state(a) === 2 ? !!a.last - !!b.last || b.days.at(-1).date.localeCompare(a.days.at(-1).date) : (a.days?.[0]?.date || '').localeCompare(b.days?.[0]?.date || '')));
   const repo = events.find((ev) => ev.urls?.repo)?.urls.repo || 'https://github.com/luchichiTW/festival-planner';
   const description = config.description;
   const example = events.find((ev) => ev.slug === config.claudeExample);
