@@ -234,7 +234,7 @@ test('AC-03 picks, clashes, deciding, lottery, search, card, theme — and they 
     players: [...document.querySelectorAll('#lpEmbed [data-emb]')].map((b) => b.dataset.emb),
   }));
   assert.equal(card.name, 'ano');
-  assert.equal(card.bio, artists.ano.bio);
+  assert.equal(card.bio, artists.ano.bio || '目前沒有找到可靠的介紹資料。');
   assert.deepEqual(card.players, Object.keys(artists.ano.embeds));
   assert.equal(await page.eval(`document.querySelector('.block[data-id="d1-ano"]').classList.contains('sel')`), false, 'a long press is not a tap');
   // Once in the picks, the card has just the 移除 button: no 「已在我的」 line above it.

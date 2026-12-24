@@ -74,10 +74,10 @@ test('validate checks the two-line header and the Safari step pictures', () => {
 
 test('validate catches bad artist data', () => {
   const cases = [
-    ['one source', (a) => { a['ano'].sources = a['ano'].sources.slice(0, 1); }, /至少要 2 個不同網站/],
-    ['search page link', (a) => { a['ano'].links.spotify = 'https://open.spotify.com/search/ano'; }, /不是藝人頁格式/],
-    ['unknown platform', (a) => { a['ano'].links.tiktok = 'https://www.tiktok.com/@ano'; }, /不支援的平台/],
-    ['http source', (a) => { a['ano'].sources[0] = 'http://example.com/ano'; }, /https/],
+    ['one source', (a) => { a['DSPS'].sources = a['DSPS'].sources.slice(0, 1); }, /至少要 2 個不同網站/],
+    ['search page link', (a) => { a['DSPS'].links.spotify = 'https://open.spotify.com/search/dsps'; }, /不是藝人頁格式/],
+    ['unknown platform', (a) => { a['DSPS'].links.tiktok = 'https://www.tiktok.com/@dsps'; }, /不支援的平台/],
+    ['http source', (a) => { a['DSPS'].sources[0] = 'http://example.com/dsps'; }, /https/],
   ];
   for (const [name, breakIt, expected] of cases) {
     const ev = fresh();
@@ -86,7 +86,7 @@ test('validate catches bad artist data', () => {
     assert.ok(errors.some((e) => expected.test(e)), `${name}: expected ${expected}, got ${JSON.stringify(errors)}`);
   }
   const ev = fresh();
-  ev.artists['ano'].sources = ['https://www.last.fm/music/ano', 'https://en.wikipedia.org/wiki/Ano_(singer)'];
+  ev.artists['DSPS'].sources = ['https://www.last.fm/music/DSPS', 'https://en.wikipedia.org/wiki/DSPS'];
   assert.ok(validate(ev).errors.some((e) => /至少要 2 個不同網站的來源（現在 1 個）/.test(e)), 'Last.fm does not count as a source');
 });
 
