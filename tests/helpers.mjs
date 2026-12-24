@@ -1,4 +1,7 @@
 // Test helpers shared by several test files (not a test file itself: npm test runs tests/*.test.mjs).
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
 import { loadEvent } from '../scripts/validate.mjs';
 
 // No event is waiting for its announcement right now: tests turn megaport2027 back into one, under any slug.
@@ -27,4 +30,46 @@ export function plannerWithLineup(slug = 'wantexample') {
   const linked = e.schedule.find((s) => s !== pick('滅火器') && s !== tagged);
   e.schedule = e.schedule.map((s) => (s === linked ? { ...s, lineup: 'linked' } : s));
   return { e, ids: { fire: pick('滅火器').id, tagged: tagged.id, linked: linked.id } };
+}
+
+// A plain one-colour PNG of the given size: the map viewer's tests need pictures, and the festivals' own are not kept here.
+export function testPNG(w, h, [r, g, b] = [240, 238, 230]) {
+  const crc = (buf) => zlib.crc32(buf);
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body) >>> 0, body.length + 4);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w, 0);
+  head.writeUInt32BE(h, 4);
+  head.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.alloc(1 + w * 3);
+  for (let x = 0; x < w; x++) row.set([r, g, b], 1 + x * 3);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// vagabond2026 as if the pictures behind the map button were our own: files in `dir`, a hotspot per stage.
+export function ownPictures(dir, slug = 'vagabond2026') {
+  const e = loadEvent(slug);
+  const file = (name, w, h) => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, name), testPNG(w, h));
+    return path.relative(e.dir, path.join(dir, name));
+  };
+  const rights = '測試用的圖，自己產生的';
+  const ids = e.event.stages.map((s) => s.id);
+  e.venue = {
+    ...e.venue,
+    map: { ...e.venue.map, regions: Object.fromEntries(ids.map((id, i) => [id, { x: 4 + i * 13, y: 10, w: 10, h: 14 }])) },
+    images: [
+      { label: '場地圖', en: 'Venue map', src: file('test_map.png', 1400, 990), rights, map: true },
+      { label: 'DAY 1', en: 'DAY 1', src: file('test_day_1.png', 900, 1270), rights },
+      { label: 'DAY 2', en: 'DAY 2', src: file('test_day_2.png', 900, 1270), rights },
+    ],
+  };
+  return e;
 }

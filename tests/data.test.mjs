@@ -64,8 +64,6 @@ test('validate checks the two-line header and the Safari step pictures', () => {
   for (let i = 1; i <= 5; i++) for (const f of [`step${i}.webp`, `step${i}-ios26.webp`]) assert.ok(fs.existsSync(path.join(out, 'vagabond2026', 'a2hs', f)), f);
   assert.match(fs.readFileSync(path.join(out, 'vagabond2026', 'sw.js'), 'utf8'), /"a2hs\/step5\.webp"/);
   assert.match(fs.readFileSync(path.join(out, 'vagabond2026', 'sw.js'), 'utf8'), /"a2hs\/step5-ios26\.webp"/);
-  // The venue map, the official timetables and the info pictures behind the button too, so they open offline.
-  for (const f of ['map', 'day_1', 'day_2', 'info_hours', 'info_entry', 'info_wristband', 'info_rules', 'info_water', 'info_tableware', 'info_luggage', 'info_watch']) assert.match(fs.readFileSync(path.join(out, 'vagabond2026', 'sw.js'), 'utf8'), new RegExp(`"img/vagabond_festival_2026_${f}\\.webp"`));
   assert.doesNotMatch(fs.readFileSync(path.join(out + '-art', 'vagabond2026', 'index.html'), 'utf8'), /a2hs\//);
 });
 
@@ -109,14 +107,10 @@ test('build writes the website, the service worker file list and the single-file
     assert.match(single, /window\.claude/);
     assert.doesNotMatch(single, /installHint|<script src=|googleapis/);
     assert.ok(Buffer.byteLength(single) < 2 * 1024 * 1024, 'artifact stays small');
-    // The info pictures are for the website: the single file has neither them nor the tab, and keeps the map icon.
-    assert.equal((data.match(/_info_[a-z]+\.webp/g) || []).length, 8, 'the website lists the eight info pictures');
-    assert.doesNotMatch(single, /_info_[a-z]+\.webp|"info":\[/);
-    assert.match(html, /aria-label="場地圖、官方時間表與資訊"[^>]*><svg[^>]*><circle/, 'the website button wears the info icon');
-    assert.match(single, /aria-label="場地圖與官方時間表"[^>]*><svg[^>]*><path d="M9 4 3\.5 6/, 'the single file keeps the map icon');
-    // The page takes the map picture from its images entry, so the single file carries it once.
-    const mapData = fs.readFileSync(path.join(ROOT, 'events', 'vagabond2026', 'assets', 'img', 'vagabond_festival_2026_map.webp')).toString('base64').slice(0, 200);
-    assert.equal(single.split(mapData).length - 1, 1, 'the venue map goes into the single file once');
+    // No official picture anywhere: the button opens links and directions, in both.
+    assert.ok(!fs.existsSync(path.join(r.site, 'img')));
+    for (const text of [html, single]) assert.match(text, /aria-label="場地和官方資訊"[^>]*><svg[^>]*><circle/);
+    assert.doesNotMatch(data + single, /data:image\/webp|"images":\[\{/);
   } finally {
     delete process.env.FP_BUILD;
     fs.rmSync(out, { recursive: true, force: true });
