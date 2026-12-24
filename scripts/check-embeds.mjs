@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// Checks every in-card player of an event against the platforms themselves (needs the network; not part of npm test):
+// Checks every in-card player of an event, and every link of its guides (steps and 其他作品), against the platforms
+// themselves (needs the network; not part of npm test):
 //   node scripts/check-embeds.mjs <slug> [--json <file>]
 // - the song, album or video exists and can be embedded on other sites;
 // - it belongs to the artist: same Spotify artist, Apple Music artist or YouTube channel as the verified "links"
 //   (a video on another channel, e.g. the label's, is reported for review);
-// - the title on the platform matches picks.<key>.title when there is one.
+// - the title on the platform matches picks.<key>.title when there is one;
+// - a video that has not premiered yet (only a countdown to see) is named again on the last line.
 // Exit code 1 when something is wrong; warnings are listed for a person to look at.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,7 +53,7 @@ function appleSongs(artistId) {
   return appleSongsCache.get(artistId);
 }
 
-async function check(name, entry, key, id) {
+export async function check(name, entry, key, id) {
   const pick = entry.picks?.[key];
   const out = { name, key, id, want: pick?.title || '', errors: [], warnings: [], got: '', by: '' };
   const err = (m) => out.errors.push(m);
@@ -90,6 +92,8 @@ async function check(name, entry, key, id) {
     const meta = await o.json();
     out.got = meta.title;
     out.by = meta.author_name;
+    // Before its premiere a video answers like any other, only without a title.
+    if (!meta.title) { out.waiting = true; warn('YouTube 沒有給標題：可能還沒首播，現在只看得到倒數'); return out; }
     const want = await channelOf(entry.links?.youtube);
     const page = await text(`https://www.youtube.com/watch?v=${id}`);
     const ch = page.match(/"channelId":"(UC[A-Za-z0-9_-]{22})"/)?.[1];
@@ -101,11 +105,22 @@ async function check(name, entry, key, id) {
     out.got = String(o.title || '');
     out.by = /"subtitle":"([^"]*)"/.exec(await text(`https://open.spotify.com/embed/album/${id}`))?.[1] || '';
     if (!sameTitle(name, out.by)) warn(`專輯的演出者是「${out.by || '不明'}」`);
+  } else if (key === 'link') {
+    warn('沒辦法自動檢查這個網站的連結，要自己打開看');
   } else {
     return null; // podcasts and StreetVoice: nothing to compare against
   }
   if (pick?.title && out.got && !sameTitle(pick.title, out.got)) warn(`平台上的名稱是「${out.got}」，picks 寫「${pick.title}」`);
   return out;
+}
+
+// Every link of the guides (data/guides.json): { name, key, id }, `more` for the ones under 其他作品.
+export function guideLinks(guides) {
+  return (guides?.lessons || []).flatMap((g) => [...g.route.map((r) => [r.url, {}]), ...(g.more || []).filter((m) => m.url).map((m) => [m.url, { more: true }])].map(([url, more]) => {
+    const apple = /^https:\/\/music\.apple\.com\/[a-z]{2}\/album\/(?:[^/]+\/)?(\d+)$/.exec(url)?.[1];
+    const [key, id] = Object.entries(playerOf(url) || {})[0] || (apple ? ['appleMusic', apple] : ['link', url]);
+    return { name: g.name, key, id, ...more };
+  }));
 }
 
 export async function checkEmbeds(slug) {
@@ -114,19 +129,21 @@ export async function checkEmbeds(slug) {
   const listed = new Map(lineup.map((a) => [a.name, a.links?.youtube]));
   const withChannel = (name, a) => (a.links?.youtube || !listed.get(name) ? a : { ...a, links: { ...a.links, youtube: listed.get(name) } });
   const jobs = Object.entries(artists).flatMap(([name, a]) => Object.entries(a.embeds || {}).map(([k, id]) => () => check(name, withChannel(name, a), k, id)));
-  // The steps of the guides (data/guides.json), against the same act's accounts.
-  for (const g of guides?.lessons || []) {
-    for (const r of g.route) {
-      const [k, id] = Object.entries(playerOf(r.url) || {})[0] || [];
-      if (k) jobs.push(() => check(g.name, withChannel(g.name, artists[g.name] || {}), k, id));
-    }
-  }
+  // The guides, against the same act's accounts.
+  for (const { name, key, id } of guideLinks(guides)) jobs.push(() => check(name, withChannel(name, artists[name] || {}), key, id));
   const results = [];
   let next = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (next < jobs.length) { const r = await jobs[next++](); if (r) results.push(r); }
   }));
   return results.sort((x, y) => x.name.localeCompare(y.name) || x.key.localeCompare(y.key));
+}
+
+export function summary(results) {
+  const bad = results.filter((r) => r.errors.length).length;
+  const waiting = results.filter((r) => r.waiting);
+  return `${results.length} 個連結：${results.length - bad - waiting.length} 個可用，${bad} 個有錯，${results.filter((r) => r.warnings.length).length} 個要人看`
+    + (waiting.length ? `\n${waiting.length} 個還沒首播：${waiting.map((r) => `${r.name} https://www.youtube.com/watch?v=${r.id}`).join('、')}` : '');
 }
 
 async function main() {
@@ -141,7 +158,7 @@ async function main() {
     r.warnings.forEach((m) => console.log(`    ! ${m}`));
   }
   const bad = results.filter((r) => r.errors.length).length;
-  console.log(`\n${results.length} 個播放器：${results.length - bad} 個可用，${bad} 個有錯，${results.filter((r) => r.warnings.length).length} 個要人看`);
+  console.log(`\n${summary(results)}`);
   const j = args.indexOf('--json');
   if (j >= 0 && args[j + 1]) fs.writeFileSync(args[j + 1], JSON.stringify(results, null, 2));
   process.exit(bad ? 1 : 0);
