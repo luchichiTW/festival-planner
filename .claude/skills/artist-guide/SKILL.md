@@ -1,6 +1,6 @@
 ---
 name: artist-guide
-description: 寫、匯入或檢查「入坑指南」（認識一組演出者的指南，events/<slug>/data/guides.json）。使用者說「加一組指南」「匯入指南」「指南改寫」「這句太主觀」「不要引導」「不要寫排名」，或 lessons.json 有新的一組要放進網站時使用。只補卡片的試聽或簡介時用 stream-preview。
+description: 寫、匯入或檢查「入坑指南」（認識一組演出者的指南，events/<slug>/data/guides.json，英文版 guides.en.json）。使用者說「加一組指南」「匯入指南」「指南改寫」「這句太主觀」「不要引導」「不要寫排名」「補英文版」「英文指南」「這個英文名哪來的」，或 lessons.json 有新的一組要放進網站時使用。只補卡片的試聽或簡介時用 stream-preview。
 ---
 
 # 演出者指南
@@ -53,6 +53,33 @@ description: 寫、匯入或檢查「入坑指南」（認識一組演出者的�
 5. **被擋就換來源**：不改瀏覽器名稱假裝成人，不從快取、轉載站或別的工具繞過去。`.claude/hooks/source-rule.mjs` 會在讀取前擋下清單上的網站。
 6. 拿掉一個來源時，靠它寫的每一句都要在別的來源找得到，找不到就刪掉那一句。
 
+## 英文版
+
+指南的英文放 `data/guides.en.json`，卡片簡介的英文放 `artists.json` 的 `bioEn`。有英文的才會出現在英文頁；沒寫不會壞，只是那一組在英文頁沒有指南、簡介是中文。
+
+**名稱：查得到官方英文名才用，查不到就保留原文，不自己翻、不自己拼音**
+
+1. 照這個順序查，前面有就用前面的：
+   1. 官方影片的標題、表演者自己的網站或 Bandcamp。
+   2. Apple Music 美國版的歌名（Search API，和台灣版用同一個 ID 對；只看順序對不準時不用）。
+   3. 獎項官網的英文頁（金曲獎：tavis.tw 的 `Nomination_en.htm`，獎項名和入圍專輯名都有）、主辦單位的英文頁。
+   4. 維基百科英文版的條目名稱，只用在人名、地名、影集名。
+2. 專輯和同名歌曲的英文名可能不一樣（宇宙人：專輯是 The Moment，歌是 Good Day, Good Life），分開查。只查到歌的，專輯就保留原文。
+3. 寫法：有英文名的第一次寫 “Moon Phases” (圓缺)，之後只寫英文；沒有的直接寫 “圓缺”。人名同樣：Crowd Lu (盧廣仲)，或只寫在括號裡：the producer (呂紹淳)。
+4. 獎項有官方英文名就照抄大小寫（Best Female Singer (Taiwanese)）；沒有的用一般說法、小寫（best rock album at the Golden Indie Music Awards），看得出來不是正式名稱。
+
+**內容**
+
+1. 和中文說一樣的事，不加也不減。「得到」是 won，「入圍」是 was nominated for。
+2. 上面「怎麼寫」的規則一樣適用：不引導（you、listen for、notice）、不寫排名、誰說的寫出來。
+3. 引述對照 `q` 的原文翻，不從中文再翻一次；翻的句子不加引號，只有原文自己強調的字才加（“weird”）。原文就是英文的，用原文的字。
+4. 不猜性別。來源沒寫就用名字，不用 he／she。
+5. 台語寫 Taiwanese、客語寫 Hakka、海陸腔寫 Hailu dialect。「樂團」是 band，不把一個人叫成 band。
+6. `oneLine` 最多 90 個字元（陣容那一列放得下）。`bioEn` 的第一句會單獨出現在陣容，要能自己成立，中間不要有「. 」。
+7. 每一段的數量和中文一樣多。`step` 用同一套說法：2022 song、2022 album、Live、Early song。
+
+`node scripts/validate.mjs <slug>` 會擋：漏翻、數量不同、年份和中文不一樣、括號和引號外還有中日韓文、引導、排名、太長。擋不到的（意思對不對、名稱有沒有出處）要自己對。中文改了，英文同一次一起改。
+
 ## 匯入新的一組
 
 1. 從原稿 `lessons.json` 只拿新的那一組，放到 `guides.json` 的 `lessons` 最後面。已經在網站上的不要用原稿蓋掉，`id` 也不能改（備份連結靠它對應）。接著跑 `node scripts/codes.mjs <slug> --write` 給新的指南永久編號，不要手動改 `data/codes.json`。
@@ -61,6 +88,7 @@ description: 寫、匯入或檢查「入坑指南」（認識一組演出者的�
 4. `node scripts/check-embeds.mjs <slug>`：每個影片和專輯都能嵌入，名稱和這裡寫的一樣。頻道不是本人的會列出來，看是不是唱片公司的；Spotify 專輯是誰的查不到，放之前打開看。「其他作品」的連結也會檢查。最後一行列出還沒首播的影片，現在只看得到倒數，先換一支或等首播。
 5. 匯入的每一組都判斷一次要不要寫 `unsure`。`node scripts/validate.mjs <slug>`：會擋引導的字眼、排名、「入坑」「好入口」、標明不能用的網站、沒有來源。擋不到的（沒寫出是誰說的、暗示感受）要自己看。
 6. `npm test`，再實際走一遍：從陣容最上面、「全部」和卡片各進去一次。
-7. 截圖給使用者審核，說發版才發版。記在活動的 `CHANGELOG.md`。
+7. 照上面「英文版」補這一組的英文：`guides.en.json`、`bioEn`；只在社群公布的組，`tryout.json` 的 `en` 放官方英文名。
+8. 截圖給使用者審核，說發版才發版。記在活動的 `CHANGELOG.md`。
 
-規則有新增時，改這個檔案；能自動檢查的，同時加進 `scripts/lib/guides.mjs`。
+規則有新增時，改這個檔案；能自動檢查的，同時加進 `scripts/lib/guides.mjs`（英文的在 `scripts/lib/english.mjs`）。

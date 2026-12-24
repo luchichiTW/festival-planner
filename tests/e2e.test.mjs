@@ -12,7 +12,7 @@ import path from 'node:path';
 import { ROOT, loadEvent, lineupId, lineupOrder, tryoutRows, tryoutTimes } from '../scripts/validate.mjs';
 import { brokenCodes, withCodes } from '../scripts/lib/codes.mjs';
 import { build, buildEvent, buildSite, tryoutPlanner, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
-import { tbaEvent, plannerWithLineup, lineupEvent, ownPictures, testPNG } from './helpers.mjs';
+import { keepGuides, tbaEvent, plannerWithLineup, lineupEvent, ownPictures, testPNG } from './helpers.mjs';
 import { guideName } from '../scripts/lib/guides.mjs';
 import { serve } from '../scripts/serve.mjs';
 import { launch, sleep } from '../scripts/lib/chrome.mjs';
@@ -2878,8 +2878,8 @@ test('megaport2027: 陣容 is a list: who the act is under its name, one tap mar
       else assert.ok(new Set(rows.map((r) => r.left)).size > 1, `${at}: room for more than one`);
       assert.deepEqual(rows.filter((r) => r.cut || !r.inside || r.tap < 44).map((r) => r.id), [], at);
       const hu = rows.find((r) => r.id === 'act-the-hu').who;
-      assert.equal(hu, lang === 'zh' ? `${artistsOf27['The HU'].bio.split('。')[0]}` : '', at); // the intros are in Chinese
-      assert.ok(lang === 'en' || rows.every((r) => r.who), `${at}: every act`);
+      assert.equal(hu, lang === 'zh' ? artistsOf27['The HU'].bio.split('。')[0] : artistsOf27['The HU'].bioEn.split('. ')[0], at);
+      assert.ok(rows.every((r) => r.who), `${at}: every act`);
       const colour = () => getComputedStyle(document.querySelector('.act[data-id="act-the-hu"] .act-want svg circle')).fill;
       const before = await page.eval(colour);
       await page.eval(() => document.querySelector('.act[data-id="act-the-hu"] .act-want').click());
@@ -2973,7 +2973,7 @@ test('megaport2027: the card’s buttons keep to one line in every state, on a s
       await page.eval(() => { document.getElementById('tabActs').click(); document.querySelector('.act[data-id="act-a0"] .act-open').click(); });
       await page.eval(CARD_IN);
       await page.eval(() => document.querySelector('[data-lp-act="add"]').click());
-      assert.match(await page.eval(() => document.getElementById('toast').textContent), lang === 'zh' ? /^Gogogo！已加入 美秀集團/ : /^Gogogo! Added 美秀集團/);
+      assert.match(await page.eval(() => document.getElementById('toast').textContent), lang === 'zh' ? /^Gogogo！已加入 美秀集團/ : /^Gogogo! Added Amazing Show/);
       // The clash line: every act keeps its time in one piece, and the message uses the width it has.
       const lines = await page.eval(() => { const r = document.createRange(); const out = []; for (const el of document.querySelectorAll('.lp-warn .one')) { r.setStart(el.firstChild, 0); r.setEnd(el.firstChild, 5); out.push([r.toString(), r.getClientRects().length]); } return out; });
       assert.ok(lines.every(([t, n]) => /^\d\d:\d\d$/.test(t) && n === 1), JSON.stringify(lines));
@@ -3590,7 +3590,8 @@ test('an old backup link on a later lineup: acts added, one cancelled, guides in
   later.lineup = later.lineup.filter((l) => ![].concat(last.lineup ?? []).includes(lineupId(l.page)));
   const gone = later.guides.lessons.find((g) => g.name === lastName);
   assert.ok(gone, lastName);
-  later.guides.lessons = later.guides.lessons.filter((g) => g !== gone).reverse();
+  keepGuides(later, (g) => g !== gone);
+  later.guides.lessons.reverse();
   const seq = Math.max(...Object.values(later.codes.shows)) + 1;
   later.tryout.push(...['Newcomer One', 'Newcomer Two'].map((name, i) => ({ ...last, lineup: undefined, name, id: `act-new-${i}`, seq: seq + i, ...(i ? { day: 1, stage: 'DG', n: 9 } : {}) })));
   later.tryout.forEach((r) => { if (r.lineup === undefined) delete r.lineup; });
@@ -3823,12 +3824,49 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
       return minHeight;
     }), '', 'one player: no height kept from the way the phone was held');
     await page.eval(() => sessionStorage.removeItem('fp:megaport2027:guide-open'));
-    // In English there is no guide to offer: they are written in Chinese.
-    await page.eval(() => localStorage.setItem('fp:megaport2027:lang', 'en'));
+    // In English only the guides written in English are offered, and one is English from the cover to the end.
+    const { guides: all, guidesEn, artists } = loadEvent('megaport2027');
+    const inEn = all.lessons.filter((x) => guidesEn[x.id]);
+    const enno = inEn.find((x) => x.id === 'enno-cheng');
+    await page.eval((id) => { localStorage.removeItem('fp:megaport2027:guide'); localStorage.setItem('fp:megaport2027:guide', JSON.stringify({ [id]: 1 })); localStorage.setItem('fp:megaport2027:lang', 'en'); }, enno.id);
     await page.reload();
     await page.until(() => document.querySelectorAll('#grid .block').length > 0);
     await click('#tabActs');
-    assert.equal(await page.eval(() => document.querySelectorAll('.gd-row, .gd-open').length), 0);
+    assert.equal(await text('.gd-in-acts h2'), 'Artist guides');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.gd-row')].slice(0, 1).map((r) => [r.querySelector('b').textContent, r.querySelector('small').textContent, r.querySelector('.gd-open').textContent])), [['Enno Cheng', 'At step 1', 'Continue']]);
+    // An act's line and card use the English intro when there is one.
+    assert.equal(await page.eval(() => [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === 'Enno Cheng').querySelector('small').textContent), artists['鄭宜農'].bioEn.split('.')[0]);
+    await card('Enno Cheng');
+    await cardOpen();
+    assert.equal(await text('#lpBio p'), artists['鄭宜農'].bioEn);
+    // Two pages of one site: its name once, and a link to each that says what it is.
+    assert.equal(await text('#lpBio .lp-src'), 'Sources: bamid.gov.tw (page 1, page 2), marieclaire.com.tw, megaportfest.com');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#lpBio .lp-src a')].map((x) => x.href)), artists['鄭宜農'].sources);
+    await click('#lpBio .gd-open');
+    await page.until(() => document.querySelector('.gd-src'));
+    const words = () => page.eval(() => { const e = document.getElementById('gd').cloneNode(true); return e.textContent.replace(/\([^()]*\)|“[^”]*”/g, ''); });
+    const cjk = /[㐀-鿿぀-ヿ]/;
+    assert.doesNotMatch(await words(), cjk, 'the introduction');
+    assert.equal(await text('.gd-go'), 'Continue at step 2');
+    await sleep(320);
+    await click('.gd-go');
+    for (let i = 1; i < enno.route.length; i += 1) {
+      await page.until((n) => document.querySelectorAll('.gd-prog .on').length === n, { args: [i + 1] });
+      assert.doesNotMatch(await words(), cjk, `step ${i + 1}`);
+      await sleep(320);
+      await click('.gd-main .gd-go');
+    }
+    await page.until(() => document.querySelector('.gd-done'));
+    assert.equal(await text('.gd-done h2'), 'Now you knowEnno Cheng');
+    assert.doesNotMatch(await words(), cjk, 'the end');
+    // A card shared by several performers names each of them in English.
+    await click('[data-gd="home"]');
+    await card('Cosmos People ft. Tarcy Su');
+    await cardOpen();
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('[data-lp-tab]')].map((x) => x.textContent)), ['Cosmos People', 'Tarcy Su']);
+    await click('[data-lp="close"]');
+    // Progress is one, whatever the language; a guide without English is still kept in the backup link.
+    assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:guide'))), { [enno.id]: enno.route.length });
   } finally {
     await page.eval(() => localStorage.clear()).catch(() => {});
     await closePage(page);

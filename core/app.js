@@ -50,7 +50,7 @@
     return vars ? s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')) : s;
   }
   const listSep = lang === 'zh' ? '、' : ', ';
-  const GUIDE = lang === 'zh' ? window.FP_GUIDE : null; // step-by-step guides to an act, written in Chinese only (core/guide.js)
+  const GUIDE = window.FP_GUIDE?.speak(lang, t) ? window.FP_GUIDE : null; // step-by-step guides to an act, the ones there are in this language (core/guide.js)
   const comma = lang === 'zh' ? '，' : ', ';
   const subtitle = (lang === 'en' && EVT.subtitleEn) || EVT.subtitle || '';
   const sourceNote = (lang === 'en' && EVT.sourceNoteEn) || EVT.sourceNote || '';
@@ -767,21 +767,23 @@
   // 陣容: every act on the bill, the newest announced first. 想看 adds it to the picks; the name opens its card.
   // features.simple: plus, and a check once picked, in a circle that takes the stage's colour (styles.css .tick).
   const TICK = '<svg class="tick" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path class="add" d="M14 9v10M9 14h10"/><path class="yes" d="M8.8 14.4l3.6 3.6 6.8-7.6"/></svg>';
-  // Who the act is, in one line: the first sentence of its intro (the intros are in Chinese).
+  // An act's intro in the page's language. In English the Chinese one when there is no other (artists.json "bioEn").
+  const bioOf = (a) => (lang === 'en' && a?.bioEn) || a?.bio || '';
+  // Who the act is, in one line: the first sentence of its intro, when there is one in this language.
   const whoIs = (s) => {
-    if (lang !== 'zh') return '';
-    const a = [s.name, ...(ARTISTS[s.name]?.members || splitArtists(s.name))].map((n) => ARTISTS[n]?.bio).find(Boolean);
-    return a ? a.split('。')[0] : '';
+    const [mine, end] = lang === 'en' ? ['bioEn', /\.(?:\s|$)/] : ['bio', '。'];
+    const a = [s.name, ...(ARTISTS[s.name]?.members || splitArtists(s.name))].map((n) => ARTISTS[n]?.[mine]).find(Boolean);
+    return a ? a.split(end)[0] : '';
   };
   // The guides to an act (core/guide.js), above the acts: the one being listened to, one not heard yet (another each
   // time 陣容 is opened), and the way to all of them.
   // The name opens the act's card, by a tap or a long press, as in the list below.
   const guideRows = (again) => GUIDE.featured(again).map(({ g, note }) => {
     const show = window.FP.showOf(g.name);
-    const who = `<b>${esc(g.name)}</b><small>${esc(note)}</small>`;
+    const who = `<b>${esc(GUIDE.nameOf(g))}</b><small>${esc(note)}</small>`;
     return `<div class="gd-row"${show ? ` data-id="${show.id}"` : ''}>${show ? `<button type="button" class="gd-who">${who}</button>` : `<div class="gd-who">${who}</div>`}${GUIDE.button(g)}</div>`;
   }).join('');
-  const guides = () => (GUIDE ? `<section class="gd-in-acts"><div class="gd-top"><h2>入坑指南</h2>${GUIDE.count > 1 ? `<button type="button" class="gd-all" data-guides>全部 ${GUIDE.count} 組</button>` : ''}</div>
+  const guides = () => (GUIDE ? `<section class="gd-in-acts"><div class="gd-top"><h2>${t('入坑指南')}</h2>${GUIDE.count() > 1 ? `<button type="button" class="gd-all" data-guides>${t('全部 {n} 組', { n: GUIDE.count() })}</button>` : ''}</div>
     <div class="gd-rows">${guideRows(true)}</div></section>` : '');
   function refreshGuides(again = false) {
     const box = document.querySelector('.gd-in-acts .gd-rows');
@@ -1633,21 +1635,23 @@
     if (!box) return;
     const a = ARTISTS[name] && ARTISTS[name].bio ? ARTISTS[name] : ARTISTS[lpBillName];
     box.hidden = false;
-    // 不認識？: the step-by-step guide to this act, where there is one (core/guide.js; in Chinese only). Once gone through
+    // 不認識？: the step-by-step guide to this act, where there is one (core/guide.js). Once gone through
     // it is no longer offered here; 入坑指南 in 陣容 still has it.
     const guide = GUIDE && (GUIDE.of(name) || GUIDE.of(lpBillName));
     const more = guide && !GUIDE.finished(guide) ? GUIDE.button(guide) : '';
     if (!a || !a.bio) { box.innerHTML = `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>${more}`; return; }
     const srcs = sourceLinks(a.sources || []);
-    box.innerHTML = `${a.bio.split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}${srcs ? `<div class="lp-src">${t('資料來源：')}${srcs}</div>` : ''}${more}`;
+    box.innerHTML = `${bioOf(a).split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}${srcs ? `<div class="lp-src">${t('資料來源：')}${srcs}</div>` : ''}${more}`;
   }
-  // Several pages of one site: the site's name once, then 2, 3…
+  // A site's name; several pages of one site: its name once, then a link to each (頁面 1、頁面 2).
   function sourceLinks(urls) {
     const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-    const all = urls.filter(hostOf);
-    return all.map((u, i) => {
-      const nth = all.slice(0, i).filter((x) => hostOf(x) === hostOf(u)).length;
-      return `<a href="${esc(u)}" target="_blank" rel="noopener">${nth ? nth + 1 : esc(hostOf(u))}</a>`;
+    const link = (u, text) => `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>`;
+    const [open, shut] = lang === 'zh' ? ['（', '）'] : [' (', ')'];
+    return [...new Set(urls.map(hostOf).filter(Boolean))].map((h) => {
+      const pages = urls.filter((u) => hostOf(u) === h);
+      if (pages.length === 1) return link(pages[0], esc(h));
+      return `${esc(h)}${open}${pages.map((u, i) => link(u, t('頁面 {n}', { n: i + 1 }))).join(listSep)}${shut}`;
     }).join(listSep);
   }
 
@@ -1663,7 +1667,7 @@
     lpArtists = own?.members?.length ? own.members : hasData(own) ? [s.name] : s.note ? [] : splitArtists(s.name);
     lpBillName = s.name;
     const tabs = lpArtists.length > 1
-      ? `<div class="lp-tabs" role="tablist" aria-label="${t('演出者')}">${lpArtists.map((a, i) => `<button type="button" role="tab" data-lp-tab="${i}" aria-selected="${i === 0}">${esc(a)}</button>`).join('')}</div>`
+      ? `<div class="lp-tabs" role="tablist" aria-label="${t('演出者')}">${lpArtists.map((a, i) => `<button type="button" role="tab" data-lp-tab="${i}" aria-selected="${i === 0}">${esc((lang === 'en' && ARTISTS[a]?.en) || a)}</button>`).join('')}</div>`
       : '';
     // .lp-main holds everything but the intro: one column on a phone, the left of two on a wide, short screen.
     // features.simple: the name, the stage and time, and what to press, together at the top (.lp-top); the way out first.

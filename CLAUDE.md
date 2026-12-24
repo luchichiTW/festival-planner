@@ -39,7 +39,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `core/glyph.js` | 藝人連結的單色圖示（IG、Facebook、X、官網、串流平台），排團工具的卡片（`features.simple` 時只放圖示，名稱給螢幕閱讀器）和陣容頁的卡片共用 |
 | `core/keyboard.js` | 手機鍵盤打開後剩多少畫面，排團工具和陣容頁共用：`--kb`（要往上移多少）、`--seen`（看得到的高度）、`.kb-low`（手機橫放、空間很小）。新增會跳出鍵盤的欄位時用這幾個值定位，字級至少 16px（不然 iOS 會放大整頁） |
 | `core/embed.js` | 卡片內試聽（Spotify、Apple Music、YouTube、Podcast、街聲），打開卡片才載入、離線不顯示 |
-| `core/guide.js`、`core/guide.css` | 認識演出者：一組一份、一步一步聽的指南，全螢幕（封面 → 一個畫面一首歌 → 「你現在認識〇〇了」）。活動有 `data/guides.json` 才會放進網站；單檔版和英文版沒有（內容只有中文） |
+| `core/guide.js`、`core/guide.css` | 認識演出者：一組一份、一步一步聽的指南，全螢幕（封面 → 一個畫面一首歌 → 「你現在認識〇〇了」）。活動有 `data/guides.json` 才會放進網站；英文頁只有寫了英文的那幾組；單檔版沒有 |
 | `core/map.js` | 場地圖：縮放、拖曳、舞台熱區（接下來的演出、步行導航）；官方圖直接從官網載入，打開地圖時自動留在那支手機，沒網路也能看；沒有圖時是官網連結和各舞台的導航 |
 | `core/glass.js` | 液態玻璃的動作，所有分頁列共用：選中分頁的玻璃泡（滑動、按住放大、可拖曳），底部列往下捲時縮小 |
 | `core/pwa.js` | 只在網站版：導覽最後一步「加到主畫面」（依 iPhone、Android、電腦、App 內建瀏覽器顯示不同做法） |
@@ -52,6 +52,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `events/<slug>/data/artists.json` | 以演出者名稱為鍵：簡介、來源、平台連結、試聽 ID、多位演出者 |
 | `events/<slug>/data/lineup.json` | `"status": "lineup"` 時的陣容：官方陣容頁上的順序，每組的官方英文名、官網上的頁面（`page`，網址最後一段是這組的 id）、官方頁列出的連結（`links`：facebook、instagram、youtube、x、official）。時間表公布後留著，排團工具用它把「想看」換成選好的團 |
 | `events/<slug>/data/guides.json` | 選用，認識演出者的指南（下面「認識演出者」）。檢查和轉成頁面資料在 `scripts/lib/guides.mjs` |
+| `events/<slug>/data/guides.en.json` | 選用，指南的英文：`{ "<指南 id>": 各欄的英文 }`，只有文字，連結和播放器沿用 `guides.json`。規則檢查在 `scripts/lib/english.mjs`，和 `bioEn` 共用 |
 | `events/<slug>/data/tryout.json` | 選用，`event.json` 有 `tryout` 時的示範排法：一筆一場，只寫哪天、哪個舞台、第幾個 |
 | `events/<slug>/maptest/` | 選用：地圖的測試頁，部署後在 `/<slug>/maptest/`。`venue.json` 和自己畫的測試圖放這裡，圖從 GitHub（raw.githubusercontent.com）載入，用來在手機上試存圖和離線。正式頁面不會連過去，也不給搜尋引擎收錄；官方地圖公布後整個資料夾刪掉 |
 | `events/<slug>/data/venue.json` | 選用：地圖熱區（圖的百分比）、舞台座標、圖片清單（`images`）、官網連結（`links`）。圖片怎麼放見下方「官方圖不存進來」 |
@@ -92,7 +93,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 `slug` 是藝人頁的網址（`artists/<slug>/`，`features.pages` 時有簡介或連結的藝人都要有），用官方英文名轉小寫加連字號，上線後不要改。
 
-其他選用欄位：`embeds`（試聽 ID：整個藝人或專輯用 `spotify`、`appleMusic`；單首推薦曲用 `spotifyTrack`、`appleMusicSong`（`<專輯 ID>?i=<歌曲 ID>`）、`youtube`（影片）；另有 `spotifyPodcast`、`streetvoice`。一個平台只放一個播放器，事件要開 `features.embeds`）、`picks`（每個試聽的推薦說明：`title`、`why`、`sources`，只留在 repo 給人審，不會進網頁）、`members`（一個演出底下的演出者，各自是 `artists.json` 的鍵）、`social`（只在官方社群公布、官網還沒有頁面的組：官方貼文標的帳號，種類同 `lineup.json` 的 `links`；官網有了就以 `lineup.json` 為準）。
+其他選用欄位：`en`（官方英文名，`lineup.json` 沒有時才寫）、`bioEn`（簡介的英文，英文頁用；沒有就顯示中文）、`embeds`（試聽 ID：整個藝人或專輯用 `spotify`、`appleMusic`；單首推薦曲用 `spotifyTrack`、`appleMusicSong`（`<專輯 ID>?i=<歌曲 ID>`）、`youtube`（影片）；另有 `spotifyPodcast`、`streetvoice`。一個平台只放一個播放器，事件要開 `features.embeds`）、`picks`（每個試聽的推薦說明：`title`、`why`、`sources`，只留在 repo 給人審，不會進網頁）、`members`（一個演出底下的演出者，各自是 `artists.json` 的鍵）、`social`（只在官方社群公布、官網還沒有頁面的組：官方貼文標的帳號，種類同 `lineup.json` 的 `links`；官網有了就以 `lineup.json` 為準）。
 
 `event.json` 的選用設定：`languages`（`["zh", "en"]` 時出現 EN／中 切換，英文名放 `nameEn`、`subtitleEn`、`sourceNoteEn`、舞台 `en`、演出 `en`）、`features`（`embeds`、`map`、`pages`、`homePath`：從主畫面打開時網址顯示成 `/<slug>/home/`，一支手機第一次從主畫面打開是 `/<slug>/home/first/`（在背景載入的不算，例如切到背景時換新版），匿名流量統計就能把主畫面、瀏覽器和有幾支手機分開算；手機只在 localStorage 存 `fp:<slug>:home-counted`，不送出、不用 cookie、不產生識別碼；`/home/`、`/home/first/` 都是同一頁，canonical 照舊；`simple`：畫面只留必要的資訊，時間表一格只有開始時間和名稱，結束時間、連結點開卡片才看，陣容和「我的」是一列一組的清單，撞場在「我的」點一列就選，樣式放活動自己的 `css`）、`organizer`（主辦單位 `name`、`url`）、`venue`（場地 `name`、`locality`、`region`、`country`）、`ogImage`（分享預覽圖，PNG，1200×630 或同比例的整數倍；`scripts/og.mjs` 產生 `og.png`，也可以放自己做的圖，網站上沿用檔名；陣容頁有設就用它，沒設用圖示）、`urls.official`、`urls.tickets`、`lottery`（抽籤彩蛋：`favorite` 那一場一定抽中）、`rules`（`minBioSources`、`minBioChars`，預設 2 與 40；`picks: true` 時每個試聽都要有 `picks` 說明，而且同一組藝人每個平台放不同首）、`css`（活動專屬的少量樣式，例如字標漸層）。
 
@@ -127,6 +128,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - validate 會擋：陣容裡沒有的名字、不能播放的連結、沒有來源、來源或連結是標明不能用的網站、內文出現「入坑」「好入口」（只有陣容那一區的標題叫「入坑指南」）。
 - 怎麼寫、怎麼匯入照 `.claude/skills/artist-guide`：只做客觀介紹、不引導、不寫排名、只用大家懂的詞。「只用大家本來就懂的詞，不自創」適用網站上所有文字。
 - build 把每份寫成 `guides/<id>.json`，打開才載入，也在離線檔案裡；播放器要有網路。聽到第幾步存在手機的 `fp:<slug>:guide`（最後聽的排最後，「陣容」最上面第一列用它）；第二列隨機挑一組還沒聽過的，上次挑的存在 `fp:<slug>:guide-drawn`，不連續挑同一組；開著的那一步存在 `sessionStorage`，頁面重新載入（例如換新版）會回到同一步。
+- 英文（`data/guides.en.json`）：每一欄的數量和中文一樣多，`route`、`more` 的 `title` 沒寫就用中文版的作品名（〈〉《》換成 “”）。build 另外寫成 `guides/<id>.en.json`。名稱只用查得到的官方英文名，查不到保留原文，照 `.claude/skills/artist-guide` 的「英文版」。
 - 結尾畫面的右下角不放按鈕：「下一步」一直在那裡，連點會直接離開。
 
 ## 每個活動都適用的規則
@@ -136,6 +138,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 **資料**
 - 時間表、陣容、社群和官網連結只放官方公布的。沒公布、查不到、不確定就留空，不推測。
 - 簡介用自己的話寫事實，附來源，不整段抄，也不逐句換字。寫法、來源順序和試聽怎麼核對，照 `.claude/skills/stream-preview`。
+- 英文名稱只用官方的，查不到就保留原文，不自己翻也不自己拼音（`.claude/skills/artist-guide` 的「英文版」）。
 - 作品名照官方寫法，放在《》或〈〉裡；有台灣通用譯名就用譯名。日期寫法有歧義時只寫年份。
 - **不放圖**：藝人照片、「演出確認」這類宣傳圖都不放（權利在攝影師、唱片公司和主辦）。真的要放，先拿到書面同意，做成 WebP。地圖和時間表圖照上面「官方圖不存進來」。
 - 標明不能用的網站不用（上面「資料來源要合法」）。

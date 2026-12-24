@@ -681,7 +681,9 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
       : { ...im, src: src(im.src), srcEn: website && im.srcEn ? src(im.srcEn) : undefined })),
   };
   // The page needs the players, not the notes on why each song was picked (those are for review in the repo).
-  const pageArtists = Object.fromEntries(Object.entries(artists).map(([n, { picks, ...a }]) => [n, a]));
+  // Their English name (for a card with several performers) comes from the official lineup, or from artists.json.
+  const officialEn = new Map((loaded.lineup || []).filter((a) => a.en).map((a) => [a.name, a.en]));
+  const pageArtists = Object.fromEntries(Object.entries(artists).map(([n, { picks, ...a }]) => [n, officialEn.has(n) ? { ...a, en: officialEn.get(n) } : a]));
   const dataJS = (mode, venueSrc) => `window.FP_EVENT = ${inlineJSON({ ...clientConfig(ev, build, mode, !!loaded.guides), wants: mode === 'artifact' ? undefined : wants })};\nwindow.FP_DATA = ${inlineJSON({ schedule, artists: pageArtists })};\n`
     + (venue ? `window.FP_VENUE = ${inlineJSON(venueFor(venueSrc, mode !== 'artifact'))};\n` : '');
   const eventCSS = ev.css ? '\n/* ---------- event.css ---------- */\n' + read(path.join(dir, ev.css)) : '';
@@ -701,7 +703,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   fs.rmSync(site, { recursive: true, force: true });
   fs.mkdirSync(site, { recursive: true });
   // data/guides.json: 認識演出者 (core/guide.js, guide.css), one small file per guide. Before app.js, which puts the buttons in.
-  const guide = guideFiles({ guides: loaded.guides, codes: loaded.codes?.guides, names: new Set([...schedule.flatMap((s) => [s.name, ...splitArtists(s.name)]), ...Object.keys(artists)]), day1: (ev.days || ev.tryout?.days)?.[0]?.date });
+  const guide = guideFiles({ guides: loaded.guides, guidesEn: (ev.languages || []).includes('en') ? loaded.guidesEn : null, codes: loaded.codes?.guides, names: new Set([...schedule.flatMap((s) => [s.name, ...splitArtists(s.name)]), ...Object.keys(artists)]), day1: (ev.days || ev.tryout?.days)?.[0]?.date });
   const CORE_JS = ['i18n.js', 'keyboard.js', 'glyph.js', ...(guide ? ['guide.js'] : []), 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
   const files = ['./', 'styles.css', 'data.js', ...CORE_JS, 'manifest.webmanifest'];
   const copy = (rel, name) => {
@@ -718,8 +720,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   if (ev.icons?.maskable) icon.maskable = copy(ev.icons.maskable, 'icon-maskable-512.png');
   for (const rel of a2hsFiles(ev)) copy(rel, a2hsName(rel)); // in the offline cache too
 
-  for (const g of guide?.files || []) {
-    const name = `guides/${g.id}.json`;
+  for (const [g, name] of guide ? [...guide.files.map((g) => [g, `guides/${g.id}.json`]), ...guide.english.map((g) => [g, `guides/${g.id}.en.json`])] : []) {
     fs.mkdirSync(path.join(site, 'guides'), { recursive: true });
     fs.writeFileSync(path.join(site, name), JSON.stringify(g));
     files.push(name);

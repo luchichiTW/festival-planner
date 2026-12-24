@@ -17,6 +17,13 @@ export function tbaEvent(slug = 'megaport2027') {
   return e;
 }
 
+// Some of the event's guides, and the same ones in English.
+export function keepGuides(e, keep) {
+  e.guides.lessons = e.guides.lessons.filter(keep);
+  const ids = new Set(e.guides.lessons.map((g) => g.id));
+  e.guidesEn = Object.fromEntries(Object.entries(e.guidesEn || {}).filter(([id]) => ids.has(id)));
+}
+
 // An event that shows its lineup as one page (event.json "status": "lineup" without "tryout"), with a past event to try:
 // megaport2027 as it was before its sample layout.
 export function lineupEvent() {
@@ -27,7 +34,7 @@ export function lineupEvent() {
   e.tryout = [];
   const names = new Set(e.lineup.map((a) => a.name));
   e.artists = Object.fromEntries(Object.entries(e.artists).filter(([n]) => names.has(n)));
-  if (e.guides) e.guides.lessons = e.guides.lessons.filter((g) => guideName(g.name, names)); // some acts are only in the sample layout
+  if (e.guides) keepGuides(e, (g) => guideName(g.name, names)); // some acts are only in the sample layout
   return e;
 }
 

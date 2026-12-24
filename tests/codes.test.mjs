@@ -10,6 +10,7 @@ import { ROOT, loadEvent, validate } from '../scripts/validate.mjs';
 import { syncTryout } from '../scripts/lineup.mjs';
 import { checkAll } from '../scripts/codes.mjs';
 import { brokenCodes, seqFor, withCodes } from '../scripts/lib/codes.mjs';
+import { keepGuides } from './helpers.mjs';
 
 const SLUG = 'megaport2027';
 const base = () => structuredClone(loadEvent(SLUG));
@@ -44,7 +45,7 @@ test('validate stops a new act or guide without a number, a changed one and one 
   assert.match(errs((e) => { e.codes.guides[e.guides.lessons[0].id] = 240; }), /超過 239/);
   // Another order, or an act and its guide gone: nothing to put right.
   assert.equal(errs((e) => { e.guides.lessons.reverse(); }), '');
-  assert.equal(errs((e) => { e.guides.lessons.pop(); }), '');
+  assert.equal(errs((e) => { const last = e.guides.lessons.at(-1); keepGuides(e, (g) => g !== last); }), '');
 });
 
 test('numbers are only ever added: what an edit took away or changed is named', () => {
