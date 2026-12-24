@@ -3146,3 +3146,63 @@ test('認識演出者: a guide that cannot be loaded says so and can be tried ag
     await closePage(page);
   } finally { await edge.close(); }
 });
+
+test('認識演出者: tapping 下一步 again and again never leaves the guide, from every way in; a new version, or a reload, comes back to the same step', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-stay');
+  release2027(root, 'e2e-g1', 'g1');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url);
+  try {
+    const click = (sel) => page.eval((q) => { document.querySelector(q).click(); }, sel);
+    const where = () => page.eval(() => { const g = document.getElementById('gd'); return g.hidden ? 'gone' : `${g.dataset.view} ${document.querySelector('.gd-head p')?.textContent || ''}`.trim(); });
+    const inCard = async (sel) => { await page.eval((q) => { [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === 'Tempalay').querySelector(q).click(); }, sel); await page.until(() => document.querySelector('.lp-card .gd-open')); await click('.lp-card .gd-open'); };
+    const ways = {
+      'top of 陣容': () => click('.gd-row .gd-open'),
+      'every guide': async () => { await click('[data-guides]'); await click('[data-gd="guide"][data-id="tempalay"]'); },
+      'the card': () => inCard('.act-open'),
+    };
+    await click('#tabActs');
+    for (const [way, enter] of Object.entries(ways)) {
+      await page.eval(() => localStorage.removeItem('fp:megaport2027:guide'));
+      await enter();
+      await page.until(() => document.querySelector('[data-gd="start"]'));
+      const spot = await page.eval(() => { const r = document.querySelector('[data-gd="start"]').getBoundingClientRect(); return { x: r.right - 40, y: r.top + r.height / 2 }; });
+      const n = await page.eval(() => document.querySelectorAll('.gd-steps li').length);
+      for (let i = 0; i < n + 4; i++) {
+        await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [spot] });
+        await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await sleep(330);
+      }
+      assert.equal(await where(), 'done', way);
+      await click('[data-gd="home"]');
+      assert.equal(await where(), 'gone', way);
+      await page.until(() => document.getElementById('lpCard').hidden);
+    }
+    // Halfway, a new version comes in while the app is in the background: the page reloads itself, back at the same step.
+    await page.until(() => navigator.serviceWorker.controller !== null, { ms: 10000 });
+    await page.reload(); // a first visit has no older version to leave: from the second on
+    await page.until(() => document.querySelectorAll('#grid .block').length > 0);
+    await click('#tabActs');
+    await page.eval(() => localStorage.removeItem('fp:megaport2027:guide'));
+    await click('.gd-row .gd-open');
+    await page.until(() => document.querySelector('[data-gd="start"]'));
+    await click('[data-gd="start"]');
+    await click('[data-gd="next"]');
+    const before = await where();
+    assert.match(before, /^step .*第 2 步$/);
+    release2027(root, 'e2e-g2', 'g2');
+    await page.eval(() => navigator.serviceWorker.getRegistration().then((r) => r.update()).then(() => true));
+    await page.until(async () => !!(await navigator.serviceWorker.getRegistration()).waiting, { ms: 15000 });
+    await page.eval(() => window.__fpSetVis('hidden'));
+    await page.until(() => window.__app === 'g2' && !document.getElementById('gd').hidden && document.querySelector('.gd-head'), { ms: 15000 });
+    assert.equal(await where(), before);
+    // Left on purpose: a reload does not bring it back.
+    await click('[data-gd="cover"]');
+    await click('[data-gd="back"]');
+    await page.reload();
+    await page.until(() => document.querySelectorAll('#grid .block').length > 0);
+    await sleep(300);
+    assert.equal(await where(), 'gone');
+    await closePage(page);
+  } finally { await edge.close(); }
+});

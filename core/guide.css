@@ -1,7 +1,7 @@
 /* 認識演出者 (core/guide.js): one guide over the whole screen, on the page's own flat colour. The bar at the bottom is
    the same glass as the page's (.tabbar). Phone: one pane at a time; on its side, player left and words right, clear of
    the island on either side; a wide window shows the cover and the step together. */
-.gd { --pad-l: max(16px, env(safe-area-inset-left, 0px)); --pad-r: max(16px, env(safe-area-inset-right, 0px)); --bar: calc(var(--dock-gap) + 56px + 16px); --gray: color-mix(in srgb, var(--fg) 9%, transparent); position: fixed; inset: 0; z-index: 42; display: flex; background: var(--bg); color: var(--fg); outline: none; }
+.gd { --pad-l: max(16px, env(safe-area-inset-left, 0px)); --pad-r: max(16px, env(safe-area-inset-right, 0px)); --bar: calc(var(--dock-gap) + 56px + 16px); --gray: color-mix(in srgb, var(--fg) 9%, transparent); position: fixed; inset: 0; z-index: 42; display: flex; background: var(--bg); color: var(--fg); outline: none; touch-action: manipulation; } /* two quick taps do not zoom the page */
 .gd[hidden] { display: none; }
 .gd-pane { position: relative; flex: 1; min-width: 0; }
 .gd-pane::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(env(safe-area-inset-top, 0px) + 8px); background: linear-gradient(var(--bg) 70%, transparent); pointer-events: none; } /* what scrolls up does not run into the clock */

@@ -42,7 +42,7 @@
   el.innerHTML = '<section class="gd-pane gd-side"></section><section class="gd-pane gd-main"></section>';
   document.body.insertBefore(el, document.getElementById('toast'));
   const [side, main] = el.children;
-  const at = { id: null, view: 'cover', i: 0, back: null, list: false };
+  const at = { id: null, view: 'cover', i: 0, back: null, list: false, since: 0 };
   const loaded = new Map();
 
   const nav = (buttons, primary) => `<div class="gd-bar">${buttons.length ? `<div class="tabbar">${buttons.map(([act, text, cls = '']) => `<button type="button" class="tab ${cls}" data-gd="${act}"><b>${text}</b></button>`).join('')}</div>` : ''}${primary ? `<button type="button" class="gd-go" data-gd="${primary[0]}">${primary[1]}</button>` : ''}</div>`;
@@ -104,7 +104,7 @@
       ${show ? `<p class="gd-one">${on ? '已經在「我的」裡了。' : window.FP_EVENT.tryout ? '加入我的，時間公布後就知道有沒有撞場。' : '加入我的，就知道有沒有撞場。'}</p>
       <button type="button" class="gd-pick${on ? ' on' : ''}" data-gd="pick">${on ? '移除' : '加入我的'}</button>` : ''}
       ${g.more.length ? `<h3>其他作品</h3><div class="gd-next">${g.more.map((m) => { const body = `<b>${esc(m.title)}</b><small>${esc([m.kind, m.note].filter(Boolean).join('，'))}</small>`; return m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${body}</a>` : `<div>${body}</div>`; }).join('')}</div>` : ''}
-      <div class="gd-narrow">${more(g)}</div></div>${nav([['cover', '回介紹', 'gd-narrow']], ['home', HOME[app().view()] || '回到時間表'])}`;
+      <div class="gd-narrow">${more(g)}</div></div>${nav([['cover', '回介紹', 'gd-narrow'], ['home', HOME[app().view()] || '回到時間表']])}`; // no big button: 下一步 was there, and one more tap would leave
   }
   function list() {
     side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">認識演出者</h2><p class="gd-one">每一組有介紹和幾首歌。</p>
@@ -116,7 +116,8 @@
   const entryData = () => loaded.get(at.id);
   // Fills both panes. Going back to the cover takes the player away on a phone, where it would play on unseen.
   function show(view, i = at.i) {
-    Object.assign(at, { view, i });
+    Object.assign(at, { view, i, since: performance.now() });
+    remember();
     el.dataset.view = view;
     if (view === 'list') list();
     else {
@@ -138,9 +139,27 @@
     loaded.set(id, await res.json());
     return true;
   }
-  async function openGuide(id) {
+  // The page may reload under an open guide (offline.js switches in a new version while the app is in the background,
+  // as when someone goes to listen on YouTube): this visit's place is kept, and the guide opens there again.
+  const OPEN = () => app().key('guide-open');
+  function remember() {
+    try { sessionStorage.setItem(OPEN(), JSON.stringify({ id: at.id, view: at.view, i: at.i, list: at.list })); } catch (e) { console.warn('[fp] the open guide could not be kept for a reload', e); }
+  }
+  function forget() {
+    try { sessionStorage.removeItem(OPEN()); } catch (e) { console.warn('[fp] the closed guide could not be cleared', e); }
+  }
+  function reopen() {
+    let was = null;
+    try { was = JSON.parse(sessionStorage.getItem(OPEN())); } catch (e) { console.warn('[fp] the open guide could not be read back', e); }
+    if (!was || app().lang !== 'zh') return;
+    from({ list: was.list });
+    if (was.view === 'list') { appear(); show('list'); } else openGuide(was.id, was);
+  }
+
+  // to: { view, i }, to go straight to a step instead of the cover.
+  async function openGuide(id, to) {
     const g = entry(id);
-    if (!g) return;
+    if (!g) { forget(); return; }
     Object.assign(at, { id, i: 0 });
     el.setAttribute('aria-labelledby', 'gdTitle');
     el.dataset.view = 'cover';
@@ -157,7 +176,7 @@
     if (at.id !== id || el.hidden) return; // left before it arrived
     const n = heard(g);
     at.i = n < g.steps ? n : 0;
-    show('cover');
+    if (to && to.i < g.steps) show(to.view, to.i); else show('cover');
   }
   function appear() {
     el.hidden = false;
@@ -166,6 +185,7 @@
   }
   function close(goBack) {
     el.hidden = true;
+    forget();
     side.innerHTML = '';
     main.innerHTML = ''; // and the player with it
     at.id = null;
@@ -185,6 +205,8 @@
     if (!b) return;
     const g = entryData();
     const act = b.dataset.gd;
+    // A finger still tapping from the screen before: not a choice made on this one. (detail 0: the keyboard.)
+    if (e.detail && performance.now() - at.since < 300) return;
     if (act === 'back') back();
     else if (act === 'retry') openGuide(at.id);
     else if (act === 'guide') openGuide(b.dataset.id);
@@ -213,6 +235,7 @@
 
   // back: what 返回 goes to instead of the page (the card it was opened from).
   const from = (o = {}) => Object.assign(at, { back: o.back || null, opener: o.opener || null, list: !!o.list });
+  document.addEventListener('DOMContentLoaded', reopen); // app.js has run by then
   window.FP_GUIDE = {
     of, label, button,
     newest: DATA.list[0],
