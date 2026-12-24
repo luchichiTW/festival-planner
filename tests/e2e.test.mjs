@@ -853,14 +853,24 @@ test('the organizer\'s pictures load from their own address when the map is open
   await page.tap('#mapBtn');
   await page.until(shown('map'));
   assert.ok((await page.eval(`document.querySelectorAll('[data-spot]').length`)) > 0);
-  // Opening the map keeps every picture, the ones not looked at too, and says so; nothing to press.
-  const row = () => page.eval(() => [...document.querySelectorAll('#mvOwn > *')].filter((e) => e.offsetWidth).map((e) => `${e.tagName}:${e.textContent}`));
-  await page.until(() => document.getElementById('mvSaved').textContent === '已存到手機，沒網路也能看');
-  assert.deepEqual(await row(), ['P:已存到手機，沒網路也能看']);
+  // Opening the map keeps every picture, the ones not looked at too. It is said for a moment, the picture does not move
+  // for it, and there is nothing to press.
+  const words = () => page.eval(() => { const k = document.getElementById('mvKept'); return getComputedStyle(k).visibility === 'visible' ? k.textContent : ''; });
+  const place = () => page.eval(() => { const r = document.getElementById('mvPan').getBoundingClientRect(); return [r.top, r.width]; });
+  await page.until(() => document.getElementById('mvKept').textContent === '已存到手機，沒網路也能看');
+  const before = await place();
+  assert.equal(await words(), '已存到手機，沒網路也能看');
   assert.deepEqual(await kept(), ['/map.png', '/day1.png']);
+  await page.until(() => getComputedStyle(document.getElementById('mvKept')).visibility === 'hidden');
+  assert.deepEqual(await place(), before);
+  // Opened again: they are kept, so not a word.
+  await page.tap('.mv [data-mv-close]');
+  await page.eval(() => { window.__said = 0; new MutationObserver(() => { window.__said++; }).observe(document.getElementById('mvKept'), { attributes: true, childList: true }); });
+  await page.tap('#mapBtn');
+  await page.until(shown('map'));
+  await sleep(500);
+  assert.equal(await page.eval('window.__said'), 0);
   assert.ok(asked.every(([, ref]) => !ref), 'the other site is not told which page asks');
-  // The row sits between the picture and the tabs.
-  assert.equal(await page.eval(() => { const [p, o, b] = ['#mvPan', '#mvOwn', '.mv-bar'].map((q) => document.querySelector(q).getBoundingClientRect()); return p.bottom <= o.top && o.bottom <= b.top; }), true);
   // Their site is gone: what was kept still opens, also after a reload.
   await close();
   await srv.close();
@@ -874,12 +884,11 @@ test('the organizer\'s pictures load from their own address when the map is open
   await page.eval(() => caches.delete('official-megaport2026'));
   await page.tap('.mv [data-mv-close]');
   await page.eval(() => document.getElementById('mapBtn').click());
-  await page.until(() => !document.getElementById('mvSave').hidden);
-  assert.equal(await page.eval(() => document.getElementById('mvSave').textContent), '沒存成，再按一次');
+  await page.until(() => document.getElementById('mvKept').textContent === '還沒存到手機，下次打開地圖會再試');
   assert.deepEqual(await kept(), []);
   await page.tap('.mv [data-mv="0"]');
   await page.until(() => !document.getElementById('mvOff').hidden);
-  assert.deepEqual(await page.eval(() => [document.getElementById('mvStage').hidden, document.getElementById('mvOwn').hidden, document.querySelector('#mvOff .mv-links a').href, document.querySelectorAll('#mvOff .mv-walk a').length]), [true, true, 'https://megaportfest.com/map/', 11]);
+  assert.deepEqual(await page.eval(() => [document.getElementById('mvStage').hidden, document.querySelector('#mvOff .mv-links a').href, document.querySelectorAll('#mvOff .mv-walk a').length]), [true, 'https://megaportfest.com/map/', 11]);
   await closePage(page);
 });
 
@@ -891,7 +900,7 @@ test('a kept picture outlives a new version of the site, and goes once venue.jso
   const page = await open(`http://127.0.0.1:${srv.port}/${MP}/`);
   await page.until(() => navigator.serviceWorker.controller !== null);
   await page.tap('#mapBtn');
-  await page.until(() => document.getElementById('mvSaved').textContent === '已存到手機，沒網路也能看');
+  await page.until(() => document.getElementById('mvKept').textContent === '已存到手機，沒網路也能看');
   theirSite(root, 'e2e-new-2', at, ['b', 'c']);
   await page.eval(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
   await page.until(async () => !!(await navigator.serviceWorker.getRegistration()).waiting);

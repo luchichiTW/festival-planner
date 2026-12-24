@@ -64,7 +64,7 @@ window.FP_I18N = {
     '圖片放在官網，連上網路後會再試一次。': 'It is on the official site. We\'ll try again once you\'re online.',
     '正在存到手機': 'Saving to your phone',
     '已存到手機，沒網路也能看': 'Saved, works offline',
-    '沒存成，再按一次': 'Not saved, tap again',
+    '還沒存到手機，下次打開地圖會再試': 'Not saved yet. We\'ll try again next time you open the map.',
     '頁面': 'Pages',
     '時間表': 'Timetable',
     '我的': 'Picks',

@@ -86,7 +86,7 @@
         <h2>${t('這張圖現在載不到')}</h2>
         <p>${t('圖片放在官網，連上網路後會再試一次。')}</p>${officialLinks()}${walk()}
     </div>
-    <div class="mv-own" id="mvOwn" hidden><p id="mvSaved" role="status"></p><button type="button" id="mvSave" hidden>${t('沒存成，再按一次')}</button></div>` : ''}
+    <p class="mv-kept" id="mvKept" role="status"></p>` : ''}
     <div class="mv-pop glass" id="mvPop" hidden></div>
     <div class="mv-bar">
       ${images.length > 1 ? `<div class="tabbar" role="tablist">${images.map((im, i) => `<button type="button" class="tab" role="tab" data-mv="${i}" aria-pressed="${i === 0}"><b>${esc(im.label)}</b></button>`).join('')}</div>` : '<div class="mv-fill"></div>'}
@@ -101,7 +101,6 @@
   const wait = ov.querySelector('#mvWait');
   const loading = ov.querySelector('#mvLoad');
   const off = ov.querySelector('#mvOff');
-  const own = ov.querySelector('#mvOwn');
 
   /* ---------- zoom & pan ---------- */
   const view = { s: 1, x: 0, y: 0, w: 0, h: 0, fitX: 0, fitY: 0, top: 0, bottom: 0 };
@@ -113,7 +112,7 @@
     const iw = img.naturalWidth || 1;
     const ih = img.naturalHeight || 1;
     view.top = (parseFloat(getComputedStyle(stage).paddingTop) || 0) + FREE_GAP; // the padding holds the status bar's height
-    view.bottom = (own && !own.hidden ? own : ov.querySelector('.mv-bar')).getBoundingClientRect().top - r.top - FREE_GAP;
+    view.bottom = ov.querySelector('.mv-bar').getBoundingClientRect().top - r.top - FREE_GAP;
     const k = Math.min(r.width / iw, (view.bottom - view.top) / ih);
     view.w = iw * k;
     view.h = ih * k;
@@ -217,26 +216,27 @@
 
   /* ---------- keeping the official pictures on this phone (sw.js reads the same cache) ---------- */
   const SAVED = `official-${window.FP_EVENT.slug}`;
-  const saveBtn = ov.querySelector('#mvSave');
-  const savedText = ov.querySelector('#mvSaved');
-  let canSave = false;
+  const kept = ov.querySelector('#mvKept');
   let saving = false;
+  let fade = 0;
+  // Words over the picture, only while something is happening: nothing to press, and the picture does not move for them.
+  // `ms`: gone again after that long.
+  const say = (text, ms) => {
+    clearTimeout(fade);
+    kept.textContent = text;
+    kept.classList.add('on');
+    if (ms) fade = setTimeout(() => kept.classList.remove('on'), ms);
+  };
   const isSaved = async () => {
     const cache = await caches.open(SAVED);
     return (await Promise.all(theirs.map((u) => cache.match(u, { ignoreVary: true })))).every(Boolean);
   };
-  const say = (text) => { savedText.textContent = text; savedText.hidden = !text; saveBtn.hidden = !!text; };
-  // Asked whenever the map is opened: kept already, or keep them now. Only a failure leaves something to press.
+  // Asked whenever the map is opened, and when the network is back: kept already (then not a word), or keep them now.
   async function keep() {
-    if (!saveBtn || saving) return;
     // No service worker (a private window, the very first moments): nothing could show them again, so nothing is kept.
-    const saved = navigator.serviceWorker?.controller && window.caches
-      ? await isSaved().catch((e) => { console.warn('[fp] saved pictures cannot be read', e); return null; }) : null;
-    const was = canSave;
-    canSave = saved !== null;
-    if (saved) say(t('已存到手機，沒網路也能看'));
-    if (was !== canSave && !ov.hidden) show(current); // the picture makes room for the row
-    if (saved === false) save();
+    if (!kept || saving || !navigator.serviceWorker?.controller || !window.caches) return;
+    const saved = await isSaved().catch((e) => { console.warn('[fp] saved pictures cannot be read', e); return true; });
+    if (!saved) save();
   }
   // Another site's answer cannot be looked into, so a picture is only kept once it has shown as a picture.
   const shows = (url) => new Promise((resolve, reject) => {
@@ -263,10 +263,10 @@
       problem = e;
     }
     saving = false;
-    say(problem ? '' : t('已存到手機，沒網路也能看'));
+    if (problem) say(t('還沒存到手機，下次打開地圖會再試'), 4000);
+    else say(t('已存到手機，沒網路也能看'), 2500);
   }
-  if (saveBtn) saveBtn.addEventListener('click', save);
-  if (saveBtn && navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!ov.hidden) keep(); });
+  if (kept && navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!ov.hidden) keep(); });
 
   /* ---------- open / switch / close ---------- */
   let current = 0;
@@ -275,7 +275,7 @@
     pop.hidden = true;
     const im = images[i];
     ov.querySelectorAll('[data-mv]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.mv) === i)));
-    if (own) { own.hidden = !im.remote || !canSave; off.hidden = true; loading.hidden = true; }
+    if (off) { off.hidden = true; loading.hidden = true; }
     stage.hidden = !!im.pending;
     if (wait) wait.hidden = !im.pending;
     if (im.pending) return;
@@ -297,7 +297,6 @@
       if (!im.remote) return;
       loading.hidden = true;
       stage.hidden = true;
-      own.hidden = true;
       off.hidden = false;
     };
     img.src = im.file;
