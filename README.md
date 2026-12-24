@@ -43,7 +43,7 @@
    node scripts/serve.mjs
    ```
 
-   打開 `http://localhost:8787/<slug>/`。只需要 Node 20 以上，不用安裝任何套件。
+   打開 `http://localhost:8787/<slug>/`。只需要 Node 22 以上，不用安裝任何套件。
 4. `dist/<slug>/` 是純靜態檔案，可以放到任何靜態網站服務。網址的路徑要跟活動代號一樣（`/<slug>/`）。
 
 詳細的結構、資料格式和規則見 [CLAUDE.md](CLAUDE.md)。
