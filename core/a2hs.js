@@ -33,20 +33,40 @@
       <div class="a2hs-dots" aria-hidden="true">${pictures.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div>
       ${beforeIOS27 ? `<p class="a2hs-old">${t('舊版 iOS 的分享鈕在下方工具列，點它之後往下滑，找「加入主畫面」。')}</p>` : ''}`;
   }
-  // The dots follow the swipe; tapping a picture goes to the next one (the last one back to the first).
+  // The dots follow the swipe; tapping a picture goes to the next one (the last one back to the first). The card's own
+  // buttons turn the pictures too (turn), and hear where they are from the "a2hs" event, to name themselves after it.
   const slide = (tr) => tr.clientWidth + (parseFloat(getComputedStyle(tr).columnGap) || 0);
   document.addEventListener('scroll', (e) => {
     const tr = e.target;
     if (!tr.classList || !tr.classList.contains('a2hs-track')) return;
     const i = Math.round(tr.scrollLeft / slide(tr));
     tr.parentNode.querySelectorAll('.a2hs-dots i').forEach((d, j) => d.classList.toggle('on', j === i));
+    tr.dispatchEvent(new CustomEvent('a2hs', { bubbles: true, detail: { first: i <= 0, last: i >= tr.children.length - 1 } }));
   }, true);
+  const TURN_MS = 600; // a smooth scroll is still on its way: taps count from where it is going
+  const going = new WeakMap(); // track → { to, at }
+  function go(tr, i) {
+    going.set(tr, { to: i, at: performance.now() });
+    tr.scrollTo({ left: i * slide(tr), behavior: 'smooth' });
+  }
+  // One picture on (1) or back (-1). False: there is none that way, so the button does what comes after the pictures.
+  // Not while the last one is still sliding in: tapping 下一步 quickly must not close the card before it is seen.
+  function turn(box, by) {
+    const tr = box.querySelector('.a2hs-track');
+    if (!tr) return false;
+    const g = going.get(tr);
+    const moving = !!g && performance.now() - g.at < TURN_MS;
+    const i = (moving ? g.to : Math.round(tr.scrollLeft / slide(tr))) + by;
+    if (i < 0 || i >= tr.children.length) return moving;
+    go(tr, i);
+    return true;
+  }
   document.addEventListener('click', (e) => {
     const fig = e.target.closest && e.target.closest('.a2hs-step');
     if (!fig) return;
     const tr = fig.parentNode;
     const i = fig.nextElementSibling ? [...tr.children].indexOf(fig) + 1 : 0;
-    tr.scrollTo({ left: i * slide(tr), behavior: 'smooth' });
+    go(tr, i);
   });
 
   // How many times the add-to-Home-Screen card was shown today ({ d: the day, n: times }; '1' on a computer, once).
@@ -62,5 +82,5 @@
   }
   const countShown = (raw) => JSON.stringify({ d: today(), n: shownToday(raw) + 1 });
 
-  window.FP_A2HS = { isIOS, isAndroid, inApp, isMacSafari, standalone, isSafari, isDuo, beforeIOS27, phone: isIOS || isAndroid || inApp, pictures, guide, shownToday, countShown };
+  window.FP_A2HS = { isIOS, isAndroid, inApp, isMacSafari, standalone, isSafari, isDuo, beforeIOS27, phone: isIOS || isAndroid || inApp, pictures, guide, turn, shownToday, countShown };
 })();

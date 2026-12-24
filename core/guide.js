@@ -311,7 +311,7 @@
   const from = (o = {}) => Object.assign(at, { back: o.back || null, opener: o.opener || null, list: !!o.list });
   document.addEventListener('DOMContentLoaded', reopen); // app.js has run by then
   window.FP_GUIDE = {
-    of, label, button, featured, toToken, addToken,
+    of, label, button, featured, toToken, addToken, forget,
     count: DATA.list.length,
     open(id, o) { from(o); openGuide(id); },
     openList(o) { from({ ...o, list: true }); appear(); show('list'); },

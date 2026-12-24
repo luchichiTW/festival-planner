@@ -179,12 +179,14 @@ body.lu-body { background-repeat: no-repeat; background-size: 100% 100%; }
 .lu-body .lp-card .lp-src a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 /* The Home Screen card (the day's first 想看 on an iPhone): centred like the planner's walkthrough card (styles.css
    .ob), Safari's steps (.a2hs), then 👌. */
-.lu-a2hs { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.lu-a2hs { display: flex; flex-direction: column; gap: 10px; text-align: center; touch-action: manipulation; }
 .lu-a2hs-desc { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
 /* Centred lines of even length: no word left alone on the last line. */
 .lu-a2hs .lp-name, .lu-a2hs-desc, .lu-body .lu-a2hs .a2hs-old { text-wrap: balance; }
 .lu-ok { min-height: 50px; margin-top: 4px; border: 0; border-radius: 25px; background: var(--gold); color: var(--ink); font: 700 22px/1 var(--body); cursor: pointer; }
 .lu-ok:active { opacity: .8; }
+.lu-ok[data-lp="next"] { font-size: 17px; }
+.lu-later { margin: 0; padding: 8px 10px; border: 0; background: none; color: var(--muted); font: 500 13px/1.4 var(--body); cursor: pointer; }
 /* A short screen (a phone on its side, an iPhone Duo): the pictures shrink so the whole card fits, 👌 included; if
    it still can't, 👌 stays at the card's foot while the rest scrolls. The note on old iOS goes first. */
 .lu-a2hs .a2hs-step img { width: auto; max-width: 100%; max-height: max(96px, calc(80dvh - 340px)); margin-inline: auto; }

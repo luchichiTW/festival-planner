@@ -735,6 +735,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
   border-radius: 20px 20px 0 0;
   background: var(--surface);
   animation: rise .22s ease-out;
+  touch-action: manipulation; /* 下一步 tapped twice quickly turns two pictures; it does not zoom the page */
 }
 @keyframes rise { from { transform: translateY(28px); opacity: 0; } }
 .sheet:focus, .lp-card:focus { outline: none; } /* focused when they open, for screen readers; nobody tabbed there */
@@ -775,6 +776,8 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .ob-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line-2); transition: width .2s, background-color .2s; }
 .ob-dots i.on { width: 20px; background: var(--accent-text); }
 .sheet.ob-card .sheet-actions { margin-top: 0; }
+.sheet-actions:has(.ob-later) { flex-wrap: wrap; }
+.sheet-actions .ob-later { flex: 0 0 100%; min-height: 0; padding: 10px 10px 16px; border: 0; background: none; color: var(--muted); font: 500 14px/20px var(--body); }
 /* Safari's 加入主畫面 steps (pwa.js): one screenshot per step, swiped sideways, the button to tap framed as the sun */
 .a2hs { width: 100%; display: grid; gap: 10px; }
 .a2hs-track { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -790,11 +793,30 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .a2hs-dots i.on { width: 16px; background: var(--accent-text); }
 .a2hs-old { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 /* The card is tall with the pictures: on a short screen it loses the big icon, and its buttons stay at the bottom
-   while the rest scrolls, so 👌 is always in reach. */
+   while the rest scrolls, so they are always in reach. */
 .sheet.ob-card:has(.a2hs) .sheet-actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px 24px; background: var(--surface); }
+.sheet.ob-card .sheet-actions:has(.ob-later) { row-gap: 0; padding-bottom: 0; }
 @media (max-height: 740px) {
   .sheet.ob-card:has(.a2hs) { padding-top: 22px; gap: 14px; }
   .ob:has(.a2hs) .ob-icon { display: none; }
+}
+/* A phone on its side: wider cards, the buttons always in sight; Safari's steps with the picture on the left, the words and
+   the buttons beside it. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .sheet.ob-card:not(:has(.a2hs)) { max-width: 600px; gap: 8px; padding: 12px 24px; }
+  #sheet .ob:not(:has(.a2hs)) h2 { font-size: 22px; line-height: 28px; }
+  #sheet .ob:not(:has(.a2hs)) .ob-desc { font-size: 15px; line-height: 21px; }
+  .sheet.ob-card:not(:has(.a2hs)) .ob-body { gap: 8px; }
+  .sheet.ob-card:not(:has(.a2hs)) .sheet-actions { position: sticky; bottom: -12px; margin: 0 -24px -12px; padding: 8px 24px 12px; background: linear-gradient(transparent, var(--surface) 8px); }
+  .sheet.ob-card:has(.a2hs) { max-width: 640px; display: grid; grid-template: auto auto 1fr / repeat(2, minmax(0, 1fr)); gap: 0 20px; padding: 12px 24px; }
+  .ob:has(.a2hs), .ob:has(.a2hs) .ob-body { display: contents; }
+  .ob .a2hs { grid-column: 1; grid-row: 1 / span 3; align-self: center; }
+  .a2hs-step img { width: auto; max-width: 100%; max-height: calc(100dvh - 130px); margin-inline: auto; }
+  .ob:has(.a2hs) :is(h2, .ob-desc), .sheet.ob-card:has(.a2hs) .sheet-actions { grid-column: 2; }
+  .ob:has(.a2hs) .ob-desc { margin-top: 10px; text-align: center; }
+  .ob:has(.a2hs) :is(.a2hs-old, .ob-desc:has(~ .ob-desc)) { display: none; } /* room for one paragraph: how to bring the picks along, when there are any */
+  .sheet.ob-card:has(.a2hs) .ob ~ .sheet-actions { position: static; align-self: end; margin: 0; padding: 6px 0 0; background: none; }
+  .sheet-actions .ob-later { order: -1; padding: 6px 10px 10px; } /* above: 下一步 of the card before was where it would be, and a second tap closed the card */
 }
 
 /* ---------- 05 search ---------- */

@@ -221,9 +221,13 @@
       <h2 class="lp-name" id="lpName">${t('先加主畫面再標想看！')}</h2>
       <p class="lu-a2hs-desc">${pictures ? t('在 Safari 標的想看，到主畫面不會跟過去。照下面 5 步加到主畫面，之後點圖示打開再標。') : t('記得先點「分享」→「加入主畫面」，從圖示打開再標想看；在瀏覽器標的，到主畫面不會跟過去。')}</p>
       ${pictures ? A2HS.guide(pictures, t) : ''}
-      <button type="button" class="lu-ok" data-lp="close" aria-label="${esc(t('知道了'))}">👌</button></div>`, opener, false);
+      ${pictures ? `<button type="button" class="lu-ok" data-lp="next">${t('下一步')}</button><button type="button" class="lu-later" data-lp="close">${t('先不加，直接使用')}</button>`
+    : `<button type="button" class="lu-ok" data-lp="close" aria-label="${esc(t('知道了'))}">👌</button>`}</div>`, opener, false);
   }
-  lpCard.addEventListener('click', (e) => { if (e.target.closest('[data-lp="close"]')) closeArtist(); });
+  lpCard.addEventListener('click', (e) => {
+    if (e.target.closest('[data-lp="close"]') || (e.target.closest('[data-lp="next"]') && !A2HS.turn(lpCard, 1))) closeArtist();
+  });
+  lpCard.addEventListener('a2hs', (e) => { lpCard.querySelector('[data-lp="next"]').textContent = e.detail.last ? t('知道了') : t('下一步'); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeArtist(); });
 
   /* ---------- tap or long press an act ---------- */

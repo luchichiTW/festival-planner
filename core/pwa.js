@@ -57,7 +57,7 @@
     }
     const moved = isIOS && FP.snapshot().picks.length ? `<p class="ob-desc">${t('已經選好的演出，到「我的」按「複製備份連結」，再到主畫面版的「我的」選「從備份連結還原」。')}</p>` : '';
     if (pictures) return `<p class="ob-desc">${t('在 Safari 選好的演出，到主畫面還要再選一次。照下面 5 步加到主畫面，之後點圖示打開，離線也能用、不蒐集任何資料。')}</p>${guide()}${moved}`;
-    if (isIOS) desc = t('記得先點「分享」→「加入主畫面」再開始排團，不然在 Safari 選好的演出，到主畫面還要再選一次喔！（新版 Safari 長按網址就有「分享」）');
+    if (isIOS) desc = t('記得先點「分享」→「加入主畫面」再開始排，不然在 Safari 選好的演出，到主畫面還要再選一次喔！（新版 Safari 長按網址就有「分享」）');
     else if (offer) desc = phone ? t('點下面的「安裝」，就會加到主畫面，之後從圖示打開。') : t('點下面的「安裝」，就會裝到電腦上，之後從圖示打開。');
     else if (isAndroid) desc = t('點瀏覽器右上角的三個點（⋮），選「加到主畫面」或「安裝應用程式」，之後從主畫面的圖示打開。');
     else if (isMacSafari) desc = t('在選單列點「檔案」→「加入 Dock」，之後從 Dock 打開。');
@@ -80,8 +80,9 @@
     FP.onboardStep({
       id: 'install',
       icon: '📲',
-      title: () => (isIOS ? t('先加主畫面再排團！') : phone ? t('加到主畫面，沒網路也能開') : t('安裝到電腦，沒網路也能開')),
+      title: () => (isIOS ? t('先加主畫面再排！') : phone ? t('加到主畫面，沒網路也能開') : t('安裝到電腦，沒網路也能開')),
       body: installBody,
+      pictures: !!pictures,
       cta: () => (offer ? { act: 'ob-install', label: t('安裝') } : null),
       act: (name) => { if (name === 'ob-install') install(); else if (name === 'ob-copy') copyLink(); },
       due,

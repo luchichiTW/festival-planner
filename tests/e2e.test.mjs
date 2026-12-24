@@ -537,7 +537,7 @@ const readOnboard = () => {
   };
 };
 const onStep = (page, title) => page.until((t) => document.querySelector('#sheet:not([hidden]) .ob h2')?.textContent === t, { args: [title] });
-const IOS_INSTALL = '先加主畫面再排團！';
+const IOS_INSTALL = '先加主畫面再排！';
 const PHONE_INSTALL = '加到主畫面，沒網路也能開';
 
 test('?try (a lineup page’s 用〇〇試玩): a past festival to try — nothing faded, no add-to-home-screen card; without it, ended as before', { skip: SKIP }, async () => {
@@ -589,9 +589,10 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   s = await page.eval(readOnboard);
   for (const w of [/分享/, /加入主畫面/, /離線/, /不蒐集/]) assert.match(s.text, w);
   assert.equal(await page.eval(() => document.querySelectorAll('#sheet .a2hs-step img').length), 5, "Safari's five steps as pictures");
-  assert.deepEqual(s.buttons, ['上一步', '開始使用']);
+  assert.deepEqual(s.buttons, ['上一步', '下一步', '先不加，直接使用']);
+  assert.equal(s.dots, 0, 'only the dots of the pictures, not a second row');
   assert.equal(await page.eval(() => document.querySelectorAll('#sheet .ob a[href]').length), 0, 'no links on the card: nothing to leave the steps for');
-  await page.tap('#sheet [data-act="ob-back"]');
+  await page.tap('#sheet [data-act="ob-pic-back"]');
   await onStep(page, '行程、時刻表與地圖');
   await page.tap('#sheet [data-act="ob-next"]');
   await onStep(page, IOS_INSTALL);
@@ -605,8 +606,81 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   await onStep(again, IOS_INSTALL);
   s = await again.eval(readOnboard);
   assert.equal(s.dots, 0, 'one card, no dots');
-  assert.deepEqual(s.buttons, ['👌']);
+  assert.deepEqual(s.buttons, ['上一步', '下一步', '先不加，直接使用']);
   await closePage(again);
+});
+
+test('the add-to-Home-Screen steps are gone through with the big button; only the last one, or the quiet line below, closes the card', { skip: SKIP }, async () => {
+  const srv = await origin();
+  const page = await open(`${srv.base}/${SLUG}/`, { onboard: true, ua: UA.iphone, seed: { [`fp:${SLUG}:onboard`]: '1' } });
+  const now = () => page.eval(() => ({
+    pic: [...document.querySelectorAll('#sheet .a2hs-dots i')].findIndex((d) => d.classList.contains('on')) + 1,
+    back: document.querySelector('[data-act="ob-pic-back"]')?.disabled === false,
+    next: document.querySelector('[data-act="ob-pic-next"]')?.textContent,
+    open: !document.getElementById('sheet').hidden,
+  }));
+  const at = (n) => page.until((k) => { const d = document.querySelectorAll('#sheet .a2hs-dots i'); return d[k - 1]?.classList.contains('on'); }, { args: [n] });
+  const next = '#sheet [data-act="ob-pic-next"]';
+  await onStep(page, IOS_INSTALL);
+  assert.equal(await page.eval(() => getComputedStyle(document.getElementById('sheet')).touchAction), 'manipulation', 'two quick taps do not zoom the page on an iPhone');
+  assert.deepEqual(await now(), { pic: 1, back: false, next: '下一步', open: true });
+  const size = () => page.eval(() => ['ob-pic-back', 'ob-pic-next'].map((a) => { const r = document.querySelector(`[data-act="${a}"]`).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }));
+  await page.until(() => document.getElementById('sheet').getAnimations().length === 0);
+  const before = await size();
+  await page.tap(next);
+  await at(2);
+  assert.deepEqual(await now(), { pic: 2, back: true, next: '下一步', open: true });
+  assert.deepEqual(await size(), before, 'the buttons stay where they are');
+  await page.tap('#sheet [data-act="ob-pic-back"]');
+  await at(1);
+  await sleep(700);
+  // Tapped again and again in a hurry: it stops at the last picture instead of closing over it.
+  await page.eval((q) => { for (let i = 0; i < 9; i += 1) document.querySelector(q).click(); }, next);
+  await at(5);
+  await sleep(700);
+  assert.deepEqual(await now(), { pic: 5, back: true, next: '知道了', open: true });
+  // A swipe back renames the button as well.
+  await page.eval(() => { document.querySelector('#sheet .a2hs-track').scrollLeft = 0; });
+  await at(1);
+  await page.until((q) => document.querySelector(q).textContent === '下一步', { args: [next] });
+  await page.eval(() => { const tr = document.querySelector('#sheet .a2hs-track'); tr.scrollLeft = tr.scrollWidth; });
+  await at(5);
+  await page.tap(next);
+  await page.until(() => document.getElementById('sheet').hidden);
+  await closePage(page);
+  // A phone on its side, under Safari's bars, with picks to bring along (the most words): the picture, its caption and
+  // the buttons are all on the card without scrolling.
+  const root = path.join(tmp, 'a2hs-wide');
+  release2027(root, 'e2e-aw', 'aw');
+  const edge = await edgeOf(root);
+  const seed = { 'fp:megaport2027:onboard': '1', 'fp:megaport2027:onboard-tbc': '1', 'fp:megaport2027:picks': JSON.stringify({ v: 1, picks: ['act-the-hu'], prefs: [], t: 1, tbc: true }) };
+  const wide = await open(edge.url, { onboard: true, ua: UA.iphone, width: 750, height: 272, seed });
+  await onStep(wide, IOS_INSTALL);
+  await wide.until(() => document.getElementById('sheet').getAnimations().length === 0);
+  const fit = await wide.eval(() => {
+    const c = document.getElementById('sheet').getBoundingClientRect();
+    return ['#sheet h2', '#sheet .a2hs-step img', '#sheet .a2hs-step figcaption', '#sheet .a2hs-dots', '[data-act="ob-pic-next"]', '.ob-later'].filter((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top < c.top || r.bottom > c.bottom || !r.height; });
+  });
+  assert.deepEqual(fit, []);
+  assert.match(await wide.eval(() => document.querySelector('#sheet .ob').innerText), /複製備份連結/);
+  await closePage(wide);
+  // The cards before it: the buttons are in sight there too.
+  const first = await open(edge.url.replace('127.0.0.1', 'localhost'), { onboard: true, ua: UA.iphone, width: 750, height: 272 });
+  await onStep(first, '先玩玩看怎麼排');
+  await first.until(() => document.getElementById('sheet').getAnimations().length === 0);
+  const inSight = () => first.eval(() => { const c = document.getElementById('sheet').getBoundingClientRect(); const r = document.querySelector('#sheet .primary').getBoundingClientRect(); return r.top > c.top && r.bottom <= c.bottom; });
+  assert.ok(await inSight());
+  await first.tap('#sheet .primary');
+  await onStep(first, '長按查看表演者資訊');
+  assert.ok(await inSight());
+  // A second tap in the same place, once the last card is there, lands on 上一步 or 下一步: it does not close the card.
+  const spot = await first.eval(() => { const r = document.querySelector('#sheet .primary').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await first.tap('#sheet .primary');
+  await onStep(first, IOS_INSTALL);
+  await first.until(() => document.querySelector('#sheet .ob').getAnimations().length === 0);
+  assert.match(await first.eval((x, y) => document.elementFromPoint(x, y)?.dataset.act || '', ...spot), /^ob-pic-(next|back)$/);
+  await closePage(first);
+  await edge.close();
 });
 
 test('Safari on iOS 27: no ⋯ next to the address, so the steps start from pressing and holding it, with iOS 27 pictures', { skip: SKIP }, async () => {
@@ -1057,7 +1131,7 @@ test('the walkthrough speaks English when the page does', { skip: SKIP }, async 
     await onStep(page, title);
   }
   const s = await page.eval(readOnboard);
-  assert.deepEqual(s.buttons, ['Back', 'Get started']);
+  assert.deepEqual(s.buttons, ['Back', 'Next', 'Not now, just use it here']);
   assert.match(s.text, /Add to Home Screen/);
   assert.doesNotMatch(s.text, /[一-鿿]/, 'no Chinese left in the English walkthrough');
   await closePage(page);
@@ -2315,7 +2389,7 @@ test('想看 on an iPhone in Safari: the day’s first mark asks to add the page
     marked: document.querySelector('.lu-tile[data-i="0"] .lu-want').getAttribute('aria-pressed'),
     ok: [document.querySelector('#lpCard .lu-ok').textContent, document.querySelector('#lpCard .lu-ok').getAttribute('aria-label')],
   }));
-  assert.deepEqual(card, { title: '先加主畫面再標想看！', steps: 5, marked: 'true', ok: ['👌', '知道了'] });
+  assert.deepEqual(card, { title: '先加主畫面再標想看！', steps: 5, marked: 'true', ok: ['下一步', null] });
   // Centred, like the planner's walkthrough card.
   assert.deepEqual(await page.eval(() => ['#lpName', '.lu-a2hs-desc', '.a2hs-old'].map((s) => getComputedStyle(document.querySelector(`#lpCard ${s}`)).textAlign)), ['center', 'center', 'center']);
   await page.until(() => [...document.querySelectorAll('#lpCard .a2hs-step img')].every((i) => i.complete && i.naturalWidth > 0));
@@ -2327,6 +2401,12 @@ test('想看 on an iPhone in Safari: the day’s first mark asks to add the page
   await page.eval(() => { document.querySelector('#lpCard .a2hs-track').hidden = true; });
   assert.deepEqual(await page.eval(NOJS_CLIPPED), []);
   await page.eval(() => { document.querySelector('#lpCard .a2hs-track').hidden = false; });
+  for (let i = 1; i < 5; i += 1) {
+    await page.tap('#lpCard .lu-ok');
+    await page.until((n) => document.querySelectorAll('#lpCard .a2hs-dots i')[n].classList.contains('on'), { args: [i] });
+  }
+  await sleep(700);
+  assert.equal(await page.eval(() => document.querySelector('#lpCard .lu-ok').textContent), '知道了');
   await page.tap('#lpCard .lu-ok');
   await page.until(() => document.getElementById('lpCard').hidden);
   // Once a day: the next mark only marks.
@@ -3168,6 +3248,70 @@ test('認識演出者: every guide listed with the ones being listened to first,
     // Nothing says that all of them should be listened to: one list without headings, no 還沒聽 or 聽完了.
     assert.equal(await page.eval(() => document.querySelectorAll('.gd-list').length + document.querySelectorAll('.gd-side h3').length), 1);
     assert.doesNotMatch(await page.eval(() => document.querySelector('.gd-side').textContent), /還沒|聽完|看完|未聽/);
+  } finally {
+    await closePage(page);
+    await edge.close();
+  }
+});
+
+test('a link opened in a tab that already shows this page is read too: backup links and #show-, whatever is open', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'link-open-page');
+  release2027(root, 'e2e-lo', 'lo');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  // As typed into the address bar: only what comes after # differs, so the browser does not load the page again.
+  const visit = async (hash) => {
+    await page.eval((h) => { window.before = true; location.hash = h; }, hash);
+    await page.until(() => !window.before && window.FP && document.readyState === 'complete');
+  };
+  const picks = () => page.eval(() => FP.snapshot().picks);
+  const sheet = () => page.eval(() => (document.getElementById('sheet').hidden ? '' : document.getElementById('sheet').textContent));
+  const toast = () => page.eval(() => document.getElementById('toast').textContent);
+  try {
+    // 可以離線用了 is said once, after the welcome is closed, and would take the place of the messages looked for here.
+    await page.until(() => { document.querySelector('#sheet:not([hidden]) .ghost, #sheet:not([hidden]) .primary')?.click(); return /可以離線用了/.test(document.getElementById('toast').textContent); }, { every: 300 });
+    const [x, y] = await page.eval(() => [...document.querySelectorAll('#grid .block')].slice(0, 2).map((e) => e.dataset.id));
+    const link = await page.eval((id) => {
+      FP.pick(id, true);
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (q) => { window.copied = q; } } });
+      document.getElementById('tabMine').click();
+      document.getElementById('backupBtn').click();
+      return new Promise((r) => setTimeout(() => r(new URL(window.copied).hash), 100));
+    }, x);
+    assert.match(link, /^#p2-/);
+    // Nothing picked: restored, said, and dropped from the address.
+    await page.eval((id) => FP.pick(id, false), x);
+    await visit(link);
+    assert.deepEqual(await picks(), [x]);
+    assert.match(await toast(), /已從連結還原 1 組/);
+    assert.equal(await page.eval(() => location.hash), '');
+    // The same link again: it says there is nothing to do, rather than nothing at all.
+    await visit(link);
+    assert.match(await toast(), /跟目前的一樣，不用還原/);
+    // Other picks, and a guide open over the page: the question is what is seen, and nothing changes before the answer.
+    await page.eval((a, b) => { FP.pick(a, false); FP.pick(b, true); window.FP_GUIDE.open(window.FP_GUIDES.list[0].id); }, x, y);
+    await page.until(() => sessionStorage.getItem('fp:megaport2027:guide-open'));
+    await visit(link);
+    assert.match(await sheet(), /要換成連結裡的嗎/);
+    assert.deepEqual(await picks(), [y]);
+    assert.equal(await page.eval(() => { const r = document.querySelector('[data-act="use-link"]').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).dataset.act; }), 'use-link', 'nothing lies over the question');
+    await page.eval(() => document.querySelector('[data-act="use-link"]').click());
+    assert.deepEqual(await picks(), [x]);
+    // A broken one says so.
+    await visit(link.slice(0, -1));
+    assert.match(await sheet(), /沒有還原/);
+    assert.deepEqual(await picks(), [x]);
+    await page.eval(() => document.querySelector('#sheet [data-act="close"]').click());
+    // #show-: opens on that show.
+    const late = await page.eval(() => [...document.querySelectorAll('#grid .block')].at(-1).dataset.id);
+    await page.eval(() => document.getElementById('tabMine').click());
+    await visit(`#show-${late}`);
+    await page.until((id) => { const r = document.querySelector(`#grid .block[data-id="${id}"]`)?.getBoundingClientRect(); return r && r.width && r.top >= 0 && r.bottom <= innerHeight; }, { args: [late] });
+    assert.equal(await page.eval(() => location.hash), '');
+    // Any other # is none of its business.
+    await page.eval(() => { window.before = true; location.hash = '#other'; });
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(await page.eval(() => window.before), true, 'not loaded again');
   } finally {
     await closePage(page);
     await edge.close();

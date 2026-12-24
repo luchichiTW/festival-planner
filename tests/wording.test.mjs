@@ -1,5 +1,5 @@
 // The page's own words. A performer may be one person, so a set or an act is 這場／演出／組, never 「團」.
-// 排團 (what the tool does) and 撞團抽籤 (the draw's name) stay.
+// 排團工具 (the tool's name) and 撞團抽籤 (the draw's name) stay; what one does with it is 排.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { ROOT } from '../scripts/validate.mjs';
 import { FEATURES, FAQ, FAQ_GUIDES } from '../scripts/lib/copy.mjs';
 
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const bad = (s) => /團/.test(s.replace(/排團|撞團抽籤/g, ''));
+const bad = (s) => /團/.test(s.replace(/排團(?=工具|表)|撞團抽籤/g, ''));
 const ctx = { window: {} };
 vm.runInNewContext(read('core/i18n.js'), ctx);
 const en = ctx.window.FP_I18N.en;

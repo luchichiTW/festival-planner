@@ -1311,6 +1311,8 @@
     else if (act === 'ob-back' && ob) showStep(ob.i - 1, !e.detail);
     else if (act === 'ob-skip') closeSheet();
     else if (act === 'ob-done') closeSheet();
+    else if (act === 'ob-pic-next') { if (!window.FP_A2HS.turn(sheet, 1)) closeSheet(); }
+    else if (act === 'ob-pic-back' && ob) { if (!window.FP_A2HS.turn(sheet, -1)) showStep(ob.i - 1, !e.detail); }
     else if (act === 'privacy') openPrivacySheet();
     else if (act.startsWith('ob-') && ob && ob.steps[ob.i].act) ob.steps[ob.i].act(act, b);
     else if (act === 'use-link' && pendingLink) {
@@ -1400,18 +1402,29 @@
     const last = i === steps.length - 1;
     const cta = last && step.cta ? step.cta() : null; // e.g. 安裝, when the browser offers it
     const one = steps.length === 1;
-    const left = cta ? ['ob-done', t('先不用')] : !last ? (i === 0 ? ['ob-skip', t('跳過')] : ['ob-back', t('上一步')]) : one ? null : ['ob-back', t('上一步')];
-    const right = cta ? [cta.act, cta.label] : !last ? ['ob-next', t('下一步')] : one ? ['ob-done', SIMPLE ? t('知道了') : '👌', t('知道了')] : ['ob-done', t('開始使用')];
+    // Pictures to follow (Safari's steps, core/pwa.js): the button goes through them, one at a time. The way out is a quiet
+    // line below: as the big button, it was pressed by mistake and the steps were never seen.
+    const pics = last && !cta && !!step.pictures;
+    const left = pics ? ['ob-pic-back', t('上一步')] : cta ? ['ob-done', t('先不用')] : !last ? (i === 0 ? ['ob-skip', t('跳過')] : ['ob-back', t('上一步')]) : one ? null : ['ob-back', t('上一步')];
+    const right = pics ? ['ob-pic-next', t('下一步')] : cta ? [cta.act, cta.label] : !last ? ['ob-next', t('下一步')] : one ? ['ob-done', SIMPLE ? t('知道了') : '👌', t('知道了')] : ['ob-done', t('開始使用')];
     sheet.innerHTML = `<div class="ob" data-step="${esc(step.id)}">
         <div class="ob-icon" aria-hidden="true">${step.icon || ''}</div>
         <h2 id="sheetTitle">${esc(step.title())}</h2>
         <div class="ob-body">${step.body()}</div>
       </div>
-      ${steps.length > 1 ? `<div class="ob-dots" role="img" aria-label="${esc(t('第 {i} 步，共 {n} 步', { i: i + 1, n: steps.length }))}">${steps.map((_, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
-      <div class="sheet-actions">${left ? `<button type="button" class="ghost" data-act="${left[0]}">${esc(left[1])}</button>` : ''}<button type="button" class="primary" data-act="${esc(right[0])}"${right[2] ? ` aria-label="${esc(right[2])}"` : ''}>${esc(right[1])}</button></div>`;
+      ${steps.length > 1 && !pics ? `<div class="ob-dots" role="img" aria-label="${esc(t('第 {i} 步，共 {n} 步', { i: i + 1, n: steps.length }))}">${steps.map((_, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
+      <div class="sheet-actions">${left ? `<button type="button" class="ghost" data-act="${left[0]}"${pics && !i ? ' disabled' : ''}>${esc(left[1])}</button>` : ''}<button type="button" class="primary" data-act="${esc(right[0])}"${right[2] ? ` aria-label="${esc(right[2])}"` : ''}>${esc(right[1])}</button>${pics ? `<button type="button" class="ob-later" data-act="ob-done">${t('先不加，直接使用')}</button>` : ''}</div>`;
     sheet.scrollTop = 0;
     if (!sheet.hidden) (byKey ? sheet.querySelector('.primary') : sheet).focus({ preventScroll: true }); // after a tap, no button wears a focus ring
   }
+
+  // The pictures moved (core/a2hs.js), by the buttons or a swipe.
+  sheet.addEventListener('a2hs', (e) => {
+    const [back, next] = ['ob-pic-back', 'ob-pic-next'].map((a) => sheet.querySelector(`[data-act="${a}"]`));
+    if (!ob || !next) return;
+    back.disabled = e.detail.first && ob.i === 0;
+    next.textContent = e.detail.last ? t('知道了') : t('下一步');
+  });
 
   function startOnboard() {
     if (!sheet.hidden) return; // a backup link's question is open: next time
@@ -1860,9 +1873,17 @@
       store.set(KEY_SEEN, tok);
       // Empty browser (new device, cleared data): the picks are stamped old (1), so a newer copy saved in the account
       // (artifact) still wins.
-      restore(link, 1);
+      if (!restore(link, 1)) toast(t('跟目前的一樣，不用還原'));
     }
   }
+  // A link opened in a tab that already shows this page: only what comes after # differs, so the browser does not load the
+  // page again. Load it here, and the link is read as above, with nothing left open over what it shows.
+  addEventListener('hashchange', () => {
+    if (!/^#(p[12]-|show-)/.test(location.hash)) return;
+    store.set(KEY_SEEN, ''); // asked for just now, so also when it was handled before
+    window.FP_GUIDE?.forget();
+    location.reload();
+  });
   // First visit: the walkthrough, after the add-ons (pwa.js) have added their steps. Not over a backup link's
   // question, and not when arriving to see one show (#show-): those visitors get it next time.
   if (!showLink) {
