@@ -1,43 +1,22 @@
 {
   "Been Stellar": {
     "slug": "been-stellar",
-    "bio": "來自美國紐約的獨立搖滾樂團，曲風帶有後龐克色彩。核心成員高中時在密西根相識，後來一起到紐約大學就讀並在紐約發展。2024年透過廠牌Dirty Hit發行首張專輯《Scream from New York, NY》，也曾跟著The 1975巡演歐洲，2025年推出EP《Breakaway》。",
-    "sources": [
-      "https://www.pastemagazine.com/music/been-stellar/been-stellar-announces-debut-album-scream-from-new-york-ny",
-      "https://www.qobuz.com/de-de/interpreter/been-stellar/11485158",
-      "https://en.wikipedia.org/wiki/Been_Stellar"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/3ep1YmatQ8L9UKCGYiJNBh",
       "apple": "https://music.apple.com/tw/artist/been-stellar/1089027566",
       "youtube": "https://www.youtube.com/channel/UCF8MSlk6cm27dndAOJDJE8w"
     },
     "embeds": {
-      "spotifyTrack": "64y0eRiwoQlhA9wHFyQECH",
-      "appleMusicSong": "1720555952?i=1720555958",
       "youtube": "xE9z5_esL8U"
     },
     "picks": {
-      "spotifyTrack": {
-        "title": "Passing Judgment",
-        "why": "2024 年首張專輯《Scream from New York, NY》的首支單曲，隨專輯發行消息一同公開。",
-        "sources": [
-          "https://www.pastemagazine.com/music/been-stellar/been-stellar-announces-debut-album-scream-from-new-york-ny"
-        ]
-      },
-      "appleMusicSong": {
-        "title": "Scream from New York, NY",
-        "why": "首張專輯《Scream from New York, NY》（2024）的同名曲。",
-        "sources": [
-          "https://www.pastemagazine.com/music/been-stellar/been-stellar-announces-debut-album-scream-from-new-york-ny"
-        ]
-      },
       "youtube": {
         "title": "Pumpkin",
         "why": "浪人祭官方第一波陣容介紹為 Been Stellar 選出的代表曲，收錄於首張專輯《Scream from New York, NY》；官方 MV 發布於樂團的 VEVO 官方頻道。",
         "sources": [
-          "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第一波演出陣容",
-          "https://www.pastemagazine.com/music/been-stellar/been-stellar-announces-debut-album-scream-from-new-york-ny"
+          "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第一波演出陣容"
         ],
         "channel": "BeenStellarVEVO"
       }
@@ -84,7 +63,6 @@
     "bio": "以台語演唱的台灣三人搖滾樂團，成員是吉他手維尼、貝斯手薑薑與鼓手宗翰。2012年發行首張專輯《海口味》，2017年的《兄弟沒夢不應該》拿下金曲獎最佳專輯裝幀設計獎與金音創作獎最佳搖滾專輯，最新專輯是2024年的《噪音公寓》。2026年曾受邀到美國SXSW演出。",
     "sources": [
       "https://www.sorryyouth.com",
-      "https://streetvoice.com/sorryyouth/",
       "https://www.setn.com/klist/333559"
     ],
     "links": {
@@ -134,12 +112,8 @@
   },
   "ano": {
     "slug": "ano",
-    "bio": "日本歌手，同時也是演員，2020年起以「ano」名義展開個人音樂活動。2022年演唱動畫《鏈鋸人》片尾曲〈ちゅ、多様性。〉，2023年首次登上NHK紅白歌合戰，2025年在日本武道館舉辦個人首場公演。這次是她第一次以個人身分站上台灣大型音樂祭。",
-    "sources": [
-      "https://www.toysfactory.co.jp/artist/ano/bio",
-      "https://en.wikipedia.org/wiki/Ano_(singer)",
-      "https://ano-official.com/live_information/detail/45923"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/7Il739Q5W4yJUYC3hfnX6z",
       "apple": "https://music.apple.com/tw/artist/ano/1529999013",
@@ -182,8 +156,7 @@
     "bio": "來自高雄的樂團，2016年起以「淺堤」為名活動，用華語和台語演唱，詞曲多由主唱兼吉他手依玲創作。首張專輯《不完整的村莊》（2020）入圍金音創作獎最佳搖滾專輯，之後發行《婚禮之途》（2021），2026年推出新專輯《沈默的鉅作》。",
     "sources": [
       "https://shallowlevee.com/#/home",
-      "https://zh.wikipedia.org/wiki/淺堤",
-      "https://streetvoice.com/shallowlevee/"
+      "https://zh.wikipedia.org/wiki/淺堤"
     ],
     "links": {
       "spotify": "https://open.spotify.com/artist/6xDRh6bnmn1CQhRUntBka9",
@@ -292,12 +265,8 @@
   },
   "紫今": {
     "slug": "mulasaki-ima",
-    "bio": "日本創作歌手，詞曲、編曲到MV多由本人包辦，自幼受福音與非洲音樂影響，擁有五個八度音域。2023年以單曲〈ゴールデンタイム〉開始發表作品，〈魔性の女A〉與〈ウワサのあの子〉在社群累積逾10億次播放，2025年推出首張專輯《eMulsion》，也曾為ILLIT日文單曲作詞。",
-    "sources": [
-      "https://www.sonymusic.co.jp/artist/mulasakiima/profile/",
-      "https://summersonic.com/en/artist/artist-41843/",
-      "https://magazine.weverse.io/article/view/1855?lang=e"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "youtube": "https://www.youtube.com/channel/UCO_33qdYApF4dzGxGWv7gmg"
     },
@@ -307,10 +276,9 @@
     "picks": {
       "youtube": {
         "title": "魔性の女A",
-        "why": "浪人祭官方第一波陣容介紹選出的代表曲；Sony Music 官方簡介指出這首 2024 年 4 月發行的歌曲在日本與海外爆紅，社群總播放突破 5 億次。",
+        "why": "浪人祭官方第一波陣容介紹選出的代表曲。",
         "sources": [
-          "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第一波演出陣容",
-          "https://www.sonymusic.co.jp/artist/mulasakiima/profile/"
+          "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第一波演出陣容"
         ],
         "channel": "紫 今 - Mulasaki Ima"
       }
@@ -318,12 +286,8 @@
   },
   "血肉果汁機 Flesh Juicer": {
     "slug": "flesh-juicer",
-    "bio": "2006年在台中成軍的重金屬樂團，以死核、金屬核為基底，融入嗩吶、五聲音階與廟會信仰文化，主唱GIGO頭戴的豬頭面具是招牌形象。2022年以專輯《GOLDEN太子BRO》拿下第33屆金曲獎最佳樂團。",
-    "sources": [
-      "https://www.thenewslens.com/article/169087",
-      "https://www.cna.com.tw/news/amov/202207020241.aspx",
-      "https://streetvoice.com/fleshjuicer/about/"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "youtube": "https://www.youtube.com/@FleshJuicer"
     },
@@ -348,7 +312,6 @@
     "bio": "2017年成軍的台灣民謠流行樂團，2020年首張專輯《愚者》入圍第32屆金曲獎最佳新人。代表作包括〈不是因為天氣晴朗才愛你〉，〈離開的一路上〉曾登上Spotify台灣排行榜冠軍。",
     "sources": [
       "https://en.wikipedia.org/wiki/Bestards",
-      "https://streetvoice.com/Bestards/about/",
       "https://kworb.net/spotify/country/tw_weekly.html"
     ],
     "links": {
@@ -379,12 +342,8 @@
   },
   "NELL": {
     "slug": "nell",
-    "bio": "來自韓國首爾的另類搖滾樂團，2001年發表首張專輯，2012年專輯《Slip Away》曾登上韓國專輯榜冠軍。〈Time Walking on Memories〉是樂團最受歡迎的代表曲之一，2026年發行正規專輯《X》。",
-    "sources": [
-      "https://en.wikipedia.org/wiki/Nell_(band)",
-      "https://www.qobuz.com/us-en/interpreter/nell/136589",
-      "https://sports.khan.co.kr/en/article/202607202319007"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/5WY88tCMFA6J6vqSN3MmDZ"
     },
@@ -403,12 +362,8 @@
   },
   "溫室雜草": {
     "slug": "easy-weeds",
-    "bio": "台灣另類搖滾樂團，英文名Easy Weeds，2019年開始活動，成員包括主唱暨吉他手阿J、貝斯手正約與鼓手小康。發行過EP《春天有腳》，專輯《Intro_鞋》入圍第15屆金音創作獎最佳搖滾專輯。",
-    "sources": [
-      "https://streetvoice.com/easyweeds/about/",
-      "https://www.thenewslens.com/article/164077",
-      "https://n.yam.com/Article/20240919871795"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {}
   },
   "Laura day romance": {
@@ -416,7 +371,6 @@
     "bio": "日本三人樂團，由主唱井上花月、吉他手鈴木迅與鼓手礒本雄太組成，歌曲多由鈴木迅創作。曾發行專輯《farewell your town》、《roman candles》，2025年推出第三張專輯《合歓る - walls》與《合歓る - bridges》二部作。",
     "sources": [
       "https://lauradayromance.com/discography",
-      "https://niewmedia.com/en/specials/lauradayromance_edsbt_wramn/",
       "https://ja.wikipedia.org/wiki/Laura_day_romance"
     ],
     "links": {
@@ -449,11 +403,8 @@
   },
   "公館青少年": {
     "slug": "ggteens",
-    "bio": "台灣五人樂團，英文名GGteens，2021年成軍，主唱為Adam與Lucy。代表歌曲有〈要不要跟我出去走一走〉與〈一個人默默的酷〉，2026年7月在Zepp New Taipei舉辦專場《青少年之後》，吸引約2000名樂迷。",
-    "sources": [
-      "https://streetvoice.com/ggteens_/about/",
-      "https://today.line.me/tw/v3/article/5y1Q7jr"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {}
   },
   "君島大空": {
@@ -461,8 +412,7 @@
     "bio": "東京出身的創作歌手暨吉他手，1995年生，2019年以EP《午後の反射光》正式展開個人活動。2023年接連推出專輯《映帶する煙》與《no public sounds》，2026年發行新專輯《花落知多少》。",
     "sources": [
       "https://www.fujipacific.co.jp/artists/artists/post_23.html",
-      "https://ja.wikipedia.org/wiki/君島大空",
-      "https://open.spotify.com/artist/5rjahCZtY8h4y2EHCnpgtQ"
+      "https://ja.wikipedia.org/wiki/君島大空"
     ],
     "links": {
       "spotify": "https://open.spotify.com/artist/5rjahCZtY8h4y2EHCnpgtQ",
@@ -502,12 +452,8 @@
   },
   "無妄合作社": {
     "slug": "no-nonsense-collective",
-    "bio": "台灣搖滾樂團，成員包括郭力瑋與謝碩元。2021年EP《No Mercy》入圍第33屆金曲獎最佳樂團，2024年發行專輯《開往天堂的海盜船》。",
-    "sources": [
-      "https://www.thenewslens.com/article/169087",
-      "https://en.wikipedia.org/wiki/33rd_Golden_Melody_Awards",
-      "https://streetvoice.com/nononsensecollective/"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {}
   },
   "Vuize 王鍾惟": {
@@ -565,8 +511,7 @@
     "bio": "DSPS 貝斯手鐘奕安以 Andy Maker 為名推出的個人音樂計畫，浪人祭官方介紹選出的代表曲是〈山裡面〉。",
     "sources": [
       "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第六波演出陣容",
-      "https://www.setn.com/news/1901980",
-      "https://streetvoice.com/dsps/"
+      "https://www.setn.com/news/1901980"
     ],
     "links": {
       "youtube": "https://www.youtube.com/channel/UCkTiUGYjyrE9qlqc65LhHdw"
@@ -683,28 +628,16 @@
   },
   "0WAVE": {
     "slug": "0wave",
-    "bio": "南韓五人另類 R&B／嘻哈團體，成員為 VIIN、yukon、Aiboy、MODS、wooseojun，隸屬歌手 Colde 創立的廠牌 PYRAT。2022 年 12 月以 EP《off the wall》出道，代表曲〈with me〉；本次由韓國文化產業振興院（KOCCA）推薦來台。",
-    "sources": [
-      "https://www.vagabondfest.com/blog/posts/-2026-浪人祭｜第七波演出陣容",
-      "https://rollingstoneindia.com/song-you-need-to-know-0wave-with-me",
-      "https://sports.khan.co.kr/article/202504022133003/"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "apple": "https://music.apple.com/us/artist/0wave/1658931288",
       "youtube": "https://www.youtube.com/@0WAVE"
     },
     "embeds": {
-      "appleMusicSong": "1805571473?i=1805571474",
       "youtube": "AIyOrLpwzfg"
     },
     "picks": {
-      "appleMusicSong": {
-        "title": "noon",
-        "why": "2025 年 4 月 EP《noon》的同名開場曲，這張由全員參與詞曲創作的 EP 回顧了團體出道以來的歷程。",
-        "sources": [
-          "https://sports.khan.co.kr/article/202504022133003/"
-        ]
-      },
       "youtube": {
         "title": "with me",
         "why": "浪人祭官方介紹選出的代表曲，也是 2022 年出道 EP《off the wall》的單曲，獲 Rolling Stone India 選為推薦歌曲。",
@@ -720,7 +653,6 @@
     "slug": "vulgar-savior",
     "bio": "2020 年底成軍的台灣四人另類搖滾樂團，成員為阿雷、晧宇、家耘、允祈，曲風融合 R&B、放克、迷幻與 City Pop。2021 年發行首張專輯《末日倒數的庸俗週記》，2025 年推出《Little Battle》，〈Marry Me〉則以求婚為題。",
     "sources": [
-      "https://streetvoice.com/VulgarSavior/",
       "https://www.vulgarsavior.com",
       "https://realsound.jp/2024/05/post-1652597.html"
     ],
@@ -761,12 +693,8 @@
   },
   "薄暮": {
     "slug": "evenfall",
-    "bio": "來自台中的四人金屬樂團，英文團名 EVENFALL。2019 年以迷你專輯《State of Mind》出道，2025 年發行首張概念專輯《第二星系》，2026 年陸續推出單曲〈千呎之下〉與〈一事無成的勇氣〉。",
-    "sources": [
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第三波演出陣容",
-      "https://streetvoice.com/evenfallelapsed/",
-      "https://today.line.me/tw/v3/article/3NYpe0W"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/778rPzhc5oSLtFOeA3SfyF",
       "apple": "https://music.apple.com/tw/artist/%E8%96%84%E6%9A%AE/1484428220",
@@ -841,12 +769,8 @@
   },
   "上山": {
     "slug": "over-the-top",
-    "bio": "上山 Over The Top 是獨立搖滾樂團，作品包括〈得到平靜 Inner Peace〉，並曾登上 2026 年諸羅搖滾音樂祭。",
-    "sources": [
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第三波演出陣容",
-      "https://streetvoice.com/overthetop_officials/",
-      "https://www.housefeel.com.tw/article/音樂祭-台灣祭-大港開唱-獨立樂團/"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "youtube": "https://www.youtube.com/channel/UCyFB9v1KlC6n1NlvR5ntCmQ"
     },
@@ -869,8 +793,7 @@
     "bio": "Tickle Tickle 癢癢是走荒誕路線的台式日搖樂團，常以搞笑音效與戲劇化唱腔入歌。2025 年初推出抒情單曲〈神岡〉，同年 3 月發行首張專輯《成人料理亭》。",
     "sources": [
       "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第三波演出陣容",
-      "https://today.line.me/tw/v2/article/7N7Qp6P",
-      "https://streetvoice.com/tickle2tw/about/"
+      "https://today.line.me/tw/v2/article/7N7Qp6P"
     ],
     "links": {
       "youtube": "https://www.youtube.com/@tickletickletw"
@@ -892,46 +815,22 @@
   },
   "倒車入庫 R.I.G": {
     "slug": "reversing-into-garage",
-    "bio": "倒車入庫 R.I.G（Reversing into Garage）是來自台北的車庫搖滾樂團，主唱為里鳳 Lyvon，歌詞多取材自日常生活。作品包括專輯《未履莫勸》與歌曲〈門禁〉。",
-    "sources": [
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜樂團大車拚-b2b-stage",
-      "https://streetvoice.com/RIGband/",
-      "https://today.line.me/tw/v3/article/oqYzW1N"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {}
   },
   "COMMON PEOPLE LIKE YOU": {
     "slug": "common-people-like-you",
-    "bio": "COMMON PEOPLE LIKE YOU 是來自泰國的搖滾樂團，曲風帶有後龐克色彩。本屆浪人祭在「樂團大車拚」與台北車庫搖滾樂團倒車入庫 R.I.G 同台演出。",
-    "sources": [
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜樂團大車拚-b2b-stage",
-      "https://younevergivemeyourmusic.substack.com/p/the-joke-is-on-us-2024-common-people"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {}
   },
   "SADOG": {
     "slug": "sadog",
-    "bio": "SADOG 是龐克搖滾樂團，曲風粗獷中帶有柔情。2022 年發行專輯《十週年》，作品還包括單曲〈我是海浪〉。",
-    "sources": [
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜樂團大車拚-b2b-stage",
-      "https://streetvoice.com/SADOG/",
-      "https://www.last.fm/music/SADOG/+albums"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "youtube": "https://www.youtube.com/channel/UCUw4r2Onp5u-Ec7OJp_creQ"
-    },
-    "embeds": {
-      "youtube": "E25G0cMm39Q"
-    },
-    "picks": {
-      "youtube": {
-        "title": "我是海浪",
-        "why": "2019 年發表、樂團成軍七年來的第一首情歌，由主唱陳融親自執導 MV，曲風從快節奏藍調龐克轉向溫柔。",
-        "sources": [
-          "https://blow.streetvoice.com/45719/"
-        ],
-        "channel": "SADOG"
-      }
     }
   },
   "ONE CLICK STRAIGHT": {
@@ -985,8 +884,7 @@
     "bio": "高小糕是台灣龐克音樂人，曾任白目樂隊主唱，參與該團首張專輯《Kiss Your Eyes》。現以「龐克妖女」之名個人創作，作品常觸及女性情慾，同時也是瑜珈老師。",
     "sources": [
       "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜仙手指鼓・刮盤轉運",
-      "https://www.hk01.com/article/278881/高小糕-的9-1-歌詞雞掰穿著雞掰-要像-bikini-kill-無不挑釁才行",
-      "https://www.taipeitimes.com/News/feat/archives/2010/11/28/2003489610"
+      "https://www.hk01.com/article/278881/高小糕-的9-1-歌詞雞掰穿著雞掰-要像-bikini-kill-無不挑釁才行"
     ],
     "links": {
       "youtube": "https://www.youtube.com/@gaoxiaogao3851"
@@ -1216,12 +1114,8 @@
   },
   "傷心欲絕": {
     "slug": "wayne-s-so-sad",
-    "bio": "2008 年成立的台灣搖滾樂團，主唱為許正泰，作品帶有龐克與另類搖滾色彩。2013 年一度停團、2015 年重新啟動，2019 年專輯《遜到簡直是個藝術品》入圍第 31 屆金曲獎最佳樂團，2023 年再推出《無名氏敬上》。",
-    "sources": [
-      "https://zh.wikipedia.org/wiki/%E5%82%B7%E5%BF%83%E6%AC%B2%E7%B5%95",
-      "https://packer.streetvoice.com/726",
-      "https://blow.streetvoice.com/67742/"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "apple": "https://music.apple.com/tw/artist/%E5%82%B7%E5%BF%83%E6%AC%B2%E7%B5%95/1257006599"
     },
@@ -1382,7 +1276,6 @@
     "slug": "sam-seng-hian-ge",
     "bio": "由柯智豪、鄭各均（Sonic Deadhorse）和VJ邱智群組成的台灣電子音樂團體，把台灣廟宇文化與採集到的聲音融進電子音樂。2024年在巴黎文化奧運台灣館演出，以已故團員fish.the（黃凱宇）的作品為主軸向他致敬。",
     "sources": [
-      "https://newtalk.tw/news/view/2024-07-30/930220",
       "https://www.marieclaire.com.tw/entertainment/story/80957",
       "https://today.line.me/tw/v3/article/RB5PvJ3"
     ],
@@ -1517,7 +1410,6 @@
     "bio": "由裘詠靖、陳仲穎與孫伯元組成的台灣三人樂團，三人是高中吉他社的同學，用復古旋律結合民謠與迷幻搖滾。2016年發行首張專輯《Cheers!Land》，2018年的《Lovely Sunday 樂芙莉聖代》拿下第30屆金曲獎最佳演唱組合。2025年專輯《愛的對白》再度入圍第37屆金曲獎同一獎項。",
     "sources": [
       "https://zh.wikipedia.org/wiki/椅子樂團",
-      "https://www.storm.mg/article/11144155",
       "https://en.wikipedia.org/wiki/30th_Golden_Melody_Awards"
     ],
     "links": {
@@ -1543,8 +1435,7 @@
         "title": "倖存者",
         "why": "第六張專輯《愛的對白》的前導單曲，這張專輯入圍第 37 屆金曲獎最佳演唱組合。",
         "sources": [
-          "https://www.marieclaire.com.tw/entertainment/music/87937",
-          "https://www.storm.mg/article/11144155"
+          "https://www.marieclaire.com.tw/entertainment/music/87937"
         ]
       },
       "youtube": {
@@ -1562,8 +1453,7 @@
     "bio": "2014年在台北成軍的獨立樂團，由主唱曾稔文帶領。第二張專輯《yolk on rice》由日本Big Romantic Records發行黑膠，樂團也為此前往大阪、名古屋、東京巡演。",
     "sources": [
       "https://www.dspstw.com/",
-      "https://www.bigromanticrecords.com/single-post/dsps_yolkonrice",
-      "https://streetvoice.com/dsps/"
+      "https://www.bigromanticrecords.com/single-post/dsps_yolkonrice"
     ],
     "links": {
       "youtube": "https://www.youtube.com/channel/UCcQsz2boxIXHKoZweIzMymw"
@@ -1586,11 +1476,8 @@
   },
   "呂允": {
     "slug": "lu-yun",
-    "bio": "2000年出生的台灣創作歌手，2023年加入經紀公司添翼。同年4月發行實體單曲〈你睡了之後〉，其他作品還有〈夏夕夏景〉、〈到底為什麼我會暈成這樣〉。",
-    "sources": [
-      "https://zh.wikipedia.org/wiki/呂允",
-      "https://www.chinatimes.com/realtimenews/20230214004309-260404?chdtv"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {}
   },
   "OGRE YOU ASSHOLE": {
@@ -1641,12 +1528,8 @@
   },
   "Milena": {
     "slug": "milena",
-    "bio": "南韓創作歌手兼製作人，畢業於首爾大學音樂學院，自幼學習小提琴與古典音樂。2021 年 11 月以單曲〈Night Train〉在廠牌 WAVY 出道，是該廠牌首位女性藝人，曲風結合 R&B 與爵士；2026 年 6 月發行 EP《Mongolian spot》。",
-    "sources": [
-      "https://namu.moe/w/Milena",
-      "https://www.elle.co.kr/article/66176",
-      "https://sports.khan.co.kr/en/article/202606121824007"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/2ODok2cPMF1Z1gZetfaL6n",
       "youtube": "https://www.youtube.com/@wavymilena"
@@ -1660,16 +1543,14 @@
         "title": "Night Train",
         "why": "Milena 於 2021 年 11 月在廠牌 WAVY 發行的個人出道單曲。",
         "sources": [
-          "https://www.qobuz.com/dk-en/interpreter/milena/744705",
           "https://www.elle.co.kr/article/66176"
         ]
       },
       "youtube": {
         "title": "Telescope",
-        "why": "浪人祭第七波陣容介紹選用的歌曲，是 2026 年 EP《Mongolian spot》的先行曲，並在第 18 屆首爾爵士音樂節首度現場演出。",
+        "why": "浪人祭第七波陣容介紹選用的歌曲。",
         "sources": [
-          "https://www.vagabondfest.com/blog/posts/-2026-浪人祭｜第七波演出陣容",
-          "https://sports.khan.co.kr/en/article/202606121824007"
+          "https://www.vagabondfest.com/blog/posts/-2026-浪人祭｜第七波演出陣容"
         ],
         "channel": "Milena 밀레나"
       }
@@ -1677,12 +1558,8 @@
   },
   "ana": {
     "slug": "ana",
-    "bio": "創作者 ana 的作品融入客語演唱，已發行專輯《the final girl》，並推出單曲〈1111〉的音樂錄影帶。",
-    "sources": [
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第五波演出陣容",
-      "https://www.youtube.com/watch?v=BzHSlvmTjKQ",
-      "https://streetvoice.com/grlonfire666/songs/834360/"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "youtube": "https://www.youtube.com/@grlonfire666"
     },
@@ -1702,12 +1579,8 @@
   },
   "ผ้าอ้อม99999": {
     "slug": "pa-om-99999",
-    "bio": "以東京為據點的樂團，自稱曲風為「Junk Pop」，以電子節拍搭配 CG 質感的影像。2026 年發行 EP《pop slop》；這次是浪人祭與東京 SYNCHRONICITY 音樂祭合作跨國徵選的入選者。",
-    "sources": [
-      "https://www.youtube.com/watch?v=sn0Hvbkx9LE",
-      "https://www.setn.com/news/1901980",
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第六波演出陣容"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/5tpfTW6vWImBBePPUQgAq8",
       "apple": "https://music.apple.com/tw/artist/%E0%B8%9C-%E0%B8%B2%E0%B8%AD-%E0%B8%AD%E0%B8%A199999/1721492085",
@@ -1771,12 +1644,8 @@
   },
   "YaMon Social Club 壓滿俱樂部": {
     "slug": "yamon-social-club",
-    "bio": "來自屏東恆春的樂團，曲風以雷鬼律動為主，歌曲多取材自日常生活，代表作包括〈怪怪的人都在那邊〉。",
-    "sources": [
-      "https://streetvoice.com/YaMonSocialClub/",
-      "https://www.youtube.com/watch?v=YYGtbb9Fmd0",
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第五波演出陣容"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "youtube": "https://www.youtube.com/channel/UCGX612kccSh7yGJVMy4jirg"
     },
@@ -1796,12 +1665,8 @@
   },
   "Azikazin Magic World": {
     "slug": "azikazin-magic-world",
-    "bio": "以首爾為據點的創作團體，作品橫跨音樂、角色動畫與遊戲，音樂以 drum and bass（鼓打貝斯）等電子節拍為主。團名取自韓文「아직까진」（意為「到目前為止」），2026 年 1 月發行專輯《Memory Overdrive》。",
-    "sources": [
-      "https://rollingstonejapan.com/articles/detail/45096/1/1/1",
-      "https://design.co.kr/article/123017/",
-      "https://open.spotify.com/album/2S4rRUJ3l7IIKbSeDPCJGM"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/5qpO9lqejYisjljnDpOuGA",
       "apple": "https://music.apple.com/tw/artist/azikazin-magic-world/1500237251",
@@ -1840,38 +1705,17 @@
   },
   "白頻率": {
     "slug": "white-frequency",
-    "bio": "來自台南的獨立搖滾樂團，作品以清晰的旋律為主軸，代表曲包括〈迷航〉〈浪花〉。2025 年 10 月發行 EP《日全蝕》。",
-    "sources": [
-      "https://streetvoice.com/whitefrequency2016/",
-      "https://www.vagabondfest.com/blog/posts/2026-浪人祭｜第六波演出陣容",
-      "https://www.setn.com/news/1901980"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/4tREKMNVSLyiI0K6IhgHVc",
       "apple": "https://music.apple.com/tw/artist/%E7%99%BD%E9%A0%BB%E7%8E%87/1428600777",
       "youtube": "https://www.youtube.com/@whitefrequencyofficial"
     },
     "embeds": {
-      "spotifyTrack": "5xXXvpow42fngIXF7Wuf3U",
-      "appleMusicSong": "1522668496?i=1522668497",
       "youtube": "ljY15aivpeA"
     },
     "picks": {
-      "spotifyTrack": {
-        "title": "浪花",
-        "why": "2023 年發行的單曲，一推出就登上 StreetVoice 街聲週排行榜冠軍。",
-        "sources": [
-          "https://blow.streetvoice.com/66168/"
-        ]
-      },
-      "appleMusicSong": {
-        "title": "迷航",
-        "why": "繼出道 EP《如果你能到我的雨裡面》之後推出的單曲，也是樂團在 StreetVoice 上最受歡迎的作品。",
-        "sources": [
-          "https://blow.streetvoice.com/66168/",
-          "https://streetvoice.com/whitefrequency2016/"
-        ]
-      },
       "youtube": {
         "title": "日全蝕",
         "why": "浪人祭第六波陣容介紹選用的代表曲，也是 2025 年 EP《日全蝕》的同名曲。",
@@ -1910,12 +1754,8 @@
   },
   "Iga Nana": {
     "slug": "iga-nana",
-    "bio": "新生代創作歌手，2026年6月30日發行EP《Hi》，並為〈Good Together〉推出官方MV；浪人祭官方介紹也以這首歌作為她的代表曲。",
-    "sources": [
-      "https://www.vagabondfest.com/blog/posts/-2026-浪人祭｜第七波演出陣容",
-      "https://www.youtube.com/watch?v=nhwcxVAX3W4",
-      "https://open.spotify.com/album/6JDYIbesRVJDMSD9tYmPwN"
-    ],
+    "bio": "",
+    "sources": [],
     "links": {
       "spotify": "https://open.spotify.com/artist/5QcVz3aLRolOwZCVc3IpCu",
       "youtube": "https://www.youtube.com/channel/UCX7__l_A2UZboGFLVbPVrlg"

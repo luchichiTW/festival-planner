@@ -49,7 +49,7 @@
 - Sunny Day Service 只放 YouTube：官方的 Spotify／Apple 連結指向主唱曽我部恵一的個人頁。
 - Apple Music 與 YouTube 存的是藝人頁和頻道；Spotify 藝人 ID 可以直接內嵌。內嵌播放器（第二階段）需要專輯或影片 ID，所以 Apple／YouTube 先維持外開。
 - 英文介面（`languages` 含 `en`）：舞台、每一組演出、浪人塾講座標題都用官方英文版時間表的字。場地沒有官方英文，所以英文介面的副標題維持中文（不寫 `subtitleEn`）；藝人介紹只有中文。
-- SADOG 的來源裡有一個 Last.fm 連結，只當參考；另外兩個來源（官方、StreetVoice）符合規則。
+- 2026/12/24：拿掉標明不能引用或不讓程式讀取的來源（清單在 `scripts/lib/sources.mjs`）。活動已經結束，靠那些來源寫的簡介和推薦曲直接拿掉，沒有另外補。
 - 高小糕 DAY 1 有兩場：浪人塾講座（`d1-gao-xiao-gao-talk`）與 Red Bull LUKA（`d1-gao-xiao-gao`）。
 
 ## 跟原本 artifact 的對應
