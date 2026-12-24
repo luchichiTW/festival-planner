@@ -78,6 +78,7 @@ body:has(.gd:not([hidden])) .toast { z-index: 46; bottom: calc(var(--dock-gap) +
 .lp-bio .gd-open { width: 100%; margin-top: 14px; font-size: 17px; line-height: 22px; }
 .gd-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-top: 1px solid var(--line-2); }
 .gd-row > div { flex: 1; min-width: 0; }
+.gd-in-acts button:focus-visible { outline-offset: -2px; } /* inside: the list's own edge would cut it off on the right */
 .gd-row b { display: block; font: 600 17px/22px var(--body); }
 .gd-row small { display: block; margin-top: 1px; color: var(--muted); font: 400 13px/18px var(--body); }
 .gd-top { display: flex; align-items: baseline; justify-content: space-between; }

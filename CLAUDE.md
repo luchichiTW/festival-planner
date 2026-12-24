@@ -104,6 +104,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - 每一步要能在頁面裡播放：YouTube 影片（官方頻道）或 Spotify 專輯。放之前跑 `node scripts/check-embeds.mjs <slug>`。
 - validate 會擋：陣容裡沒有的名字、不能播放的連結、沒有來源、引用吹音樂或街聲、內文出現「入坑」「好入口」（只有陣容那一區的標題叫「入坑指南」）。
 - 對所有人說話，不寫給特定一個人；用自己的話寫，不整段抄。
+- 只用大家本來就懂的詞，不自創詞，也不用圈內話（例如「好入口」「現場會變形」）。本來就有的專有名詞可以留（lo-fi、Afrobeat、jam、gospel、emo 這類曲風，live house、Oricon）。這條適用網站上所有文字，從原稿複製的句子也要改。
 - build 把每份寫成 `guides/<id>.json`，打開才載入，也在離線檔案裡；播放器要有網路。聽到第幾步存在手機的 `fp:<slug>:guide`。
 
 ## 新增一個活動
