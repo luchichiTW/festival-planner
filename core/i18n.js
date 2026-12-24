@@ -1,8 +1,9 @@
-/* English UI strings. The key is the Chinese text exactly as written in core/ (with {placeholders}); app.js's t()
+/* English UI strings (the Japanese ones are in core/i18n.ja.js). The key is the Chinese text exactly as written in core/ (with {placeholders}); app.js's t()
    returns the English when the page is in English, otherwise the key itself. An event offers English when its
    event.json "languages" includes "en". Missing keys simply stay Chinese. */
 window.FP_I18N = {
   en: {
+    '語言': 'Language',
     // lineup page ("status": "lineup", core/lineup.js)
     '已公布陣容': 'Lineup so far',
     '已公布 {n} 組': '{n} sets announced',
@@ -327,4 +328,17 @@ window.FP_I18N = {
     "選好的演出存在哪裡？換手機還在嗎？": "Where are my picks saved? Will they move to a new phone?",
     "存在這支手機的瀏覽器裡，換手機或清除瀏覽器資料就不會在了。換手機前，在「我的」按「複製備份連結」，到新手機打開這個連結就能還原。在 iPhone 上，Safari 和加到主畫面的版本是分開存的。": "In this phone's browser, so a new phone or clearing browser data starts empty. Before you switch, tap \"Copy backup link\" in Picks and open that link on the new phone to restore them. On iPhone, Safari and the home-screen app keep separate copies.",
   },
+};
+
+// The header's language switch, for app.js and lineup.js. Two languages: a button that says the other one. Three: the
+// phone's own menu, a <select> over a globe (scripts/build.mjs langSwitch). pick(lang) keeps the choice and reloads.
+window.FP_LANG_SWITCH = (el, lang, t, pick) => {
+  if (el.tagName === 'SELECT') {
+    el.value = lang;
+    el.addEventListener('change', () => pick(el.value));
+    return;
+  }
+  el.textContent = lang === 'en' ? '中' : 'EN';
+  el.setAttribute('aria-label', lang === 'en' ? '切換成中文' : t('切換成英文'));
+  el.addEventListener('click', () => pick(lang === 'en' ? 'zh' : 'en'));
 };

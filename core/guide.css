@@ -19,6 +19,7 @@
 .gd .gd-note, .gd .gd-src { color: var(--muted); }
 html[lang="en"] :is(.gd, .lp-bio) { word-break: keep-all; } /* an original name in brackets stays whole */
 html[lang="en"] .gd h2 { word-break: normal; } /* a long name without an English one still balances its lines */
+html[lang="ja"] .gd-one { word-break: auto-phrase; } /* between phrases, as the acts' lines (styles.css) */
 .gd-note { margin-top: 12px; }
 .gd .gd-unsure { margin-top: 10px; color: #C24E00; color: light-dark(#C24E00, #FF9F0A); } /* not fully confirmed (guide.js); the first is for older browsers */
 .gd small.gd-unsure { margin-top: 2px; }

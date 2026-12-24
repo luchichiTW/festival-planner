@@ -4,26 +4,27 @@
    A guide is a small file of its own (guides/<id>.json), loaded when opened and part of the offline copy; only its
    players need a network. How far someone has listened stays on the phone (localStorage fp:<slug>:guide).
    An act without official works to play has the introduction and the end screen only (steps is empty).
-   In English (app.js calls speak) only the guides written in English too are offered (guides/<id>.en.json).
+   In another language (app.js calls speak) only the guides written in it too are offered (guides/<id>.en.json, .ja.json).
    Wide screens show the cover and the step side by side (guide.css): both panes are always filled. */
 (() => {
   const DATA = window.FP_GUIDES;
   if (!DATA || !DATA.list.length) return;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = () => window.FP; // app.js runs after this file
+  const prose = (s) => app().prose(s);
   let t = (zh, vars) => (vars ? zh.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '') : zh);
-  let en = false;
+  let lang = 'zh';
   let LIST = DATA.list; // the ones offered in the page's language; DATA.list is every one, for progress and backup links
   // The page's language and its t(), before anything is drawn. False: nothing to offer in it.
-  function speak(lang, translate) {
+  function speak(to, translate) {
     t = translate;
-    en = lang === 'en';
-    if (en) LIST = DATA.list.filter((g) => g.en);
+    lang = to;
+    if (lang !== 'zh') LIST = DATA.list.filter((g) => g[lang]);
     return LIST.length > 0;
   }
-  const nameOf = (g) => (en && entry(g.id)?.en?.name) || g.name; // g.name stays the data key
-  const lineOf = (g) => (en && entry(g.id)?.en?.oneLine) || g.oneLine;
-  const list3 = (parts) => parts.filter(Boolean).join(en ? ', ' : '，');
+  const nameOf = (g) => entry(g.id)?.[lang]?.name || g.name; // g.name stays the data key
+  const lineOf = (g) => entry(g.id)?.[lang]?.oneLine || g.oneLine;
+  const list3 = (parts) => parts.filter(Boolean).join({ zh: '，', en: ', ', ja: '、' }[lang]);
 
   /* ---------- how far: { <id>: steps listened to }, the last one listened to at the end ---------- */
   const KEY = () => app().key('guide');
@@ -123,10 +124,10 @@
   // What there is to say, and only that: a guide without a part has no row for it.
   function more(g) {
     const parts = [
-      [t('樂評和訪談'), g.love.map((x) => `<h4>${esc(x.h)}</h4><p>${esc(x.t)}</p><small>${link(x.src, x.who)}</small>`)],
-      [t('來台演出'), g.shows.map((x) => `<h4>${esc(x.d)}</h4><p>${esc(x.t)}</p>`)],
+      [t('樂評和訪談'), g.love.map((x) => `<h4>${esc(x.h)}</h4><p>${prose(x.t)}</p><small>${link(x.src, x.who)}</small>`)],
+      [t('來台演出'), g.shows.map((x) => `<h4>${esc(x.d)}</h4><p>${prose(x.t)}</p>`)],
       [t('風格'), g.genres.length || g.music ? [
-        g.genres.length ? `<h4>${g.genres.map(esc).join(en ? ', ' : '、')}</h4>` : '', g.music ? `<p>${esc(g.music)}</p>` : ''] : []],
+        g.genres.length ? `<h4>${g.genres.map(esc).join(lang === 'en' ? ', ' : '、')}</h4>` : '', g.music ? `<p>${prose(g.music)}</p>` : ''] : []],
       [t('成員'), g.members.length ? [`<dl>${g.members.map(([n, r]) => `<div><dt>${esc(n)}</dt><dd>${esc(r)}</dd></div>`).join('')}</dl>`] : []],
     ].filter(([, rows]) => rows.length);
     return parts.length ? `<h3>${t('更多')}</h3><div class="gd-more">${parts.map(([h, rows]) => `<details><summary>${h}</summary><div>${rows.join('')}</div></details>`).join('')}</div>` : '';
@@ -139,12 +140,12 @@
   // Not all of it could be confirmed (guides.json "unsure"): said in orange on every screen of that guide, the reason on
   // its first one. Words, not only a colour.
   const UNSURE = '資料未完全確認';
-  const unsure = (g, why) => (g.unsure ? `<p class="gd-unsure"><b>${t(UNSURE)}</b>${why ? esc(g.unsure) : ''}</p>` : '');
+  const unsure = (g, why) => (g.unsure ? `<p class="gd-unsure"><b>${t(UNSURE)}</b>${why ? prose(g.unsure) : ''}</p>` : '');
   function cover(g) {
     const n = heard(g);
     const start = !songs(g) ? t('看完了') : !n ? t('開始聽') : n < g.steps.length ? t('從第 {n} 步繼續', { n: n + 1 }) : t('再聽一次');
-    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(nameOf(g))}</h2><p class="gd-one">${esc(g.oneLine)}</p>${unsure(g, true)}
-      <div class="gd-sum">${g.summary.map((s) => `<p>${esc(s)}</p>`).join('')}</div>
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(nameOf(g))}</h2><p class="gd-one">${prose(g.oneLine)}</p>${unsure(g, true)}
+      <div class="gd-sum">${g.summary.map((s) => `<p>${prose(s)}</p>`).join('')}</div>
       ${songs(g) ? `<h3>${t('一步一步聽')}</h3>${steps(g)}` : ''}${more(g)}
       <p class="gd-src">${t('資料來源：')}${app().sourceLinks(g.sources)}</p></div>${nav([['back', t('返回')]], ['start', start])}`;
   }
@@ -154,7 +155,7 @@
     main.innerHTML = `<div class="gd-in gd-step"><div class="gd-prog" role="img" aria-label="${t('第 {n} 步，共 {m} 步', { n: at.i + 1, m: g.steps.length })}">${g.steps.map((_, i) => `<i${i <= at.i ? ' class="on"' : ''}></i>`).join('')}</div>
       <div class="gd-head"><p>${list3([esc(nameOf(g)), t('第 {n} 步', { n: at.i + 1 })])}</p><h2>${esc(s.step)}</h2>${unsure(g)}</div>
       <div class="gd-song"><div class="gd-player"></div><h4>${esc(s.title)}</h4><small>${esc(about(s))}</small><small>${link(s.url, outside(s.url))}</small></div>
-      <div class="gd-listen"><h3>${t('作品介紹')}</h3><p>${esc(s.listen)}</p></div></div>
+      <div class="gd-listen"><h3>${t('作品介紹')}</h3><p>${prose(s.listen)}</p></div></div>
       ${nav([['cover', t('回介紹'), 'gd-narrow'], ['prev', t('上一步'), at.i ? '' : 'gd-first']], ['next', t(last ? '聽完了' : '下一步')])}`;
     play();
   }
@@ -172,7 +173,7 @@
   function done(g) {
     const show = app().showOf(g.name);
     const on = show && app().picked(show.id);
-    main.innerHTML = `<div class="gd-in gd-done"><h2>${t('你現在認識{name}了', { name: `<br>${esc(nameOf(g))}${!en && /[a-z0-9]$/i.test(g.name) ? '&nbsp;' : ''}` })}</h2>${unsure(g)}
+    main.innerHTML = `<div class="gd-in gd-done"><h2>${t('你現在認識{name}了', { name: `<br>${esc(nameOf(g))}${lang === 'zh' && /[a-z0-9]$/i.test(g.name) ? '&nbsp;' : ''}` })}</h2>${unsure(g)}
       ${show ? `<p class="gd-one">${t(on ? '已經在「我的」裡了。' : window.FP_EVENT.tryout ? '加入我的，時間公布後就知道有沒有撞場。' : '加入我的，就知道有沒有撞場。')}</p>
       <button type="button" class="gd-pick${on ? ' on' : ''}" data-gd="pick">${t(on ? '移除' : '加入我的')}</button>` : ''}
       ${g.more.length ? `<h3>${t('其他作品')}</h3><div class="gd-next">${g.more.map((m) => { const body = `<b>${esc(m.title)}</b><small>${esc(list3([m.kind, m.note]))}</small>`; return m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${body}</a>` : `<div>${body}</div>`; }).join('')}</div>` : ''}
@@ -185,11 +186,11 @@
     return [...listening(), ...rest, ...LIST.filter(finished)];
   }
   const far = (g) => (finished(g) ? t(songs(g) ? '聽過' : '看過') : heard(g) ? t('聽到第 {n} 步', { n: heard(g) }) : '');
-  const row = (g) => `<button type="button" data-gd="guide" data-id="${g.id}"><span><b>${esc(nameOf(g))}</b><small>${esc(lineOf(g))}</small>${g.unsure ? `<small class="gd-unsure">${t(UNSURE)}</small>` : ''}</span><small>${far(g)}</small></button>`;
+  const row = (g) => `<button type="button" data-gd="guide" data-id="${g.id}"><span><b>${esc(nameOf(g))}</b><small>${prose(lineOf(g))}</small>${g.unsure ? `<small class="gd-unsure">${t(UNSURE)}</small>` : ''}</span><small>${far(g)}</small></button>`;
   function list() {
     side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${t('認識演出者')}</h2><p class="gd-one">${t('點名字看介紹、聽歌。')}</p>
       <div class="gd-list">${ordered().map(row).join('')}</div>
-      ${DATA.next.length && !en ? `<h3>接下來</h3><p class="gd-note">照公布順序陸續加入。</p><div class="gd-soon">${DATA.next.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}</div>${nav([['back', t('返回')]])}`;
+      ${DATA.next.length && lang === 'zh' ? `<h3>接下來</h3><p class="gd-note">照公布順序陸續加入。</p><div class="gd-soon">${DATA.next.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}</div>${nav([['back', t('返回')]])}`;
     main.innerHTML = '';
   }
 
@@ -218,7 +219,7 @@
 
   async function load(id) {
     if (loaded.has(id)) return true;
-    const file = `guides/${id}${en ? '.en' : ''}.json`;
+    const file = `guides/${id}${lang === 'zh' ? '' : `.${lang}`}.json`;
     const res = await fetch(file);
     if (!res.ok) throw new Error(`${file}: ${res.status}`);
     loaded.set(id, await res.json());
@@ -248,7 +249,7 @@
     Object.assign(at, { id, i: 0, view: 'cover' }); // left before it has loaded, 返回 still knows it is not the list
     el.setAttribute('aria-labelledby', 'gdTitle');
     el.dataset.view = 'cover';
-    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(nameOf(g))}</h2><p class="gd-one">${esc(lineOf(g))}</p></div>${nav([['back', t('返回')]])}`;
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(nameOf(g))}</h2><p class="gd-one">${prose(lineOf(g))}</p></div>${nav([['back', t('返回')]])}`;
     main.innerHTML = '';
     appear();
     try {

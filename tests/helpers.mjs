@@ -17,11 +17,11 @@ export function tbaEvent(slug = 'megaport2027') {
   return e;
 }
 
-// Some of the event's guides, and the same ones in English.
+// Some of the event's guides, and the same ones in the other languages.
 export function keepGuides(e, keep) {
   e.guides.lessons = e.guides.lessons.filter(keep);
   const ids = new Set(e.guides.lessons.map((g) => g.id));
-  e.guidesEn = Object.fromEntries(Object.entries(e.guidesEn || {}).filter(([id]) => ids.has(id)));
+  e.guidesIn = Object.fromEntries(Object.entries(e.guidesIn || {}).map(([lang, words]) => [lang, Object.fromEntries(Object.entries(words || {}).filter(([id]) => ids.has(id)))]));
 }
 
 // An event that shows its lineup as one page (event.json "status": "lineup" without "tryout"), with a past event to try:

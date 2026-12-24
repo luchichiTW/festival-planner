@@ -2,7 +2,7 @@
 // turns each into the small file the page loads when someone opens it (core/guide.js).
 // The file keeps the format it is written in (CLAUDE.md, 「認識演出者」): { queue: [names], lessons: [guide] }, newest last.
 
-import { checkEnglish } from './english.mjs';
+import { checkWords, LANGS } from './languages.mjs';
 import { hostOf, notASource, NOT_ALLOWED, under } from './sources.mjs';
 
 // What a step plays: { youtube } or { spotifyAlbum }, as core/embed.js takes it. Null: not something that plays in the page.
@@ -28,9 +28,6 @@ function work(title) {
 // Compiled by fans: fine to use, but the guide has to say so (unsure).
 const BY_FANS = /(^|\.)kprofiles\.com$/;
 const KINDS = { MV: '官方 MV', 音訊: '官方音訊', 現場: '現場影像', 影片: '官方影片', 專輯: '專輯', EP: 'EP' };
-const KINDS_EN = { '官方 MV': 'Official music video', '動畫 MV': 'Animated music video', 官方音訊: 'Official audio', 現場影像: 'Live video', 官方影片: 'Official video', 專輯: 'Album', EP: 'EP' };
-// 〈歌〉 and 《專輯》 in English quotes.
-const quoted = (s) => s.replace(/[〈《]([^〉》]*)[〉》]/g, '“$1”');
 
 // Words the guides do not use (Chi, 2026-12-24).
 const NOT_SAID = ['入坑', '好入口'];
@@ -48,16 +45,16 @@ function* texts(v, at) {
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!['id', 'url', 'src', 'q'].includes(k)) yield* texts(x, at ? `${at}.${k}` : k);
 }
 
-// data/guides.en.json: { "<guide id>": the same parts in English }, only the words; links, players and sources stay in
-// guides.json. A guide without one is not offered on the English page.
-const LINE_EN = 90;
-function checkGuidesEn({ guides, guidesEn, err }) {
+// data/guides.<lang>.json: { "<guide id>": the same parts in that language }, only the words; links, players and sources
+// stay in guides.json. A guide without one is not offered on that language's page.
+function checkTranslated({ guides, lang, words, err }) {
+  const { quoted, line } = LANGS[lang];
   const byId = new Map(guides.lessons.map((g) => [g.id, g]));
-  for (const [id, en] of Object.entries(guidesEn || {})) {
+  for (const [id, en] of Object.entries(words || {})) {
     const g = byId.get(id);
-    const bad = (s) => err(`guides.en.json "${id}": ${s}`);
+    const bad = (s) => err(`guides.${lang}.json "${id}": ${s}`);
     if (!g) { bad('guides.json 沒有這一份'); continue; }
-    const text = (what, s, zh) => checkEnglish(what, s, zh, bad);
+    const text = (what, s, zh) => checkWords(lang, what, s, zh, bad);
     // Two lists of the same length, item by item.
     const each = (what, list, zh, one) => {
       const [a, b] = [list || [], zh || []];
@@ -66,13 +63,14 @@ function checkGuidesEn({ guides, guidesEn, err }) {
     };
     if (en.name !== undefined) text('name', en.name);
     text('oneLine', en.oneLine, g.oneLine);
-    if (en.oneLine?.length > LINE_EN) bad(`oneLine 最多 ${LINE_EN} 個字元（現在 ${en.oneLine.length}），在陣容那一列才不會太長`);
+    if (en.oneLine?.length > line) bad(`oneLine 最多 ${line} 個字元（現在 ${en.oneLine.length}），在陣容那一列才不會太長`);
     each('summary', en.summary, g.summary, (x, zh, at) => text(at, x, zh));
     if (g.unsure || en.unsure) text('unsure', en.unsure, g.unsure || '');
     each('route', en.route, g.route, (x, zh, at) => {
       text(`${at}.step`, x.step, zh.step);
       text(`${at}.title`, x.title || quoted(work(zh.title).title));
-      if (zh.by) text(`${at}.by`, x.by || zh.by);
+      // A channel's own name may stay in Japanese; in English none is left in Chinese.
+      if (zh.by && (x.by || lang === 'en' || /官方頻道/.test(zh.by))) text(`${at}.by`, x.by || zh.by);
       text(`${at}.listen`, x.listen, zh.listen);
     });
     each('more', en.more, g.more, (x, zh, at) => {
@@ -83,12 +81,13 @@ function checkGuidesEn({ guides, guidesEn, err }) {
     each('taiwan', en.taiwan, g.taiwan, (x, zh, at) => text(`${at}.t`, x.t, zh.t));
     each('music.genres', en.music?.genres, g.music?.genres, (x, zh, at) => text(at, x));
     if (g.music?.text) text('music.text', en.music?.text, g.music.text);
-    // A member's name may stay as it is written: not everyone has one in English.
+    // A member's name may stay as it is written: not everyone has one in the language.
     each('members', en.members, g.facts?.members, (x, zh, at) => { if (!x[0]) bad(`缺少 ${at}.0`); if (zh[1] || x[1]) text(`${at}.1`, x[1], zh[1]); });
   }
 }
 
-export function checkGuides({ guides, guidesEn, names, err }) {
+// words: { en: guides.en.json, ja: guides.ja.json }, the ones there are.
+export function checkGuides({ guides, words = {}, names, err }) {
   if (!guides) return;
   if (!Array.isArray(guides.lessons) || !guides.lessons.length) { err('guides.json: lessons 要是陣列，至少一份指南（沒有就刪掉這個檔案）'); return; }
   if (guides.queue !== undefined && (!Array.isArray(guides.queue) || guides.queue.some((n) => typeof n !== 'string'))) err('guides.json: queue 要是名稱的陣列');
@@ -124,18 +123,18 @@ export function checkGuides({ guides, guidesEn, names, err }) {
     for (const [where, s] of texts(g, '')) if (!UNSHOWN.test(where) && RANKED.test(s)) err(`${at}: ${where} 寫了排名（「${s.slice(0, 24)}…」），指南不寫排名`);
     if (g.music?.chart?.length) err(`${at}: 指南不放名次圖表，把 music.chart 拿掉`);
   }
-  checkGuidesEn({ guides, guidesEn, err });
+  for (const lang of Object.keys(words)) checkTranslated({ guides, lang, words: words[lang], err });
 }
 
 // day1: the festival's first day, YYYY-MM-DD: 來台演出 lists the shows before it, not the festival itself.
-export function guideFiles({ guides, guidesEn, names, day1 = '9999', codes = {} }) {
+export function guideFiles({ guides, words = {}, names, day1 = '9999', codes = {} }) {
   if (!guides) return null;
-  // en: the same guide with its words in English (guidesEn), or nothing for the Chinese one.
-  const file = (g, en) => {
+  // en: the same guide's words in another language (and which), or nothing for the Chinese one.
+  const file = (g, en, lang) => {
     const src = (k) => g.srcs?.[k]?.url;
     const say = (zh, x) => (en ? x : zh);
-    const title = (w, x) => (en ? x?.title || quoted(w.title) : w.title);
-    const kind = (k) => (en ? KINDS_EN[k] || '' : k);
+    const title = (w, x) => (en ? x?.title || LANGS[lang].quoted(w.title) : w.title);
+    const kind = (k) => (en ? LANGS[lang].kinds[k] || '' : k);
     const shows = (g.taiwan || []).flatMap((x, i) => {
       const d = /^(\d{4})(?:\/(\d{1,2})(?:\/(\d{1,2}))?)?/.exec(x.d || ''); // the year alone will do
       return d && [d[1], (d[2] || '1').padStart(2, '0'), (d[3] || '1').padStart(2, '0')].join('-') < day1 ? [{ d: x.d, t: say(x.t, en?.taiwan[i].t), src: src(x.src) }] : [];
@@ -156,15 +155,16 @@ export function guideFiles({ guides, guidesEn, names, day1 = '9999', codes = {} 
     };
   };
   const files = guides.lessons.map((g) => file(g));
-  const english = guides.lessons.filter((g) => guidesEn?.[g.id]).map((g) => file(g, guidesEn[g.id]));
-  const inEnglish = (id, name) => guidesEn?.[id] && { en: { name: guidesEn[id].name || name, oneLine: guidesEn[id].oneLine } };
+  const langs = Object.keys(words).filter((l) => words[l]);
+  const translated = Object.fromEntries(langs.map((l) => [l, guides.lessons.filter((g) => words[l][g.id]).map((g) => file(g, words[l][g.id], l))]));
+  const inOthers = (id, name) => Object.fromEntries(langs.filter((l) => words[l][id]).map((l) => [l, { name: words[l][id].name || name, oneLine: words[l][id].oneLine }]));
   const done = new Set(guides.lessons.map((g) => g.name));
   return {
     files,
-    english,
+    translated, // { en: [files], ja: [files] }
     // In the page from the start: enough for the buttons and the list of guides. Newest first.
     index: {
-      list: files.map(({ id, name, oneLine, unsure, steps }) => ({ id, code: codes[id], name, oneLine, steps: steps.length, ...(unsure && { unsure: true }), ...inEnglish(id, name) })).reverse(),
+      list: files.map(({ id, name, oneLine, unsure, steps }) => ({ id, code: codes[id], name, oneLine, steps: steps.length, ...(unsure && { unsure: true }), ...inOthers(id, name) })).reverse(),
       next: (guides.queue || []).filter((n) => !done.has(n)).slice(0, 5),
     },
   };

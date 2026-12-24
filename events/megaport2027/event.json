@@ -5,13 +5,16 @@
   "shortName": "大港開唱",
   "subtitle": "3.20–21 高雄駁二",
   "subtitleEn": "3.20–21 Pier-2, Kaohsiung",
+  "subtitleJa": "3.20–21 高雄駁二芸術特区",
   "languages": [
     "zh",
-    "en"
+    "en",
+    "ja"
   ],
   "dataDate": "2026-12-23",
   "sourceNote": "陣容取自大港開唱官網與官方 Instagram，藝人連結也取自官方，簡介依官方資料、得獎名單與媒體報導整理，每則附來源。活動資訊以主辦方公告為準。",
   "sourceNoteEn": "Lineup and artist links from the Megaport Festival website and Instagram; intros written from official pages, award lists and press, each with its sources. Follow the organizer's announcements.",
+  "sourceNoteJa": "出演者とアーティストのリンクは大港開唱の公式サイトと公式 Instagram から、紹介文は公式資料・受賞者リスト・報道をもとに書き、それぞれ出典を付けています。最新情報は主催者の発表をご確認ください。",
   "rules": {
     "minBioSources": 1,
     "minBioChars": 0,

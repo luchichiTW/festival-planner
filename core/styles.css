@@ -1150,6 +1150,10 @@ a.about-link { display: inline-block; }
 
 /* ---------- language switch (events with English) ---------- */
 .hdr-lang { font: 800 13px/1 var(--body); letter-spacing: .02em; }
+/* Three languages: a globe, with the menu's own control over it, unseen (16px: iOS would zoom in on a smaller one). */
+.hdr-pick { position: relative; }
+.hdr-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+@media (hover: hover) { .hdr-pick:has(select:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; } } /* a phone counts a tapped menu as keyboard focus */
 
 /* ---------- in-card players (core/embed.js) ---------- */
 .lp-embed { display: flex; flex-direction: column; gap: 8px; }
@@ -1293,6 +1297,11 @@ a.about-link { display: inline-block; }
 .act.pressing { transform: scale(.97); }
 .act-open { appearance: none; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 .act-open::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+/* Japanese has no spaces to break at: a line or two breaks between phrases where the browser can tell them apart, longer
+   text fills its lines. */
+html[lang="ja"] :is(.act-open small, .lp-warn, .lp-state) { word-break: normal; }
+html[lang="ja"] :is(.act-open small, .ob-desc) { word-break: auto-phrase; }
+.whole { white-space: nowrap; }
 .act-open b { display: block; font: 700 16px/1.3 var(--body); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; color: var(--fg); }
 .act-open i { display: block; font: 400 13px/1.3 var(--body); color: var(--muted); }
 .act-open small { display: block; margin-top: 5px; font: 500 12px/1.3 var(--body); color: var(--accent-text); }

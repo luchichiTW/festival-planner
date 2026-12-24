@@ -23,14 +23,15 @@
     const s = (DICT && DICT[zh]) || zh;
     return vars ? s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')) : s;
   }
-  const nameOf = (a) => (lang === 'en' && a.en) || a.name;
-  const altOf = (a) => (lang === 'en' ? (a.en ? a.name : '') : a.en || '');
+  const nameOf = (a) => (lang !== 'zh' && a.en) || a.name;
+  const own = (k) => (lang === 'ja' && L[`${k}Ja`]) || L[`${k}En`]; // Japanese, or the English one when there is none
+  const altOf = (a) => (lang === 'zh' ? a.en || '' : a.en ? a.name : '');
   const dateText = lang === 'en' ? L.dataDate : L.dataDate.split('-').map(Number).join('/');
 
-  if (lang === 'en') {
-    root.lang = 'en';
+  if (lang !== 'zh') {
+    root.lang = lang;
     if (L.wordmark?.textEn) $('wordmarkText').textContent = L.wordmark.textEn;
-    if (L.subtitleEn) $('topSub').textContent = L.subtitleEn;
+    if (own('subtitle')) $('topSub').textContent = own('subtitle');
     $('luTitle').textContent = t('已公布陣容');
     $('luSub').textContent = t('{n} 組・{date} 更新', { n: L.acts.length, date: dateText });
     $('luIntro').textContent = t('先標想看的演出，時間表公布後會自動加進「我的」。');
@@ -47,18 +48,13 @@
       demoBtn.textContent = t('用{name}試玩', { name: L.demo.nameEn || L.demo.name });
       document.querySelectorAll('.lu-demo img').forEach((img) => { img.alt = t('{name} 排團工具的時間表畫面', { name: L.demo.nameEn || L.demo.name }); });
     }
-    $('luSource').textContent = L.sourceNoteEn || L.sourceNote;
-    $('luDisclaimer').textContent = L.disclaimerEn;
+    $('luSource').textContent = own('sourceNote') || L.sourceNote;
+    $('luDisclaimer').textContent = own('disclaimer');
     document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.textContent); });
     const search = $('luSearch');
     if (search) { search.placeholder = t('搜尋藝人'); search.setAttribute('aria-label', t('搜尋藝人')); }
   }
-  const langBtn = $('langBtn');
-  if (langBtn) {
-    langBtn.textContent = lang === 'en' ? '中' : 'EN';
-    langBtn.setAttribute('aria-label', lang === 'en' ? '切換成中文' : t('切換成英文'));
-    langBtn.addEventListener('click', () => { store.set(key('lang'), lang === 'en' ? 'zh' : 'en'); location.reload(); });
-  }
+  if ($('langBtn')) window.FP_LANG_SWITCH($('langBtn'), lang, t, (to) => { store.set(key('lang'), to); location.reload(); });
 
   /* ---------- theme: the planner's rule — flip light ↔ dark; flipping to what the system shows follows it again ---------- */
   const themeBtn = $('themeBtn');

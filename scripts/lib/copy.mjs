@@ -2,7 +2,7 @@
 // the privacy page's date. One source for the app's 關於 sheet, the text version for readers without JavaScript,
 // the FAQPage structured data and llms.txt. Every sentence describes what the code does today — when storage, outside requests,
 // cookies, statistics or third-party players change, change this file in the same edit (see CLAUDE.md).
-// English versions are for events with "languages": ["zh", "en"]; core/i18n.js carries the same pairs.
+// English versions are for events with "languages": ["zh", "en"]; core/i18n.js carries the same pairs, core/i18n.ja.js the Japanese.
 
 export const PRIVACY_PATH = '/privacy/';
 export const PRIVACY_UPDATED = '2026-12-24';

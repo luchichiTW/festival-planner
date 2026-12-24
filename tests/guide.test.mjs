@@ -8,10 +8,11 @@ import vm from 'node:vm';
 import { loadEvent, validate } from '../scripts/validate.mjs';
 import { build } from '../scripts/build.mjs';
 import { guideFiles, guideName, playerOf } from '../scripts/lib/guides.mjs';
+import { checkWords } from '../scripts/lib/languages.mjs';
 import { keepGuides } from './helpers.mjs';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const one = () => { const e = clone(loadEvent('megaport2027')); keepGuides(e, (g) => g === e.guides.lessons[0]); e.guidesEn = null; return e; }; // the Chinese alone
+const one = () => { const e = clone(loadEvent('megaport2027')); keepGuides(e, (g) => g === e.guides.lessons[0]); e.guidesIn = {}; return e; }; // the Chinese alone
 const NAMES = new Set(['Tempalay', '洪榮宏', '公館青少年', '呂允', '公館青少年 ft. 呂允']);
 
 test('a guide is checked: act, steps that play in the page, sources, no 吹音樂, no 「入坑」', () => {
@@ -112,9 +113,11 @@ test('the site: one file per guide in the offline copy, the newest first in the 
       assert.ok(read('megaport2027', 'sw.js').includes(`"guides/${g.id}.json"`), g.id);
       assert.equal(JSON.parse(read('megaport2027', `guides/${g.id}.json`)).steps.length, g.route.length);
     }
-    const inEn = Object.keys(loadEvent('megaport2027').guidesEn);
-    assert.ok(inEn.length > 0);
-    for (const g of lessons) assert.equal(read('megaport2027', 'sw.js').includes(`"guides/${g.id}.en.json"`), inEn.includes(g.id), `${g.id} in English, offline too`);
+    const { guidesIn } = loadEvent('megaport2027');
+    assert.ok(Object.keys(guidesIn.en).length > 0 && Object.keys(guidesIn.ja).length > 0);
+    for (const lang of ['en', 'ja']) for (const g of lessons) assert.equal(read('megaport2027', 'sw.js').includes(`"guides/${g.id}.${lang}.json"`), g.id in guidesIn[lang], `${g.id} in ${lang}, offline too`);
+    assert.match(read('megaport2027', 'index.html'), /<select id="langBtn"[\s\S]*日本語/);
+    assert.doesNotMatch(read('megaport2026', 'index.html') + read('megaport2026', 'sw.js'), /i18n\.ja|日本語/, 'Japanese only where the event offers it');
     const html = read('megaport2027', 'index.html');
     assert.ok(html.indexOf('src="guide.js"') > 0 && html.indexOf('src="guide.js"') < html.indexOf('src="app.js"'), 'before app.js');
     assert.match(read('megaport2027', 'styles.css'), /\.gd-step/);
@@ -135,7 +138,7 @@ function inEnglish() {
   const years = (s) => [...new Set(s.match(/(?:19|20)\d{2}/g) || [])].join(' ');
   const say = (s, what) => `${what} ${years(s)}`.trim();
   g.summary = ['2014 年在東京成軍。', '2024 年在日本武道館演出。', '2018 年在台北和美秀集團同台。'];
-  e.guidesEn = { [g.id]: {
+  e.guidesIn = { en: { [g.id]: {
     ...EN,
     route: g.route.map((r) => ({ step: say(r.step, 'Song'), title: '“Song” (歌)', by: 'Tempalay', listen: say(r.listen, 'Released in') })),
     more: g.more.map((m) => ({ title: '“Another”', note: say(m.note, 'Played live') })),
@@ -143,7 +146,7 @@ function inEnglish() {
     taiwan: g.taiwan.map((x) => ({ t: say(x.t, 'At The Wall, Taipei.') })),
     music: { genres: g.music.genres.map(() => 'Indie rock'), text: say(g.music.text, 'A gospel choir joined in') },
     members: g.facts.members.map(([n, r]) => ['Ryoto Ohara (小原綾斗)', say(r, 'Vocals')]),
-  } };
+  } } };
   return e;
 }
 
@@ -162,15 +165,16 @@ test('a guide in English: the same parts as the Chinese one, the same years, and
   ];
   for (const [name, breakIt, expected] of cases) {
     const e = inEnglish();
-    breakIt(e.guidesEn, e.guides.lessons[0]);
+    breakIt(e.guidesIn.en, e.guides.lessons[0]);
     const { errors } = validate(e);
     assert.ok(errors.some((x) => expected.test(x)), `${name}: ${JSON.stringify(errors)}`);
   }
 });
 
 test('its file: English words, and the same players, links and shows', () => {
-  const { guides, guidesEn } = inEnglish();
-  const { files, english, index } = guideFiles({ guides, guidesEn, names: NAMES, day1: '2027-03-20' });
+  const { guides, guidesIn: words } = inEnglish();
+  const { files, translated, index } = guideFiles({ guides, words, names: NAMES, day1: '2027-03-20' });
+  const english = translated.en;
   assert.deepEqual(index.list[0].en, { name: 'Tempalay', oneLine: EN.oneLine });
   const [f, en] = [files[0], english[0]];
   assert.equal(en.id, f.id);
@@ -179,19 +183,48 @@ test('its file: English words, and the same players, links and shows', () => {
   assert.deepEqual(en.shows.map((s) => [s.d, s.src]), f.shows.map((s) => [s.d, s.src]));
   assert.deepEqual([en.love[0].src, en.sources], [f.love[0].src, f.sources]);
   // Titles that say the same in every language need no English of their own.
-  delete guidesEn.tempalay.route[2].title;
-  assert.equal(guideFiles({ guides, guidesEn, names: NAMES }).english[0].steps[2].title, '“預言者”');
-  assert.deepEqual(guideFiles({ guides, names: NAMES }).english, [], 'none without English');
+  delete words.en.tempalay.route[2].title;
+  assert.equal(guideFiles({ guides, words, names: NAMES }).translated.en[0].steps[2].title, '“預言者”');
+  assert.deepEqual(guideFiles({ guides, names: NAMES }).translated, {}, 'none without a translation');
   assert.equal(guideFiles({ guides, names: NAMES }).index.list[0].en, undefined);
 });
 
-test('a guide is called in English what the rest of the page calls the act', () => {
-  const { guides, guidesEn, lineup, tryout } = loadEvent('megaport2027');
+test('a guide is called in English and Japanese what the rest of the page calls the act', () => {
+  const { guides, guidesIn, lineup, tryout } = loadEvent('megaport2027');
   const names = new Set([...lineup, ...tryout].map((a) => a.name).filter(Boolean));
   for (const g of guides.lessons) {
-    if (!guidesEn[g.id]) continue;
     const name = guideName(g.name, names);
     const en = [...tryout, ...lineup].find((a) => a.name === name)?.en;
-    assert.equal(guidesEn[g.id].name || name, en || name, g.name);
+    for (const lang of ['en', 'ja']) if (guidesIn[lang][g.id]) assert.equal(guidesIn[lang][g.id].name || name, en || name, `${g.name} ${lang}`);
   }
+});
+
+/* ---------- in Japanese (data/guides.ja.json, artists.json "bioJa") ---------- */
+test('Japanese: names and titles stay as they are written; Chinese left in, leading words and rankings are caught', () => {
+  const said = (text, zh = '') => { const errors = []; checkWords('ja', 'summary.0', text, zh, (x) => errors.push(x)); return errors.join('\n'); };
+  for (const ok of [
+    ['2014年に東京で結成された3人組バンド。', '2014 年在東京成軍的三人樂團。'],
+    ['Enno Cheng（鄭宜農）は『兄弟沒夢不應該』と「天已經要光」を出した。'],
+    ['石角友香、Real Sound（2024）', '石角友香，Real Sound（2024）'],
+    ['暴力からの生還、会場、個人、過去、現在、誰か'],
+  ]) assert.equal(said(...ok), '', ok[0]);
+  for (const [text, zh, expected] of [
+    ['', '', /缺少 summary\.0/],
+    ['2015年に結成。', '2014 年成軍。', /年份和中文不一樣（中文 2014，日文 2015）/],
+    ['台北の搖滾樂團。', '', /還有中文字「樂」/],
+    ['後龐克獨立搖滾民謠龐克金屬硬核', '', /還有(中文字|沒有假名)/],
+    ['ドラムに注目。', '', /有「注目」/],
+    ['ぜひライブへ。', '', /有「ぜひ」/],
+    ['アルバムは1位になった。', '', /寫了排名/],
+  ]) assert.match(said(text, zh), expected, text);
+});
+
+test('a guide in Japanese: titles in Japanese quotes, kinds in Japanese', () => {
+  const { guides, guidesIn: { en } } = inEnglish();
+  const words = { ja: clone(en) };
+  for (const r of words.ja.tempalay.route) delete r.title;
+  const { translated, index } = guideFiles({ guides, words, names: NAMES });
+  const { steps } = translated.ja[0];
+  assert.deepEqual([steps[2].title, steps[2].kind, steps[4].title, steps[4].kind], ['「預言者」', '公式MV', '『((ika))』', 'アルバム']);
+  assert.deepEqual(Object.keys(index.list[0]).filter((k) => ['en', 'ja'].includes(k)), ['ja']);
 });

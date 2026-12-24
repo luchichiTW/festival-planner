@@ -99,11 +99,11 @@ function clientConfig(ev, build, mode, guides) {
   return {
     slug: ev.slug, name: ev.name, nameEn: ev.nameEn, shortName: ev.shortName, lang: ev.lang, timezone: ev.timezone,
     languages: ev.languages || ['zh'], wordmark: ev.wordmark,
-    subtitle: ev.subtitle || '', subtitleEn: ev.subtitleEn, header: ev.header, dataDate: ev.dataDate, sourceNote: ev.sourceNote, sourceNoteEn: ev.sourceNoteEn,
+    subtitle: ev.subtitle || '', subtitleEn: ev.subtitleEn, subtitleJa: ev.subtitleJa, header: ev.header, dataDate: ev.dataDate, sourceNote: ev.sourceNote, sourceNoteEn: ev.sourceNoteEn, sourceNoteJa: ev.sourceNoteJa,
     days: ev.days, stages: ev.stages.map(({ id, name, short, en, shortEn, long }) => ({ id, name, short, en, shortEn, long })),
     features: ev.features || {}, lottery: ev.lottery, urls: ev.urls || {}, onboardExample: ev.onboardExample, build, mode,
     // The sample layout ("tryout"): the page's own words for it.
-    tryout: ev.tryout ? { stagesFrom: ev.tryout.stagesFrom, disclaimerEn: UNOFFICIAL.en } : undefined,
+    tryout: ev.tryout ? { stagesFrom: ev.tryout.stagesFrom, disclaimerEn: UNOFFICIAL.en, disclaimerJa: speaks(ev, 'ja') ? UNOFFICIAL.ja : undefined } : undefined,
     // Safari's 加入主畫面 steps as pictures, next to the page (website only: the single file never asks to install).
     iosInstallSteps: mode === 'artifact' || !ev.iosInstallSteps ? undefined : ev.iosInstallSteps.map(a2hsName),
     iosInstallStepsBefore27: mode === 'artifact' || !ev.iosInstallStepsBefore27 ? undefined : ev.iosInstallStepsBefore27.map(a2hsName),
@@ -112,6 +112,17 @@ function clientConfig(ev, build, mode, guides) {
     about: mode === 'artifact' ? null : { ...aboutForPage(guides), privacyHtml: privacyBody() },
   };
 }
+
+const speaks = (ev, lang) => (ev.languages || []).includes(lang);
+// The interface in other languages. Japanese is a file of its own, only where an event offers it.
+const i18nFiles = (ev) => ['i18n.js', ...(speaks(ev, 'ja') ? ['i18n.ja.js'] : [])];
+// The header's language switch (core/i18n.js FP_LANG_SWITCH): EN／中 for two languages; for more, a globe that opens the
+// phone's own menu, each language in its own words.
+const LANG_NAMES = { zh: '中文', en: 'English', ja: '日本語' };
+const GLOBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z"/></svg>';
+const langSwitch = (ev) => ((ev.languages || []).length > 2
+  ? `    <span class="hdr-btn hdr-pick">${GLOBE}<select id="langBtn" aria-label="語言" data-i18n-attr="aria-label">${ev.languages.map((l) => `<option value="${l}">${LANG_NAMES[l]}</option>`).join('')}</select></span>`
+  : speaks(ev, 'en') ? '    <button type="button" class="hdr-btn hdr-lang" id="langBtn">EN</button>' : '');
 
 function dayTabs(ev) {
   return ev.days.map((d, i) => {
@@ -357,7 +368,7 @@ const CJK_LATIN = new RegExp(`[${CJK}](?=[A-Za-z0-9])|[A-Za-z0-9.](?=[${CJK}])`,
 const actName = (s) => esc(s).replace(CJK_LATIN, '$&<wbr>');
 // The lineup page's footer line (Chi, 2026-11-20). Only this page says it: the planner and the homepage don't
 // (tests/site.test.mjs), so its English travels in the page's data, not in core/i18n.js, which every page ships.
-const UNOFFICIAL = { zh: '這是非官方的排團工具。', en: 'This is an unofficial planner.' };
+const UNOFFICIAL = { zh: '這是非官方的排團工具。', en: 'This is an unofficial planner.', ja: 'これは非公式のツールです。' };
 // 想看 (core/lineup.js): a plus that becomes a check.
 const WANT_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="lu-plus" d="M8 3.5v9M3.5 8h9"/><path class="lu-check" d="M3.5 8.5l3 3 6-7"/></svg>';
 
@@ -404,7 +415,7 @@ function buildLineup(loaded, out) {
   }
   // The planner's own header (core/index.html), so the two pages look the same and share one definition.
   const header = /<header class="top"[\s\S]*?<\/header>/.exec(read(path.join(CORE, 'index.html')))[0];
-  const langBtn = (ev.languages || []).includes('en') ? '    <button type="button" class="hdr-btn hdr-lang" id="langBtn">EN</button>' : '';
+  const langBtn = langSwitch(ev);
   const acts = lineup.map((a) => ({ id: lineupId(a.page), name: a.name, en: a.en }));
   // After the acts, for readers without JavaScript: each act's intro and links. With JavaScript the list is hidden
   // (core/lineup.css) and the card shows this same copy (core/lineup.js reads it from the page).
@@ -413,12 +424,12 @@ function buildLineup(loaded, out) {
   // timetable to try it on. In the HTML, so it reads without JavaScript; core/lineup.js puts it in English.
   const demoEv = ev.demo ? loadEvent(ev.demo).event : null;
   const data = {
-    slug: ev.slug, languages: ev.languages || ['zh'], wordmark: ev.wordmark, subtitleEn: ev.subtitleEn, dataDate: ev.dataDate,
-    sourceNote: ev.sourceNote, sourceNoteEn: ev.sourceNoteEn, acts,
+    slug: ev.slug, languages: ev.languages || ['zh'], wordmark: ev.wordmark, subtitleEn: ev.subtitleEn, subtitleJa: ev.subtitleJa, dataDate: ev.dataDate,
+    sourceNote: ev.sourceNote, sourceNoteEn: ev.sourceNoteEn, sourceNoteJa: ev.sourceNoteJa, acts,
     demo: demoEv ? { slug: ev.demo, name: demoEv.name, nameEn: demoEv.nameEn } : undefined,
     iosInstallSteps: (ev.iosInstallSteps || []).map(a2hsName),
     iosInstallStepsBefore27: (ev.iosInstallStepsBefore27 || []).map(a2hsName),
-    disclaimerEn: UNOFFICIAL.en,
+    disclaimerEn: UNOFFICIAL.en, disclaimerJa: speaks(ev, 'ja') ? UNOFFICIAL.ja : undefined,
   };
   // Each act: its name opens the card; 想看 (shown by the script: without JavaScript there is nothing to mark) keeps it
   // on this phone for the planner, by the act's id.
@@ -495,7 +506,7 @@ ${about}
 <script>window.FP_LINEUP = ${inlineJSON(data)};
 </script>
 <script>
-${read(path.join(CORE, 'i18n.js'))}
+${i18nFiles(ev).map((f) => read(path.join(CORE, f))).join('\n')}
 </script>
 <script>
 ${read(path.join(CORE, 'a2hs.js'))}
@@ -690,7 +701,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   // A map button once there is a map, links to the official pages, or a placeholder (venue.json "pending") while the
   // official map isn't out yet.
   const hasMap = !!(pictures.length || venue?.links?.length || venue?.pending);
-  const langBtn = (ev.languages || []).includes('en') ? '    <button type="button" class="hdr-btn hdr-lang" id="langBtn">EN</button>' : '';
+  const langBtn = langSwitch(ev);
   common.langBtn = langBtn;
   // Without pictures to show, the button opens links and directions, so it wears the info icon.
   const MAP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg>';
@@ -703,8 +714,8 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   fs.rmSync(site, { recursive: true, force: true });
   fs.mkdirSync(site, { recursive: true });
   // data/guides.json: 認識演出者 (core/guide.js, guide.css), one small file per guide. Before app.js, which puts the buttons in.
-  const guide = guideFiles({ guides: loaded.guides, guidesEn: (ev.languages || []).includes('en') ? loaded.guidesEn : null, codes: loaded.codes?.guides, names: new Set([...schedule.flatMap((s) => [s.name, ...splitArtists(s.name)]), ...Object.keys(artists)]), day1: (ev.days || ev.tryout?.days)?.[0]?.date });
-  const CORE_JS = ['i18n.js', 'keyboard.js', 'glyph.js', ...(guide ? ['guide.js'] : []), 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
+  const guide = guideFiles({ guides: loaded.guides, words: Object.fromEntries(Object.entries(loaded.guidesIn).filter(([l]) => speaks(ev, l))), codes: loaded.codes?.guides, names: new Set([...schedule.flatMap((s) => [s.name, ...splitArtists(s.name)]), ...Object.keys(artists)]), day1: (ev.days || ev.tryout?.days)?.[0]?.date });
+  const CORE_JS = [...i18nFiles(ev), 'keyboard.js', 'glyph.js', ...(guide ? ['guide.js'] : []), 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
   const files = ['./', 'styles.css', 'data.js', ...CORE_JS, 'manifest.webmanifest'];
   const copy = (rel, name) => {
     fs.mkdirSync(path.dirname(path.join(site, name)), { recursive: true });
@@ -720,7 +731,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   if (ev.icons?.maskable) icon.maskable = copy(ev.icons.maskable, 'icon-maskable-512.png');
   for (const rel of a2hsFiles(ev)) copy(rel, a2hsName(rel)); // in the offline cache too
 
-  for (const [g, name] of guide ? [...guide.files.map((g) => [g, `guides/${g.id}.json`]), ...guide.english.map((g) => [g, `guides/${g.id}.en.json`])] : []) {
+  for (const [g, name] of guide ? [...guide.files.map((g) => [g, `guides/${g.id}.json`]), ...Object.entries(guide.translated).flatMap(([l, files]) => files.map((g) => [g, `guides/${g.id}.${l}.json`]))] : []) {
     fs.mkdirSync(path.join(site, 'guides'), { recursive: true });
     fs.writeFileSync(path.join(site, name), JSON.stringify(g));
     files.push(name);
@@ -779,7 +790,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     `<style>\n${themeCSS(ev, dataURI)}\n${styles}${eventCSS}</style>`,
     body.trimEnd(),
     `<script>\n${dataJS('artifact', imgURI)}</script>`,
-    `<script>\n${read(path.join(CORE, 'i18n.js'))}</script>`,
+    `<script>\n${i18nFiles(ev).map((f) => read(path.join(CORE, f))).join('\n')}</script>`,
     `<script>\n${read(path.join(CORE, 'keyboard.js'))}</script>`,
     `<script>\n${app}</script>`,
     hasMap ? `<script>\n${read(path.join(CORE, 'map.js'))}</script>` : '',

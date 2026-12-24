@@ -33,7 +33,7 @@
   // A stage's name beside a set: 暫定 after it while the festival has not said who plays where.
   const stageName = (st) => esc(st.short) + (TBC ? `<i class="tbd">${t('暫定')}</i>` : '');
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
-  // Language: Chinese unless the visitor picked English with EN／中 (offered when event.json "languages" has "en";
+  // Language: Chinese unless the visitor picked another one in the header (event.json "languages", core/i18n.js;
   // the choice is remembered, switching reloads the page). Not guessed from the browser: search engines render pages
   // in an English browser, and the page should read to them as the Chinese page it is.
   const LANGS = EVT.languages || ['zh'];
@@ -49,11 +49,14 @@
     const s = (DICT && DICT[zh]) || zh;
     return vars ? s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')) : s;
   }
-  const listSep = lang === 'zh' ? '、' : ', ';
+  // A field also written in the page's language (subtitleEn, bioJa); in Japanese the English one when there is none.
+  const OWN = { en: ['En'], ja: ['Ja', 'En'] }[lang] || [];
+  const own = (o, k) => OWN.map((x) => o?.[k + x]).find(Boolean) || o?.[k] || '';
+  const listSep = lang === 'en' ? ', ' : '、';
   const GUIDE = window.FP_GUIDE?.speak(lang, t) ? window.FP_GUIDE : null; // step-by-step guides to an act, the ones there are in this language (core/guide.js)
-  const comma = lang === 'zh' ? '，' : ', ';
-  const subtitle = (lang === 'en' && EVT.subtitleEn) || EVT.subtitle || '';
-  const sourceNote = (lang === 'en' && EVT.sourceNoteEn) || EVT.sourceNote || '';
+  const comma = { zh: '，', en: ', ', ja: '、' }[lang];
+  const subtitle = own(EVT, 'subtitle');
+  const sourceNote = own(EVT, 'sourceNote');
   const dur = (m) => m >= 60 ? (m % 60 ? t('{h} 小時 {m} 分', { h: Math.floor(m / 60), m: m % 60 }) : t('{h} 小時', { h: m / 60 })) : t('{n} 分', { n: m });
   const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasBigInt = typeof BigInt === 'function';
@@ -66,12 +69,12 @@
     const [y, m, dd] = d.date.split('-').map(Number);
     DAYS[n] = {
       label: d.label, date: `${m}/${dd}`, iso: d.date, start: toMin(d.start), end: toMin(d.end),
-      dow: (lang === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : [...'日一二三四五六'])[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()],
+      dow: ({ en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ja: [...'日月火水木金土'] }[lang] || [...'日一二三四五六'])[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()],
     };
     DAY_NUMS.push(n);
   });
   const STAGES = EVT.stages.map((s) => {
-    const name = lang === 'en' && s.en ? s.en : s.name;
+    const name = lang === 'en' && s.en ? s.en : s.name; // in Japanese the Chinese one, as on the festival's own Japanese page
     const short = lang === 'en' && s.en ? (s.shortEn || s.en) : (s.short || s.name);
     return { id: s.id, name, short, c: `var(--stage-${s.id})`, long: !!s.long || [...name].length > (lang === 'en' ? 10 : 6) };
   });
@@ -81,8 +84,8 @@
   // Board order: day, stage, start. Backup links don't depend on it — they use each show's permanent seq.
   const SHOWS = DATA.schedule.map((r) => ({
     id: r.id, seq: r.seq, day: r.day, stage: STAGES[STAGE_AT.get(r.stage)], si: STAGE_AT.get(r.stage),
-    start: toMin(r.start), end: toMin(r.end), added: r.added || '', name: r.name, note: (lang === 'en' && r.noteEn) || r.note || '', noteZh: r.note || '', en: r.en || '', alias: r.alias || '',
-    label: lang === 'en' && r.en ? r.en : r.name, // what the page shows; name stays the data key
+    start: toMin(r.start), end: toMin(r.end), added: r.added || '', name: r.name, note: own(r, 'note'), noteZh: r.note || '', en: r.en || '', alias: r.alias || '',
+    label: lang !== 'zh' && r.en ? r.en : r.name, // what the page shows; name stays the data key
   })).sort((a, b) => a.day - b.day || a.si - b.si || a.start - b.start);
   const BYID = new Map(SHOWS.map((s) => [s.id, s]));
   const overlap = (a, b) => a.day === b.day && a.start < b.end && b.start < a.end;
@@ -767,11 +770,13 @@
   // 陣容: every act on the bill, the newest announced first. 想看 adds it to the picks; the name opens its card.
   // features.simple: plus, and a check once picked, in a circle that takes the stage's colour (styles.css .tick).
   const TICK = '<svg class="tick" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path class="add" d="M14 9v10M9 14h10"/><path class="yes" d="M8.8 14.4l3.6 3.6 6.8-7.6"/></svg>';
-  // An act's intro in the page's language. In English the Chinese one when there is no other (artists.json "bioEn").
-  const bioOf = (a) => (lang === 'en' && a?.bioEn) || a?.bio || '';
+  // An act's intro in the page's language (artists.json "bioEn", "bioJa"), or the Chinese one when there is no other.
+  const bioOf = (a) => own(a, 'bio');
+  // Text to read, escaped. In Japanese a line may end anywhere, so a short name or title in brackets is kept whole.
+  const prose = (s) => (lang === 'ja' ? esc(s).replace(/（[^（）]{1,9}）|「[^「」]{1,9}」|『[^『』]{1,9}』/g, '<span class="whole">$&</span>') : esc(s));
   // Who the act is, in one line: the first sentence of its intro, when there is one in this language.
   const whoIs = (s) => {
-    const [mine, end] = lang === 'en' ? ['bioEn', /\.(?:\s|$)/] : ['bio', '。'];
+    const [mine, end] = [`bio${OWN[0] || ''}`, lang === 'en' ? /\.(?:\s|$)/ : '。'];
     const a = [s.name, ...(ARTISTS[s.name]?.members || splitArtists(s.name))].map((n) => ARTISTS[n]?.[mine]).find(Boolean);
     return a ? a.split(end)[0] : '';
   };
@@ -780,7 +785,7 @@
   // The name opens the act's card, by a tap or a long press, as in the list below.
   const guideRows = (again) => GUIDE.featured(again).map(({ g, note }) => {
     const show = window.FP.showOf(g.name);
-    const who = `<b>${esc(GUIDE.nameOf(g))}</b><small>${esc(note)}</small>`;
+    const who = `<b>${esc(GUIDE.nameOf(g))}</b><small>${prose(note)}</small>`;
     return `<div class="gd-row"${show ? ` data-id="${show.id}"` : ''}>${show ? `<button type="button" class="gd-who">${who}</button>` : `<div class="gd-who">${who}</div>`}${GUIDE.button(g)}</div>`;
   }).join('');
   const guides = () => (GUIDE ? `<section class="gd-in-acts"><div class="gd-top"><h2>${t('入坑指南')}</h2>${GUIDE.count() > 1 ? `<button type="button" class="gd-all" data-guides>${t('全部 {n} 組', { n: GUIDE.count() })}</button>` : ''}</div>
@@ -792,7 +797,7 @@
   // Left for another app and opened again later is opening it too: drawn again while nobody looks.
   document.addEventListener('visibilitychange', () => { if (GUIDE && document.hidden && !document.querySelector('.app').inert) refreshGuides(true); });
   function renderActs() {
-    if (lang === 'en') { $('actsDisclaimer').textContent = EVT.tryout.disclaimerEn; $('actsSource').textContent = sourceNote; }
+    if (lang !== 'zh') { $('actsDisclaimer').textContent = own(EVT.tryout, 'disclaimer'); $('actsSource').textContent = sourceNote; }
     const list = [...SHOWS].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
     let day = '';
     $('actsIn').innerHTML = `<div class="acts-head">${SIMPLE ? `<b>${t('陣容')}</b><span>${t('已公布 {n} 組', { n: list.length })}</span>` : `<b>${t('已公布陣容')}</b><span>${t('{n} 場演出・{date} 更新', { n: list.length, date: mmdd(EVT.dataDate) })}</span>`}</div>` + guides()
@@ -800,9 +805,9 @@
         const head = s.added !== day ? `${day ? '</ul>' : ''}<h2>${t('{date} 公布', { date: mmdd(s.added) })}</h2><ul class="acts-grid">` : '';
         day = s.added;
         const on = picks.has(s.id);
-        const en = s.en && lang !== 'en' && !SIMPLE ? `<i>${esc(s.en)}</i>` : '';
+        const en = s.en && lang === 'zh' && !SIMPLE ? `<i>${esc(s.en)}</i>` : '';
         const want = esc(t('想看：{name}', { name: s.label }));
-        if (SIMPLE) return `${head}<li class="act" data-id="${s.id}" style="--c:${s.stage.c}"><button type="button" class="act-open"><b>${esc(s.label)}</b>${whoIs(s) ? `<small>${esc(whoIs(s))}</small>` : ''}</button><button type="button" class="act-want" aria-pressed="${on}" aria-label="${want}">${TICK}</button></li>`;
+        if (SIMPLE) return `${head}<li class="act" data-id="${s.id}" style="--c:${s.stage.c}"><button type="button" class="act-open"><b>${esc(s.label)}</b>${whoIs(s) ? `<small>${prose(whoIs(s))}</small>` : ''}</button><button type="button" class="act-want" aria-pressed="${on}" aria-label="${want}">${TICK}</button></li>`;
         return `${head}<li class="act" data-id="${s.id}"><button type="button" class="act-open"><b>${esc(s.label)}</b>${en}${hears(s) ? `<small>♫ ${t('可試聽')}</small>` : ''}</button><button type="button" class="act-want" aria-pressed="${on}" aria-label="${want}">${on ? '✓' : '＋'} ${t('想看')}</button></li>`;
       }).join('') + '</ul>';
   }
@@ -1143,7 +1148,7 @@
     });
     const r = $('lotResult');
     const L = EVT.lottery || {};
-    const caption = lot.rigged ? (lang === 'en' && L.captionEn) || L.caption : '';
+    const caption = lot.rigged ? own(L, 'caption') : '';
     r.innerHTML = `<span>${esc(caption || t('就決定是你了！'))}</span><b>${esc(s.label)}</b><small>${esc(s.stage.short)} · ${span(s)}${TBC ? `<br>${t('示範抽籤，時間表公布後再抽一次')}` : ''}</small>`
       + (lot.rigged && L.emoji && !reduceMotion() ? `<div class="lot-burst" aria-hidden="true">${Array.from({ length: 12 }, (_, k) => `<i style="--a:${k * 30}deg">${esc(L.emoji)}</i>`).join('')}</div>` : '');
     r.hidden = false;
@@ -1155,7 +1160,7 @@
   function scold() {
     const L = EVT.lottery || {};
     const r = $('lotResult');
-    if (!r.querySelector('.lot-scold')) r.insertAdjacentHTML('beforeend', `<div class="lot-scold">${esc((lang === 'en' && L.scoldEn) || L.scold || '')}</div>`);
+    if (!r.querySelector('.lot-scold')) r.insertAdjacentHTML('beforeend', `<div class="lot-scold">${esc(own(L, 'scold'))}</div>`);
     $('lotActions').innerHTML = `<button type="button" class="primary" data-act="accept">${t('好👌🏻')}</button>`;
     sheet.querySelector('.primary').focus({ preventScroll: true });
   }
@@ -1246,7 +1251,7 @@
     sheet.innerHTML = `<div class="grab"></div>
       <h2 id="sheetTitle">${t('關於・自己做一個')}</h2>
       ${EVT.header ? `<p class="sub about-when">${esc(EVT.header.date)}・${esc(EVT.header.place)}</p>` : ''}
-      <p class="sub">${esc(t('{name} 排團工具。', { name: lang === 'en' && EVT.nameEn ? EVT.nameEn : EVT.name }))}${esc(sourceNote)}</p>
+      <p class="sub">${esc(t('{name} 排團工具。', { name: own(EVT, 'name') }))}${esc(sourceNote)}</p>
       ${links.length ? `<p class="about-p">${t('程式和資料都公開在 GitHub。照著活動資料夾裡的 CLAUDE.md，就能做出你自己的音樂祭版本。')}</p>
       <div class="about-links">${links.map(([href, label, sub]) => `<a href="${esc(href)}" target="_blank" rel="noopener"><b>${esc(label)}</b><span>${esc(sub)}</span></a>`).join('')}</div>` : ''}
       ${EVT.about ? `<p class="about-h">${t('特色')}</p>
@@ -1258,12 +1263,12 @@
     openSheet(opener);
   }
 
-  // 隱私說明 inside the app, like 關於: the privacy page's text (built in, so it opens offline too). In English, only
-  // its English summary. Links go out in a new tab, so the planner stays where it was.
+  // 隱私說明 inside the app, like 關於: the privacy page's text (built in, so it opens offline too). In another language,
+  // only its English summary. Links go out in a new tab, so the planner stays where it was.
   function openPrivacySheet(opener) {
     const box = el('div', 'pv');
     box.innerHTML = EVT.about.privacyHtml;
-    if (lang === 'en') {
+    if (lang !== 'zh') {
       const en = box.querySelector('section.en');
       box.innerHTML = '';
       if (en) { en.querySelector('h2')?.remove(); box.append(en); }
@@ -1345,7 +1350,7 @@
   const obAddOns = []; // { id, icon, keep, title(), body(), leave?() → { title, body }, cta?() → { act, label }, act?(name, button), due?(), seen?() }
   let ob = null; // { steps, i, shown, leaving }
   // Short sentences on a card, broken between clauses only.
-  const clauses = (s) => esc(s).replace(/[^，]+，?/g, (c) => `<span class="ob-ph">${c}</span>`);
+  const clauses = (s) => esc(s).replace(/[^，、]+[，、]?/g, (c) => `<span class="ob-ph">${c}</span>`);
 
   // features.simple: the card's second line, on which stage and when.
   const whenLine = (s) => `<p class="lp-when"><span class="stg">${esc(s.stage.short)}</span><span>${span(s, ' – ')}${comma}</span><span>${TBC ? t('待公布') : t('{n} 分鐘', { n: s.end - s.start })}</span></p>`;
@@ -1641,13 +1646,13 @@
     const more = guide && !GUIDE.finished(guide) ? GUIDE.button(guide) : '';
     if (!a || !a.bio) { box.innerHTML = `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>${more}`; return; }
     const srcs = sourceLinks(a.sources || []);
-    box.innerHTML = `${bioOf(a).split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}${srcs ? `<div class="lp-src">${t('資料來源：')}${srcs}</div>` : ''}${more}`;
+    box.innerHTML = `${bioOf(a).split('\n').map((line) => `<p>${prose(line)}</p>`).join('')}${srcs ? `<div class="lp-src">${t('資料來源：')}${srcs}</div>` : ''}${more}`;
   }
   // A site's name; several pages of one site: its name once, then a link to each (頁面 1、頁面 2).
   function sourceLinks(urls) {
     const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
     const link = (u, text) => `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>`;
-    const [open, shut] = lang === 'zh' ? ['（', '）'] : [' (', ')'];
+    const [open, shut] = lang === 'en' ? [' (', ')'] : ['（', '）'];
     return [...new Set(urls.map(hostOf).filter(Boolean))].map((h) => {
       const pages = urls.filter((u) => hostOf(u) === h);
       if (pages.length === 1) return link(pages[0], esc(h));
@@ -1667,7 +1672,7 @@
     lpArtists = own?.members?.length ? own.members : hasData(own) ? [s.name] : s.note ? [] : splitArtists(s.name);
     lpBillName = s.name;
     const tabs = lpArtists.length > 1
-      ? `<div class="lp-tabs" role="tablist" aria-label="${t('演出者')}">${lpArtists.map((a, i) => `<button type="button" role="tab" data-lp-tab="${i}" aria-selected="${i === 0}">${esc((lang === 'en' && ARTISTS[a]?.en) || a)}</button>`).join('')}</div>`
+      ? `<div class="lp-tabs" role="tablist" aria-label="${t('演出者')}">${lpArtists.map((a, i) => `<button type="button" role="tab" data-lp-tab="${i}" aria-selected="${i === 0}">${esc((lang !== 'zh' && ARTISTS[a]?.en) || a)}</button>`).join('')}</div>`
       : '';
     // .lp-main holds everything but the intro: one column on a phone, the left of two on a wide, short screen.
     // features.simple: the name, the stage and time, and what to press, together at the top (.lp-top); the way out first.
@@ -1715,7 +1720,7 @@
     const on = picks.has(s.id);
     const alt = on && isAlt(s.id);
     const others = [...picks].filter((id) => id !== s.id && !isAlt(id)).map((id) => BYID.get(id)).filter((o) => overlap(o, s));
-    const names = (list) => list.map((o, i) => `<span class="one">${fmt(o.start)} ${esc(o.label)}${i < list.length - 1 ? listSep.trim() : ''}</span>`).join(lang === 'zh' ? '' : ' '); // .one: a line ends between two acts, not inside a time
+    const names = (list) => list.map((o, i) => `<span class="one">${fmt(o.start)} ${esc(o.label)}${i < list.length - 1 ? listSep.trim() : ''}</span>`).join(lang === 'en' ? ' ' : ''); // .one: a line ends between two acts, not inside a time
     const btn = (act, label, cls) => `<button type="button" class="${cls}" data-lp-act="${act}">${label}</button>`;
     let html;
     // features.simple: the card only adds and removes. It says when a set clashes; which one to go to is settled in 我的.
@@ -1869,6 +1874,7 @@
     view: () => state.view,
     theme: effectiveTheme,
     sourceLinks,
+    prose,
     // The set an act plays in, whether it is picked, and picking it (core/guide.js).
     refreshGuides,
     showOf: (name) => SHOWS.find((s) => s.name === name || splitArtists(s.name).includes(name) || ARTISTS[s.name]?.members?.includes(name)),
@@ -1885,20 +1891,14 @@
   /* ---------- boot ---------- */
   // Static text in the page template: data-i18n (text) and data-i18n-attr (attributes) hold the Chinese as written.
   if (lang !== 'zh') {
-    root.lang = 'en';
+    root.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.textContent.trim()); });
     document.querySelectorAll('[data-i18n-attr]').forEach((n) => n.dataset.i18nAttr.split(' ').forEach((a) => { if (n.hasAttribute(a)) n.setAttribute(a, t(n.getAttribute(a))); }));
     if (EVT.wordmark?.textEn) $('wordmarkText').textContent = EVT.wordmark.textEn;
     if (!EVT.header) $('topSub').textContent = subtitle; // two-line header: no official English for the place, so it stays
     dayBtns.forEach((b, i) => { const d = DAYS[DAY_NUMS[i]]; if (SIMPLE) b.querySelector('b').textContent = `${d.date} ${d.dow}`; else b.querySelector('.tab-sub').textContent = `${d.dow} ${d.date}`; });
   }
-  // EN／中: offered when the event has English; switching reloads with the other language.
-  const langBtn = $('langBtn');
-  if (langBtn) {
-    langBtn.textContent = lang === 'en' ? '中' : 'EN';
-    langBtn.setAttribute('aria-label', lang === 'en' ? '切換成中文' : t('切換成英文'));
-    langBtn.addEventListener('click', () => { store.set(KEY_LANG, lang === 'en' ? 'zh' : 'en'); location.reload(); });
-  }
+  if ($('langBtn')) window.FP_LANG_SWITCH($('langBtn'), lang, t, (to) => { store.set(KEY_LANG, to); location.reload(); });
   renderGrid();
   setView(state.view);
   updateCounts();

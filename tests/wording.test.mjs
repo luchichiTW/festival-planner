@@ -7,14 +7,16 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT } from '../scripts/validate.mjs';
 import { COMMENTS, strip } from '../scripts/lib/html.mjs';
+import { LANGS } from '../scripts/lib/languages.mjs';
 import { FEATURES, FAQ, FAQ_GUIDES } from '../scripts/lib/copy.mjs';
 
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const bad = (s) => /團/.test(s.replace(/排團(?=工具|表)|撞團抽籤/g, ''));
 const ctx = { window: {} };
 vm.runInNewContext(read('core/i18n.js'), ctx);
-const en = ctx.window.FP_I18N.en;
-const files = fs.readdirSync(path.join(ROOT, 'core')).filter((f) => f.endsWith('.js') && f !== 'i18n.js');
+vm.runInNewContext(read('core/i18n.ja.js'), ctx);
+const { en, ja } = ctx.window.FP_I18N;
+const files = fs.readdirSync(path.join(ROOT, 'core')).filter((f) => f.endsWith('.js') && !f.startsWith('i18n.'));
 const said = files.flatMap((f) => [...read(`core/${f}`).replace(/^\s*\/\/.*$/gm, '').matchAll(/\bt\('([^']+)'/g)].map((m) => [f, m[1]]));
 
 test('no wording calls a performer 「團」', () => {
@@ -28,4 +30,14 @@ test('no wording calls a performer 「團」', () => {
 
 test('every wording has its English', () => {
   assert.deepEqual([...new Set(said.map(([, s]) => s))].filter((s) => /[㐀-鿿]/.test(s) && !(s in en)), []);
+});
+
+test('Japanese has every wording English has, with the same values to fill in', () => {
+  assert.deepEqual(Object.keys(en).filter((k) => !(k in ja)), []);
+  assert.deepEqual(Object.keys(ja).filter((k) => !(k in en)), []);
+  const slots = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+  assert.deepEqual(Object.keys(ja).filter((k) => slots(ja[k]) !== slots(k)), []);
+  // No Chinese left in it: a sentence has kana, and none of the characters only Chinese uses.
+  const left = Object.keys(ja).filter((k) => LANGS.ja.left(LANGS.ja.plain(ja[k])));
+  assert.deepEqual(left, []);
 });

@@ -3825,8 +3825,8 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     }), '', 'one player: no height kept from the way the phone was held');
     await page.eval(() => sessionStorage.removeItem('fp:megaport2027:guide-open'));
     // In English only the guides written in English are offered, and one is English from the cover to the end.
-    const { guides: all, guidesEn, artists } = loadEvent('megaport2027');
-    const inEn = all.lessons.filter((x) => guidesEn[x.id]);
+    const { guides: all, guidesIn, artists } = loadEvent('megaport2027');
+    const inEn = all.lessons.filter((x) => guidesIn.en[x.id]);
     const enno = inEn.find((x) => x.id === 'enno-cheng');
     await page.eval((id) => { localStorage.removeItem('fp:megaport2027:guide'); localStorage.setItem('fp:megaport2027:guide', JSON.stringify({ [id]: 1 })); localStorage.setItem('fp:megaport2027:lang', 'en'); }, enno.id);
     await page.reload();
@@ -3865,6 +3865,29 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await cardOpen();
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('[data-lp-tab]')].map((x) => x.textContent)), ['Cosmos People', 'Tarcy Su']);
     await click('[data-lp="close"]');
+    // Japanese, picked in the header's own menu: the interface, names as on the festival's Japanese page (stages in
+    // Chinese, acts by their English name), the intro and the guide.
+    await page.eval(() => { const s = document.getElementById('langBtn'); s.value = 'ja'; s.dispatchEvent(new Event('change')); });
+    await page.until(() => document.documentElement.lang === 'ja' && document.querySelectorAll('#grid .block').length > 0);
+    assert.deepEqual(await page.eval(() => [document.getElementById('langBtn').value, document.querySelector('.sh b').textContent, document.getElementById('day1').textContent.trim(), document.getElementById('tabActs').textContent.trim()]), ['ja', '南霸天', '3/20 土', '出演者']);
+    await click('#tabActs');
+    assert.equal(await page.eval(() => [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === 'Enno Cheng').querySelector('small').textContent), artists['鄭宜農'].bioJa.split('。')[0]);
+    await card('Enno Cheng');
+    await cardOpen();
+    assert.equal(await text('#lpBio p'), artists['鄭宜農'].bioJa);
+    assert.equal(await text('#lpBio .lp-src'), '出典：bamid.gov.tw（ページ1、ページ2）、marieclaire.com.tw、megaportfest.com');
+    await click('[data-lp="close"]');
+    await click('[data-guides]');
+    await page.until(() => document.querySelector('.gd-list'));
+    assert.equal(await page.eval(() => document.querySelectorAll('.gd-list button').length), Object.keys(guidesIn.ja).length);
+    await sleep(320);
+    await click(`[data-gd="guide"][data-id="${enno.id}"]`);
+    await page.until(() => document.querySelector('.gd-src'));
+    assert.equal(await text('.gd-sum p'), guidesIn.ja[enno.id].summary[0]);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.gd-side h3')].map((x) => x.textContent)), ['順番に聴く', 'もっと知る']);
+    await sleep(320);
+    await click('[data-gd="back"]');
+    await click('[data-gd="back"]');
     // Progress is one, whatever the language; a guide without English is still kept in the backup link.
     assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:guide'))), { [enno.id]: enno.route.length });
   } finally {

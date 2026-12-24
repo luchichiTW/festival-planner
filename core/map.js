@@ -11,7 +11,7 @@
   const btn = document.getElementById('mapBtn');
   if (!FP || !V || !btn) return;
   const { t, lang } = FP;
-  const en = lang === 'en';
+  const en = lang !== 'zh'; // the official English pictures and labels are the ones to show in Japanese too
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const isApple = /iP(hone|od|ad)|Macintosh/.test(navigator.userAgent);

@@ -7,6 +7,7 @@
    sheets) is Liquid Glass; the page and its lists are not. */
 :root { --hour: color-mix(in srgb, var(--fg) 82%, var(--bg)); --sys: -apple-system, BlinkMacSystemFont, system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; --body: var(--sys); --display: var(--sys); --mono: var(--sys); }
 body { font-variant-numeric: tabular-nums; }
+:root:lang(ja) { --sys: -apple-system, BlinkMacSystemFont, system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; } /* Japanese forms of the characters and its own punctuation */
 .wordmark { background: linear-gradient(135deg, #FF6B6B 0%, #F4A261 50%, #FFD93D 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font: 700 22px/1.2 var(--sys); letter-spacing: 0; text-shadow: none; }
 .wordmark small { margin-left: 6px; color: var(--muted); -webkit-text-fill-color: var(--muted); font: 600 22px/1.2 var(--sys); }
 .hdr-btn { box-shadow: none; }

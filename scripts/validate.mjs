@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCodes } from './lib/codes.mjs';
-import { checkEnglish } from './lib/english.mjs';
 import { checkGuides } from './lib/guides.mjs';
+import { checkWords, LANGS, suffix } from './lib/languages.mjs';
 import { hostOf as host, notAPicture, notASource } from './lib/sources.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,7 +76,7 @@ export function loadEvent(slug) {
   const opt = (f, empty) => (fs.existsSync(path.join(dir, f)) ? read(f) : empty);
   // An event announced by name only ("status": "tba") has no timetable files yet; one with its lineup out
   // ("status": "lineup") has data/lineup.json, and data/tryout.json when the planner opens on a sample layout ("tryout").
-  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []), guides: opt('data/guides.json', null), guidesEn: opt('data/guides.en.json', null), codes: opt('data/codes.json', null) };
+  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []), guides: opt('data/guides.json', null), guidesIn: { en: opt('data/guides.en.json', null), ja: opt('data/guides.ja.json', null) }, codes: opt('data/codes.json', null) };
 }
 
 export function listEvents() {
@@ -139,7 +139,7 @@ function checkArtists({ ev, artists, performers, unknown, officialSite = () => '
       if ([...a.bio].length < minChars) warn(`${at}: 簡介不到 ${minChars} 字，規則是改成留空`);
     }
     if (a.en !== undefined && (typeof a.en !== 'string' || !a.en.trim() || officialEn(name))) err(`${at}: en ${officialEn(name) ? `在 lineup.json 已經有了（${officialEn(name)}），這裡不用寫` : '要是文字，沒有就不寫'}`);
-    if (a.bioEn !== undefined) checkEnglish('bioEn', a.bioEn, a.bio || '', (s) => err(`${at}: ${s}`));
+    for (const lang of Object.keys(LANGS)) { const k = `bio${suffix(lang)}`; if (a[k] !== undefined) checkWords(lang, k, a[k], a.bio || '', (s) => err(`${at}: ${s}`)); }
     for (const [k, u] of Object.entries(a.links || {})) {
       if (!LINK_PATTERNS[k]) err(`${at}: 不支援的平台 "${k}"（只收 ${Object.keys(LINK_PATTERNS).join('、')}）`);
       else if (!LINK_PATTERNS[k].test(u)) err(`${at}: ${k} 連結 ${u} 不是藝人頁格式`);
@@ -274,7 +274,7 @@ function checkTryout({ ev, lineup, rows, artists, err }) {
   return names;
 }
 
-export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [], tryout = [], guides = null, guidesEn = null, codes = null }) {
+export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [], tryout = [], guides = null, guidesIn = {}, codes = null }) {
   const errors = [];
   const warnings = [];
   const notes = [];
@@ -349,7 +349,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     const official = new Map((Array.isArray(lineup) ? lineup : []).map((a) => [a?.name, a?.links?.official]));
     const performers = ev.tryout ? new Set([...seen, ...checkTryout({ ev, lineup, rows: tryout, artists, err })]) : seen;
     checkArtists({ ev, artists, performers, unknown: '不在陣容裡，可能是名字拼法不一致', officialSite: (n) => official.get(n) || artists?.[n]?.social?.official, officialEn, err, warn });
-    checkGuides({ guides, guidesEn, names: performers, err });
+    checkGuides({ guides, words: guidesIn, names: performers, err });
     const withBio = [...performers].filter((n) => artists?.[n]?.bio).length;
     return { errors, warnings, notes: [`陣容公布、時間表還沒：官網 ${seen.size} 組，${withBio} 組有簡介${ev.tryout ? `；示範排法 ${tryout.length} 場` : ''}`] };
   }
@@ -385,7 +385,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
   else if (!site.endsWith(`/${slug}/`)) err(`event.json: urls.site 要以 /${slug}/ 結尾`);
   if (ev.urls?.artifact && !/^https:\/\/claude\.ai\//.test(ev.urls.artifact)) warn('event.json: urls.artifact 看起來不是 claude.ai 的網址');
   const langs = ev.languages || ['zh'];
-  if (langs.some((l) => !['zh', 'en'].includes(l))) err('event.json: languages 只支援 "zh"、"en"');
+  if (langs[0] !== 'zh' || langs.some((l) => l !== 'zh' && !LANGS[l])) err(`event.json: languages 第一個是 "zh"，另外支援 ${Object.keys(LANGS).map((l) => `"${l}"`).join('、')}`);
   if (langs.includes('en')) {
     for (const k of ['subtitleEn', 'sourceNoteEn']) if (!ev[k]) warn(`event.json: 有英文介面但缺少 ${k}`);
     (ev.stages || []).forEach((st) => { if (!st.en) warn(`event.json: 舞台 ${st.id} 缺少英文名 en`); });
@@ -475,7 +475,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     }
   }
   checkArtists({ ev, artists, performers, unknown: '沒有對應的演出，可能是名字拼法不一致', officialSite: () => '', officialEn, err, warn });
-  checkGuides({ guides, guidesEn, names: performers, err });
+  checkGuides({ guides, words: guidesIn, names: performers, err });
   if (ev.lottery?.favorite && !schedule.some((s) => s.name === ev.lottery.favorite)) err(`event.json: lottery.favorite "${ev.lottery.favorite}" 不是任何一場演出的名稱`);
 
   /* ---------- venue.json (map hotspots, coordinates, pictures, official links) ---------- */

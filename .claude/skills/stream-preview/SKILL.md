@@ -52,7 +52,7 @@ description: 幫藝人補上長按卡片裡的內容：試聽（Spotify、Apple 
 - 不寫：全部團員名單、每張作品、巡演場地、銷量和串流次數、「最」「唯一」這類宣傳用語。
 - 不把表演者叫成「團」（可能是一個人）；真的是樂團就寫「樂團」。
 
-**英文**：同一件事寫進 `bioEn`，寫法和名稱怎麼查照 `.claude/skills/artist-guide` 的「英文版」。
+**英文和日文**：同一件事寫進 `bioEn` 和 `bioJa`，寫法和名稱怎麼查照 `.claude/skills/artist-guide` 的「英文版」「日文版」。
 
 **來源**（從上面找起，允許的網站列在 `event.json`）。標明不能用的網站不用，規則見 `.claude/skills/artist-guide` 的「來源」，清單在 `scripts/lib/sources.mjs`。
 1. 第一手（`rules.bioOfficial`）：表演者自己的官網、音樂節官網上這一組的頁面、Apple Music 上的作品和發行日期。
