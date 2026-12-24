@@ -23,6 +23,7 @@ test('a guide is checked: act, steps that play in the page, sources, no 吹音�
     ['no steps', (g) => { g.route = []; }, /缺少 route/],
     ['StreetVoice as a source', (g) => { g.srcs.x = { name: '吹音樂', url: 'https://blow.streetvoice.com/1/' }; }, /不引用吹音樂/],
     ['the word', (g) => { g.why[0].t = '很多人的入坑曲'; }, /why\.0\.t 有「入坑」/],
+    ['the other word', (g) => { g.oneLine = '好入口的三人組'; }, /oneLine 有「好入口」/],
     ['a source nobody listed', (g) => { g.love[0].src = 'nope'; }, /來源 "nope" 不在 srcs 裡/],
     ['no sources', (g) => { g.srcs = {}; }, /沒有資料來源/],
   ];

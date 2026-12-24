@@ -26,6 +26,9 @@ function work(title) {
 }
 const KINDS = { MV: '官方 MV', 現場: '現場影像', 專輯: '專輯' };
 
+// Words the guides do not use (Chi, 2026-12-24).
+const NOT_SAID = ['入坑', '好入口'];
+
 // Every sentence of a guide that a visitor can read, with where it is.
 function* texts(v, at) {
   if (typeof v === 'string') yield [at, v];
@@ -57,7 +60,7 @@ export function checkGuides({ guides, names, err }) {
     for (const [k, s] of srcs) if (!/^https:\/\//.test(s?.url || '')) err(`${at}: 來源 ${k} 要是 https 網址`);
     for (const x of [...(g.love || []), ...(g.taiwan || [])]) if (x.src && !g.srcs?.[x.src]) err(`${at}: 來源 "${x.src}" 不在 srcs 裡`);
     for (const u of [...srcs.map(([, s]) => s?.url), ...(g.route || []).map((r) => r.url), ...(g.more || []).map((m) => m.url)]) if (/(^|\.)streetvoice\.com$/.test(hostOf(u))) err(`${at}: 指南不引用吹音樂、街聲（${u}）`);
-    for (const [where, s] of texts(g, '')) if (s.includes('入坑')) err(`${at}: ${where} 有「入坑」，換一個說法（「${s.slice(0, 24)}…」）`);
+    for (const [where, s] of texts(g, '')) for (const w of NOT_SAID) if (s.includes(w)) err(`${at}: ${where} 有「${w}」，換一個說法（「${s.slice(0, 24)}…」）`);
   }
 }
 
