@@ -2,6 +2,12 @@
 
 每個版本對應一個 git tag `megaport2027@<版本>`。
 
+## 0.21.0
+
+- 入坑指南新增十五組，現在共 37 組，已公布的演出者都有了：陰式搖滾 Radiohand、Paledusk、CLAN QUEEN、拍謝少年、ana、Niki the Unicorn、存在証明NFNR、薄暮 EVENFALL、Vuize王鍾惟、Rainy Knight、吳汶芳、黑狼、淺堤 ft. Kim Oki、昆蟲白 presents 甜梅號、鄭宜農。
+- 有內容無法完全確認的指南，每個畫面都用橘色字標「資料未完全確認」，並在介紹頁寫出原因（目前是陰式搖滾 Radiohand 和存在証明NFNR）。
+- 查不到官方作品的演出者（陰式搖滾 Radiohand、黑狼），指南只有介紹，看完一樣可以加入我的。
+
 ## 0.20.0
 
 - 入坑指南新增五組，現在共 22 組：Xmoraz、Usay Panan、上山 Over The Top、SoulFa 靈魂沙發、甜約翰 Sweet John。

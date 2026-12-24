@@ -4278,6 +4278,1883 @@
           "url": "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=255247"
         }
       }
+    },
+    {
+      "id": "radiohand",
+      "n": 23,
+      "date": "2026-12-24",
+      "name": "陰式搖滾 Radiohand",
+      "origin": "台灣",
+      "kana": "",
+      "oneLine": "「陰式搖滾」裡向 Radiohead 致敬的樂團，由台灣獨立樂團的樂手組成",
+      "unsure": "這組的公開資料很少，成立年份和成員來自大港官網的簡短介紹，內容帶有玩笑，可能和實際情況不同。",
+      "summary": [
+        "「陰式搖滾」從 2020 年開始，由亞洲的樂手組成樂團向英國樂團致敬，以往多在萬聖節前後演出。",
+        "Radiohand 是其中向 Radiohead 致敬的樂團，2024 年組成。同年 10 月 26 日在 The Wall 的「陰式搖滾 Vol.3」演出，成員來自 I Mean Us、deca joins、畫室、淺堤和 Super Napkin。",
+        "大港開唱 2027 的成員是 OHAN、大偉、方博、尚樺和曾立。方博也是淺堤的貝斯手，淺堤同樣在這次的陣容裡。"
+      ],
+      "first": null,
+      "route": [],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "名字",
+          "t": "樂手巢報導，陰式搖滾的樂團都用諧音取名，例如向 My Bloody Valentine 致敬的「My Vloody Palentine」。",
+          "who": "樂手巢編輯部（2026）",
+          "src": "yso"
+        },
+        {
+          "h": "成員介紹",
+          "t": "大港官網的介紹裡，成員的名字也改成諧音：OHAN 是「姆湯·約克夏」，尚樺是「矮的·歐布萊恩」。",
+          "who": "大港開唱官網",
+          "src": "mega"
+        },
+        {
+          "h": "活動",
+          "t": "The Wall 的活動頁稱陰式搖滾是「一個致敬英國樂團的活動」，2024 年那一次的主題是 Britpop。",
+          "who": "The Wall 活動頁（2024）",
+          "src": "wall24"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "致敬演出",
+          "另類搖滾"
+        ],
+        "text": "演出 Radiohead 的作品。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "OHAN",
+            "I Mean Us"
+          ],
+          [
+            "大偉",
+            ""
+          ],
+          [
+            "方博",
+            "淺堤"
+          ],
+          [
+            "尚樺",
+            "deca joins"
+          ],
+          [
+            "曾立",
+            "畫室"
+          ]
+        ],
+        "former": ""
+      },
+      "srcs": {
+        "wall24": {
+          "name": "The WALL：陰式搖滾 Vol.3（2024/10/26）",
+          "url": "https://thewalllivehouse.kktix.cc/events/britpop2024"
+        },
+        "yso": {
+          "name": "樂手巢：陰式搖滾 3.5（2026/8/18）",
+          "url": "https://ysolife.com/brit-pop-tribute-3-5-look-back-in-anger-i-heard-you-shay/"
+        },
+        "mega": {
+          "name": "大港開唱官網：陰式搖滾 Radiohand",
+          "url": "https://megaportfest.com/portfolio-item/radiohand/"
+        }
+      }
+    },
+    {
+      "id": "paledusk",
+      "n": 24,
+      "date": "2026-12-24",
+      "name": "Paledusk",
+      "origin": "日本・福岡",
+      "kana": "ペイルダスク",
+      "oneLine": "福岡的五人樂團，2025 年以動畫《ガチアクタ》片頭曲〈HUGs〉主流出道",
+      "summary": [
+        "2015 年在福岡開始活動。成員是 KAITO（主唱）、DAIDAI（吉他）、TSUBASA（吉他）、JOHN（貝斯）和 BOB（鼓），JOHN 在 2026 年正式加入。",
+        "2025 年 7 月以動畫《ガチアクタ》的片頭曲〈HUGs〉主流出道，歌是原作者裏那圭和晏童秀吉直接邀請他們寫的。同年 11 月 26 日發行首張完整專輯《PALEDUSK》，收錄 12 首歌。",
+        "吉他手 DAIDAI 也替 Bring Me The Horizon、Lil Uzi Vert 和 ONE OK ROCK 寫歌或製作。2023 年曾在 coldrain 亞洲巡迴的台北場開場。"
+      ],
+      "first": {
+        "title": "〈HUGs〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=pF8yG4YNyPw",
+        "by": "Paledusk 官方頻道",
+        "why": "主流出道單曲。"
+      },
+      "route": [
+        {
+          "step": "2021 年作品",
+          "title": "〈BLACK ICE〉官方 MV（2021）",
+          "url": "https://www.youtube.com/watch?v=_mRFtRXLiyg",
+          "by": "Greyscale Records",
+          "kind": "MV",
+          "listen": "獨立時期的單曲，2021 年 8 月 27 日發行。2025 年專輯《PALEDUSK》的兩片裝也收錄了這首。"
+        },
+        {
+          "step": "2023 年作品",
+          "title": "〈RUMBLE feat. Masato from coldrain〉官方 MV（2023）",
+          "url": "https://www.youtube.com/watch?v=TChJ2n-3rz4",
+          "by": "Paledusk",
+          "kind": "MV",
+          "listen": "和 coldrain 主唱 Masato 合作的單曲，2023 年 10 月 4 日發行，後來收錄在專輯《PALEDUSK》。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈HUGs〉官方 MV（2025）",
+          "url": "https://www.youtube.com/watch?v=pF8yG4YNyPw",
+          "by": "Paledusk",
+          "kind": "MV",
+          "listen": "主流出道單曲，動畫《ガチアクタ》的片頭曲，2025 年 7 月 28 日發行。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈I ♡ YOU BABY!!〉官方 MV（2025）",
+          "url": "https://www.youtube.com/watch?v=aVlqeszRYMw",
+          "by": "Paledusk",
+          "kind": "MV",
+          "listen": "專輯《PALEDUSK》的先行單曲，2025 年 11 月 5 日發行。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《PALEDUSK》（2025）",
+          "url": "https://open.spotify.com/album/60WzIOT8v9ww4FeKfndWwI",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "首張完整專輯，2025 年 11 月 26 日發行，收錄 12 首歌，合作的有唾奇、粗品和 coldrain 的 Masato。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "風格",
+          "t": "Bandwagon 的 Hidzir Junaini 稱他們是福岡的 metalcore 樂團，《PALEDUSK》融合金屬、hip-hop、hardcore 和搖滾。",
+          "who": "Hidzir Junaini，Bandwagon（2025）",
+          "src": "bw"
+        },
+        {
+          "h": "專輯",
+          "t": "DAIDAI 形容《PALEDUSK》是「一種新的搖滾」。",
+          "who": "DAIDAI，Bandwagon（2025）",
+          "src": "bw"
+        },
+        {
+          "h": "歌詞",
+          "t": "DAIDAI 說，他想做和別人不一樣的事，卻一直被否定，〈HUGs〉是寫給處境相同的人。",
+          "who": "DAIDAI，Real Sound（2025）",
+          "src": "rs"
+        },
+        {
+          "h": "台北演出",
+          "t": "KAITO 談 2023 年的台北場：「樂迷們把日本的愛與 respect 大量的傳達給我們，真是非常讚的一場演出。」",
+          "who": "KAITO，KEEDAN（2023）",
+          "src": "keedan"
+        }
+      ],
+      "taiwan": [
+        {
+          "d": "2023",
+          "t": "在「coldrain Asia Tour 2023 Live in Taipei」擔任開場演出。",
+          "src": "keedan"
+        }
+      ],
+      "music": {
+        "genres": [
+          "metalcore",
+          "hardcore",
+          "hip-hop",
+          "搖滾"
+        ],
+        "text": "Bandwagon 形容他們融合金屬、hip-hop、hardcore 和搖滾。BOB 說〈HUGs〉把激烈的部分和流行的部分放在一起。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "KAITO",
+            "主唱"
+          ],
+          [
+            "DAIDAI",
+            "吉他"
+          ],
+          [
+            "TSUBASA",
+            "吉他"
+          ],
+          [
+            "JOHN",
+            "貝斯"
+          ],
+          [
+            "BOB",
+            "鼓"
+          ]
+        ],
+        "former": ""
+      },
+      "srcs": {
+        "rs": {
+          "name": "Real Sound：Paledusk 以〈HUGs〉主流出道（2025/6/6）",
+          "url": "https://realsound.jp/2025/06/post-2047397.html"
+        },
+        "rs2": {
+          "name": "Real Sound：Paledusk 首張專輯《PALEDUSK》收錄內容（2025/11）",
+          "url": "https://realsound.jp/2025/11/post-2209306.html"
+        },
+        "bw": {
+          "name": "Bandwagon・Hidzir Junaini：Paledusk 首張專輯《PALEDUSK》（2025/11/26）",
+          "url": "https://www.bandwagon.asia/articles/paledusk-unleash-decade-long-firestorm-in-debut-album-paledusk-listen"
+        },
+        "keedan": {
+          "name": "KEEDAN：Paledusk 特別對談（2023/8/1）",
+          "url": "https://keedan.com/track/2023/08/01/keedan-attitude-paledusk/"
+        },
+        "mega": {
+          "name": "大港開唱官網：Paledusk",
+          "url": "https://megaportfest.com/portfolio-item/paledusk/"
+        },
+        "apple": {
+          "name": "Apple Music：Paledusk",
+          "url": "https://music.apple.com/tw/artist/paledusk/1131535929"
+        }
+      }
+    },
+    {
+      "id": "clan-queen",
+      "n": 25,
+      "date": "2026-12-24",
+      "name": "CLAN QUEEN",
+      "origin": "日本",
+      "kana": "クランクイーン",
+      "oneLine": "2022 年成立的日本三人組，自稱「藝術搖滾」",
+      "summary": [
+        "2022 年成立，成員是 yowa（主唱）、AOi（主唱、吉他）和マイ（貝斯），自稱「藝術搖滾」，音樂和影像都圍繞著概念創作。",
+        "2024 年發行首張專輯《VeiL》，2025 年發行第二張《NEBULA》，並得到 Tower Records 推薦企劃「タワレコメン」的 2025 年度藝人。",
+        "2026 年 4 月加入 Sony Music Labels，成立自己的廠牌，並發行單曲《Secret Empire》。同年 11 月發行 EP《WARNING!!》，12 月 18 日的專場訂在東京 Garden Theater，是他們規模最大的單獨演出。"
+      ],
+      "first": {
+        "title": "〈無花果〉MV",
+        "url": "https://www.youtube.com/watch?v=m_2PIYki4A4",
+        "by": "CLAN QUEEN 官方頻道",
+        "why": "移籍單曲《Secret Empire》收錄曲。"
+      },
+      "route": [
+        {
+          "step": "2023 年作品",
+          "title": "〈踊楽園〉官方 MV（2023）",
+          "url": "https://www.youtube.com/watch?v=BgX4BmERq5U",
+          "by": "CLAN QUEEN",
+          "kind": "MV",
+          "listen": "2023 年 6 月 30 日發行的單曲，隔年收錄在專輯《VeiL》。"
+        },
+        {
+          "step": "2024 年專輯",
+          "title": "專輯《VeiL》（2024）",
+          "url": "https://open.spotify.com/album/428J01Px8FWjtZKwcJc65i",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "首張專輯，2024 年 4 月 3 日發行，收錄 9 首歌，包括〈踊楽園〉和〈Tokyo Mood〉。"
+        },
+        {
+          "step": "2024 年作品",
+          "title": "〈PSIREN〉官方 MV（2024）",
+          "url": "https://www.youtube.com/watch?v=--9Eqr4oeQY",
+          "by": "CLAN QUEEN",
+          "kind": "MV",
+          "listen": "2024 年 11 月 6 日發行的單曲，隔年收錄在專輯《NEBULA》。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《NEBULA》（2025）",
+          "url": "https://open.spotify.com/album/35Q7g8tt4SpLNieBRmsziE",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第二張專輯，2025 年 6 月 4 日數位發行，收錄 11 首歌，包括〈PSIREN〉和〈求世主〉。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈無花果〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=m_2PIYki4A4",
+          "by": "CLAN QUEEN",
+          "kind": "MV",
+          "listen": "收錄在 2026 年 4 月 15 日發行的單曲《Secret Empire》，編曲加入現場演奏的弦樂。Lawson Ticket 的專訪寫，這首的主題是帶著沒有被滿足的空缺活下去。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "風格",
+          "t": "ふくりゅう形容他們從 2022 年成立以來，做的是「有概念的藝術搖滾」。",
+          "who": "ふくりゅう，Lawson Ticket（2026）",
+          "src": "lt"
+        },
+        {
+          "h": "編曲",
+          "t": "AOi 談〈無花果〉時說，不想讓這首只是一首流行歌，所以在鼓和吉他裡留下接近不協和音的部分。",
+          "who": "AOi，Lawson Ticket（2026）",
+          "src": "lt"
+        },
+        {
+          "h": "歌詞",
+          "t": "AOi 說〈Dirty Little Secrets〉是寫給另外兩位成員的歌。",
+          "who": "AOi，Lawson Ticket（2026）",
+          "src": "lt"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "藝術搖滾",
+          "J-rock"
+        ],
+        "text": "自稱「藝術搖滾」。〈無花果〉用了現場演奏的弦樂，〈Eden〉由 AOi 主唱，有接近饒舌的唱法。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "yowa",
+            "主唱"
+          ],
+          [
+            "AOi",
+            "主唱、吉他"
+          ],
+          [
+            "マイ",
+            "貝斯"
+          ]
+        ],
+        "former": ""
+      },
+      "srcs": {
+        "lt": {
+          "name": "Lawson Ticket：CLAN QUEEN 專訪（2026/4/15）",
+          "url": "https://l-tike.com/concert/feature/clanqueen/26041500/"
+        },
+        "site": {
+          "name": "CLAN QUEEN 官方網站",
+          "url": "https://www.clanqueen.jp/biography/"
+        },
+        "mega": {
+          "name": "大港開唱官網：CLAN QUEEN",
+          "url": "https://megaportfest.com/portfolio-item/clan-queen/"
+        },
+        "apple": {
+          "name": "Apple Music：CLAN QUEEN",
+          "url": "https://music.apple.com/tw/artist/clan-queen/1650715887"
+        }
+      }
+    },
+    {
+      "id": "sorry-youth",
+      "n": 26,
+      "date": "2026-12-24",
+      "name": "拍謝少年 Sorry Youth",
+      "origin": "台灣",
+      "kana": "",
+      "oneLine": "維尼、薑薑和宗翰組成的三人搖滾樂團，用台語寫歌",
+      "summary": [
+        "成員是維尼（吉他）、薑薑（貝斯）和宗翰（鼓）。三人在 2005 年的春天吶喊之後決定組團，團名來自一場向 Sonic Youth 致敬的活動。",
+        "歌曲都用台語寫。專輯有《海口味》（2012）、《兄弟沒夢不應該》（2017）、《歹勢好勢》（2021）和《噪音公寓》（2024），三度得到金音創作獎最佳搖滾專輯。",
+        "2010 年起參加過 13 屆大港開唱，2019 年和安溥、2026 年和 AYUNi D 一起演出。"
+      ],
+      "first": {
+        "title": "〈噪音公寓〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=w5weWFnT6-g",
+        "by": "拍謝少年官方頻道",
+        "why": "得到金音獎最佳搖滾專輯的同名專輯主打。"
+      },
+      "route": [
+        {
+          "step": "2017 年專輯",
+          "title": "專輯《兄弟沒夢不應該》（2017）",
+          "url": "https://open.spotify.com/album/6vhazfA0TQFKtsk48iBPj7",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第二張專輯，2017 年 12 月 1 日發行，收錄 8 首歌，包括〈暗流〉和〈北海老英雄〉。"
+        },
+        {
+          "step": "2021 年作品",
+          "title": "〈佇世界安靜的時 Into the Silence〉官方 MV（2021）",
+          "url": "https://www.youtube.com/watch?v=WrlDbeJVAJg",
+          "by": "拍謝少年",
+          "kind": "MV",
+          "listen": "收錄在 2021 年 4 月 30 日發行的專輯《歹勢好勢》。"
+        },
+        {
+          "step": "2021 年專輯",
+          "title": "專輯《歹勢好勢》（2021）",
+          "url": "https://open.spotify.com/album/4tg1ZCJOqMRJAnGT9WdWV7",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第三張專輯，收錄 9 首歌，包括〈時代看顧正義的人〉和〈踅夜市〉。"
+        },
+        {
+          "step": "2024 年作品",
+          "title": "〈噪音公寓 Noise Apartment〉官方 MV（2024）",
+          "url": "https://www.youtube.com/watch?v=w5weWFnT6-g",
+          "by": "拍謝少年",
+          "kind": "MV",
+          "listen": "第四張專輯《噪音公寓》的同名歌曲。"
+        },
+        {
+          "step": "2024 年專輯",
+          "title": "專輯《噪音公寓》（2024）",
+          "url": "https://open.spotify.com/album/3CRT9RpZhzxWi5lk8Uc0cz",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2024 年 6 月 12 日發行，收錄 9 首歌，得到第 15 屆金音創作獎最佳搖滾專輯。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈Outta My Way〉ft. PEDRO 官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=Z9BYQ4kSAzA",
+          "by": "拍謝少年",
+          "kind": "MV",
+          "listen": "和 AYUNi D 的樂團 PEDRO 合作的單曲，2026 年 3 月 18 日發行。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "風格",
+          "t": "他們的官網列出的風格有後搖滾、dream pop、另類搖滾、獨立搖滾、shoegaze 和後龐克。",
+          "who": "拍謝少年官網",
+          "src": "site"
+        },
+        {
+          "h": "台語創作",
+          "t": "大港官網介紹他們是「台灣少數以全母語創作的獨立樂團」，編曲以捕捉搖滾樂的現場感為原則。",
+          "who": "大港開唱官網",
+          "src": "mega"
+        },
+        {
+          "h": "現場演出",
+          "t": "宗翰談成軍二十週年的巡迴：「無論如何都要做出心中最帥的演出。」",
+          "who": "宗翰，鏡報（2025）",
+          "src": "mirror"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "另類搖滾",
+          "後搖滾",
+          "shoegaze",
+          "後龐克"
+        ],
+        "text": "吉他、貝斯和鼓的三人編制，用台語寫詞。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "維尼",
+            "吉他"
+          ],
+          [
+            "薑薑",
+            "貝斯"
+          ],
+          [
+            "宗翰",
+            "鼓"
+          ]
+        ],
+        "former": ""
+      },
+      "srcs": {
+        "site": {
+          "name": "拍謝少年官網：About",
+          "url": "https://www.sorryyouth.com/about.html"
+        },
+        "mirror": {
+          "name": "鏡報：拍謝少年二十週年「現場處理」（2025/6/25）",
+          "url": "https://tw.news.yahoo.com/%E9%87%91%E6%9B%B2%E6%A8%82%E5%9C%98%E8%AA%8D%E4%BA%867%E5%B9%B4%E5%89%8D%E8%BA%AB%E5%BF%83%E7%96%B2%E6%86%8A-%E5%92%AC%E7%89%99%E5%A0%85%E6%8C%81-%E7%84%A1%E9%A0%90%E8%AD%A6%E5%AE%A3%E5%B8%838%E6%9C%88%E6%9C%89%E5%96%9C-045100956.html"
+        },
+        "cna": {
+          "name": "中央社：第 15 屆金音創作獎得獎名單（2024/11/3）",
+          "url": "https://www.cna.com.tw/news/amov/202411030002.aspx"
+        },
+        "mega": {
+          "name": "大港開唱官網：拍謝少年",
+          "url": "https://megaportfest.com/portfolio-item/sorry-youth/"
+        },
+        "hist": {
+          "name": "大港開唱官網：歷屆名單",
+          "url": "https://megaportfest.com/info/history/"
+        },
+        "apple": {
+          "name": "Apple Music：拍謝少年",
+          "url": "https://music.apple.com/tw/artist/%E6%8B%8D%E8%AC%9D%E5%B0%91%E5%B9%B4/546492743"
+        }
+      }
+    },
+    {
+      "id": "ana",
+      "n": 27,
+      "date": "2026-12-24",
+      "name": "ana",
+      "origin": "台灣・桃園",
+      "kana": "",
+      "oneLine": "來自桃園楊梅的創作歌手，用客語和英語寫舞曲龐克和合成器流行",
+      "summary": [
+        "ana（張慶琳）來自桃園楊梅，是創作歌手，也是聲音工程師、樂手和製作人，曾是樂團 Thursday Off 的主唱和詞曲作者。",
+        "2025 年 10 月 31 日發行首張客語專輯《Final Girl》，收錄 10 首歌，由呂紹淳製作。",
+        "《Final Girl》入圍第 37 屆金曲獎最佳客語專輯和最佳客語歌手，也讓 ana 入圍第 17 屆金音創作獎最佳新人。"
+      ],
+      "first": {
+        "title": "〈1111〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=BzHSlvmTjKQ",
+        "by": "ana. 官方頻道",
+        "why": "《Final Girl》收錄曲。"
+      },
+      "route": [
+        {
+          "step": "2025 年作品",
+          "title": "〈1111〉官方 MV（2025）",
+          "url": "https://www.youtube.com/watch?v=BzHSlvmTjKQ",
+          "by": "ana.",
+          "kind": "MV",
+          "listen": "收錄在《Final Girl》。ana 說這首寫的是大學畢業後搬回桃園、遇到詐騙又缺錢的那段時間，看到 1111 就許願。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《Final Girl》（2025）",
+          "url": "https://open.spotify.com/album/7qJTGGvRj8iP49nPx7Vib6",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "10 首歌分成甜夢、對抗、逃亡和倖存四個段落。第一首〈born 2 be a lover girl〉和最後一首〈forced 2 be a riot grrrl〉曲式相同、歌詞相反。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "專輯名稱",
+          "t": "「Final Girl」是恐怖片裡最後活下來的女性角色。客語專輯名《盡壞个細妹》的意思是「最壞的女孩」。",
+          "who": "ana，客新聞（2026）",
+          "src": "hakka"
+        },
+        {
+          "h": "語言",
+          "t": "ana 說：「我講話本來就很晶晶體，就想說客語與英語相互押韻一定很好玩。」",
+          "who": "ana，大時事（2025）",
+          "src": "bt"
+        },
+        {
+          "h": "創作",
+          "t": "ana 大學畢業後才開始學用客語寫歌，每週到寶島客家電台向前輩請教，用一年完成整張專輯。",
+          "who": "蔡依璇、朱愷元，客新聞（2026）",
+          "src": "hakka"
+        },
+        {
+          "h": "製作",
+          "t": "呂紹淳說，ana 在南藝大的課堂上用自己的旋律取代作業素材，讓他感受到「她的創造力與潛力」。",
+          "who": "呂紹淳，大時事（2025）",
+          "src": "bt"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "舞曲龐克",
+          "合成器流行",
+          "trip hop",
+          "客語創作"
+        ],
+        "text": "客新聞形容這張專輯是舞曲龐克和合成器流行，也混合 trip hop、電子和搖滾。〈孺人〉是寫給阿婆的歌。",
+        "views": []
+      },
+      "facts": {
+        "members": [],
+        "former": "Thursday Off（主唱、詞曲）"
+      },
+      "srcs": {
+        "hakka": {
+          "name": "客新聞・蔡依璇、朱愷元：ana 用客語寫舞曲龐克（2026/6/23）",
+          "url": "https://hakkanews.tw/2026/06/23/280228/"
+        },
+        "bt": {
+          "name": "大時事：ana《Final Girl》首張專輯登場（2025/11/7）",
+          "url": "https://bigtimes.net/archives/114656"
+        },
+        "gma37": {
+          "name": "影視及流行音樂產業局：第 37 屆金曲獎流行音樂類入圍名單（2026/5/13）",
+          "url": "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=255247"
+        },
+        "gima17": {
+          "name": "影視及流行音樂產業局：第 17 屆金音創作獎入圍名單",
+          "url": "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=261897"
+        },
+        "mega": {
+          "name": "大港開唱官網：ana",
+          "url": "https://megaportfest.com/portfolio-item/ana/"
+        },
+        "apple": {
+          "name": "Apple Music：ana",
+          "url": "https://music.apple.com/tw/artist/ana/1847816582"
+        }
+      }
+    },
+    {
+      "id": "niki-the-unicorn",
+      "n": 28,
+      "date": "2026-12-24",
+      "name": "Niki the Unicorn",
+      "origin": "台灣",
+      "kana": "",
+      "oneLine": "以鄉村音樂為基礎的台灣創作歌手，用英語寫歌",
+      "summary": [
+        "以鄉村音樂為基礎的創作歌手。星光娛樂流行網報導，第一首歌是高中時躲在廁所寫的，至今寫了五十多首作品。",
+        "2019 年發行首張專輯《Late Therapies》。第六張專輯《Almost Maybes》在 2025 年 12 月 27 日發行，收錄 20 首歌。",
+        "2026 年陸續和 NYK、日本音樂人 THE NAAV 等人合作單曲。Apple Music 上，下一張專輯《Carefree, Reckless Gypsy》預定 2026 年 12 月 27 日發行。"
+      ],
+      "first": {
+        "title": "〈SAY SO〉",
+        "url": "https://www.youtube.com/watch?v=IOYmq-h2-MQ",
+        "by": "Niki the Unicorn 官方頻道",
+        "why": "2025 年 EP 收錄曲。"
+      },
+      "route": [
+        {
+          "step": "2023 年專輯",
+          "title": "專輯《European Journals》（2023）",
+          "url": "https://open.spotify.com/album/04lfGa8tSWf8cG3oDWfw7z",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第四張專輯，2023 年 12 月 27 日發行，收錄 14 首歌，其中有在佛羅倫斯和華沙錄的試錄版。"
+        },
+        {
+          "step": "2024 年專輯",
+          "title": "專輯《Pride and Prejudice》（2024）",
+          "url": "https://open.spotify.com/album/5gIRXHTjvzCgotGsUfrO7n",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第五張專輯，2024 年 9 月 3 日發行，收錄 15 首歌。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈Say So〉（2025）",
+          "url": "https://www.youtube.com/watch?v=IOYmq-h2-MQ",
+          "by": "Niki",
+          "kind": "影片",
+          "listen": "收錄在 2025 年 4 月 14 日發行的 EP《Reckless Driver in a Cadillac》。循聲入座的報導寫，這首嘗試龐克搖滾。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈Meredith Grey〉官方 MV（2025）",
+          "url": "https://www.youtube.com/watch?v=l7UmR9gtuYI",
+          "by": "Niki",
+          "kind": "MV",
+          "listen": "收錄在專輯《Almost Maybes》。星光娛樂流行網形容這首帶有 1970 年代搖滾的感覺。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《Almost Maybes》（2025）",
+          "url": "https://open.spotify.com/album/7IklWqJSjd1tsWJzxoxpND",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第六張專輯，2025 年 12 月 27 日發行，收錄 20 首歌。以鄉村音樂為基礎，也有復古電子舞曲和藍調；〈Called It〉結合英語鄉村和華語饒舌。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "EP",
+          "t": "EP《Reckless Driver in a Cadillac》用四首歌寫一段感情的起承轉合。Niki 說：「這段關係就如同一台失速的車，來得快也去得快，最後煞車煞不住。」",
+          "who": "Niki the Unicorn，循聲入座（2025）",
+          "src": "ssw"
+        },
+        {
+          "h": "合作",
+          "t": "〈Sayonara〉是和 THE NAAV 在台灣面對面邊 jam 邊寫的，融合 J-pop 和鄉村。",
+          "who": "星光娛樂流行網（2026）",
+          "src": "star2"
+        },
+        {
+          "h": "現場演出",
+          "t": "Niki 談第一場售票專場：「我可能唱到高音會直接跪下去唱！」",
+          "who": "Niki the Unicorn，循聲入座（2025）",
+          "src": "ssw"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "鄉村",
+          "流行搖滾",
+          "龐克搖滾"
+        ],
+        "text": "以鄉村音樂為基礎，也寫龐克搖滾、復古電子舞曲和鄉村藍調。",
+        "views": []
+      },
+      "facts": {
+        "members": [],
+        "former": ""
+      },
+      "srcs": {
+        "star1": {
+          "name": "星光娛樂流行網：Niki the Unicorn 第六張專輯《Almost Maybes》（2026/1）",
+          "url": "https://www.estarlight.idv.tw/2026/01/niki-unicornalmost-maybes27.html"
+        },
+        "star2": {
+          "name": "星光娛樂流行網：Niki the Unicorn × THE NAAV〈Sayonara〉（2026/11/4）",
+          "url": "https://www.estarlight.idv.tw/2026/11/niki-unicorn-naav-sayonara.html"
+        },
+        "ssw": {
+          "name": "循聲入座：Niki the Unicorn《Reckless Driver in a Cadillac》（2025/4/14）",
+          "url": "https://songstoryworks.com/music-new-niki-the-unicorn-reckless-driver-in-a-cadillac-202504/"
+        },
+        "apple": {
+          "name": "Apple Music：Niki the Unicorn",
+          "url": "https://music.apple.com/tw/artist/niki-the-unicorn/1469354532"
+        }
+      }
+    },
+    {
+      "id": "nfnr",
+      "n": 29,
+      "date": "2026-12-24",
+      "name": "存在証明NFNR -BAND SET-",
+      "origin": "台灣・南部",
+      "kana": "",
+      "oneLine": "2022 年成立的台灣南部女子偶像，曲風是搖滾和金屬，這次以樂團編制演出",
+      "unsure": "這組查得到的官方資料不多，成員、語言和曲風有一部分來自樂迷整理的網站，可能和實際情況不同。",
+      "summary": [
+        "存在証明 NO FACE NO REaLiTY（NFNR）是 2022 年在台灣南部成立的女子偶像，曲風是搖滾和金屬，用中文和台語唱。",
+        "2023 年發行單曲〈存在証明〉。2024 年 5 月從高雄流行音樂中心開始第一次全台發片巡迴，以 BAND SET（樂團編制）演出。",
+        "最近的單曲是 2026 年的〈Ankh Breaker〉和〈NFNR-Hold it on-〉。大港開唱 2027 也是樂團編制。"
+      ],
+      "first": {
+        "title": "〈存在証明〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=jPan2I2yaGU",
+        "by": "存在証明 NO FACE NO REaLiTY 官方頻道",
+        "why": "和團體同名的歌。"
+      },
+      "route": [
+        {
+          "step": "2023 年作品",
+          "title": "〈存在証明〉官方 MV（2023）",
+          "url": "https://www.youtube.com/watch?v=jPan2I2yaGU",
+          "by": "存在証明 NO FACE NO REaLiTY",
+          "kind": "MV",
+          "listen": "和她們同名的單曲，2023 年 7 月 31 日發行。"
+        },
+        {
+          "step": "2024 年作品",
+          "title": "〈RELOAD RIGHT NOW〉官方音訊（2024）",
+          "url": "https://www.youtube.com/watch?v=nE6Cn42rKZE",
+          "by": "存在証明 NO FACE NO REaLiTY",
+          "kind": "音訊",
+          "listen": "2024 年 2 月 21 日發行的單曲。"
+        },
+        {
+          "step": "2024 年作品",
+          "title": "〈運命的花〉官方 MV（2024）",
+          "url": "https://www.youtube.com/watch?v=jSgfKTZNXig",
+          "by": "存在証明 NO FACE NO REaLiTY",
+          "kind": "MV",
+          "listen": "2024 年 5 月 8 日發行的單曲，三天後在高雄開始第一次全台發片巡迴。"
+        },
+        {
+          "step": "2024 年作品",
+          "title": "〈凌晨三點以後〉官方 MV（2024）",
+          "url": "https://www.youtube.com/watch?v=06IlpR_bwI8",
+          "by": "存在証明 NO FACE NO REaLiTY",
+          "kind": "MV",
+          "listen": "2024 年 12 月 11 日發行的單曲，和同年的全台巡迴同名。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "樂團編制",
+          "t": "高雄流行音樂中心的節目介紹寫：「以BAND SET的形式亮相，帶來搖滾與金屬的節奏！」",
+          "who": "高雄流行音樂中心（2024）",
+          "src": "kpmc"
+        },
+        {
+          "h": "語言",
+          "t": "Kpop Profiles 的介紹寫，她們的歌用中文和台語寫，曲風以搖滾和金屬為主。",
+          "who": "Kpop Profiles（樂迷整理）",
+          "src": "kp"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "搖滾",
+          "金屬",
+          "偶像"
+        ],
+        "text": "曲風是搖滾和金屬，用中文和台語唱，音樂祭和特別活動會有樂團一起演出。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "雪薇",
+            "Yukibi"
+          ],
+          [
+            "雛菜",
+            "Hina"
+          ],
+          [
+            "冥月",
+            "Runa"
+          ],
+          [
+            "小豆",
+            "Azuki"
+          ]
+        ],
+        "former": "Yomizu（燁水）、Kira（閃閃）"
+      },
+      "srcs": {
+        "kpmc": {
+          "name": "高雄流行音樂中心：凌晨三點以後 巡迴專場高雄（2024/5/11）",
+          "url": "https://kpmc.com.tw/en/program/2024-lwh-0511/"
+        },
+        "kp": {
+          "name": "Kpop Profiles：NO FACE NO REaLiTY Members Profile",
+          "url": "https://kprofiles.com/proof-of-existence-no-face-no-reality-members-profile/"
+        },
+        "apple": {
+          "name": "Apple Music：存在証明 NO FACE NO REaLiTY",
+          "url": "https://music.apple.com/tw/artist/%E5%AD%98%E5%9C%A8%E8%A8%BC%E6%98%8E-no-face-no-reality/1698664451"
+        }
+      }
+    },
+    {
+      "id": "evenfall",
+      "n": 30,
+      "date": "2026-12-24",
+      "name": "薄暮 EVENFALL",
+      "origin": "台灣・台中",
+      "kana": "",
+      "oneLine": "2018 年在台中成立的四人 metalcore 樂團",
+      "summary": [
+        "2018 年在台中成立，成員是佑星（主唱）、ED（吉他）、明倫（貝斯）和旻璋（鼓），四個人都有正職工作，下班後做音樂。",
+        "2019 年發行迷你專輯《State of Mind》，2021 年發行 EP《Closer To Hell》，同年得到第 8 屆 H.O.T. 原創音樂大賽的「HOT 大賞」。2025 年發行首張完整專輯《第二星系》。",
+        "2026 年發行單曲〈千呎之下〉和〈一事無成的勇氣〉。12 月 20 日的專場《暮已成舟》訂在台北 SUB，VERSE 寫是成團以來規模最大的一場。"
+      ],
+      "first": {
+        "title": "〈第二星系 The Galaxy And Beyond〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=P2Q6Ut74Qhk",
+        "by": "薄暮 EVENFALL 官方頻道",
+        "why": "首張專輯同名歌曲。"
+      },
+      "route": [
+        {
+          "step": "2021 年作品",
+          "title": "〈Closer To Hell〉官方 MV（2021）",
+          "url": "https://www.youtube.com/watch?v=wH4isyt5L0k",
+          "by": "薄暮 EVENFALL",
+          "kind": "MV",
+          "listen": "收錄在同名 EP 的第一首。"
+        },
+        {
+          "step": "2021 年 EP",
+          "title": "EP《Closer To Hell》（2021）",
+          "url": "https://open.spotify.com/album/4BtBxDGY2mtBtKh0zmpd8M",
+          "by": "Spotify",
+          "kind": "EP",
+          "listen": "2021 年 1 月 6 日發行，收錄〈Closer To Hell〉、〈Empty〉和〈漫天〉3 首歌。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈第二星系 The Galaxy And Beyond〉官方 MV（2025）",
+          "url": "https://www.youtube.com/watch?v=P2Q6Ut74Qhk",
+          "by": "薄暮 EVENFALL",
+          "kind": "MV",
+          "listen": "首張完整專輯的同名歌曲。佑星說，這首和〈神覺〉想表達的是用金屬樂超脫當下的苦痛。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《第二星系》（2025）",
+          "url": "https://open.spotify.com/album/5qyeAkTGLclOx6BW507gnG",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2025 年 2 月發行，收錄 10 首歌，花了四年完成。故事分成末日來臨、飛船啟程、星際迷航和新星文明四段。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈一事無成的勇氣〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=ubQsPvHmmTQ",
+          "by": "薄暮 EVENFALL",
+          "kind": "MV",
+          "listen": "2026 年 10 月 6 日發行的單曲，和血肉果汁機的吉他手 Matt 一起製作。MV 找來樂迷一起拍攝。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "風格",
+          "t": "VERSE 形容他們結合「高張力的情緒流動」和「撕裂旋律唱腔」。",
+          "who": "VERSE（2026）",
+          "src": "verse"
+        },
+        {
+          "h": "編曲",
+          "t": "YOLO LAB 的 Dex 寫，《第二星系》以 metalcore 為主，加入前衛搖滾、電子和 emo。",
+          "who": "Dex，YOLO LAB（2025）",
+          "src": "yolo"
+        },
+        {
+          "h": "創作",
+          "t": "佑星說：「做音樂就是修行，這些歌像是一種修行的結果。」",
+          "who": "佑星，火氣音樂（2025）",
+          "src": "fire"
+        },
+        {
+          "h": "玩樂團",
+          "t": "佑星說：「從高中開始，玩樂團就一直是我最想做的事。」",
+          "who": "佑星，VERSE（2026）",
+          "src": "verse"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "metalcore",
+          "前衛搖滾",
+          "電子",
+          "emo"
+        ],
+        "text": "以 metalcore 為主，加入前衛搖滾、電子和 emo。2026 年的單曲也用了合成器和饒舌。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "佑星",
+            "主唱"
+          ],
+          [
+            "ED",
+            "吉他"
+          ],
+          [
+            "明倫",
+            "貝斯"
+          ],
+          [
+            "旻璋",
+            "鼓"
+          ]
+        ],
+        "former": ""
+      },
+      "srcs": {
+        "verse": {
+          "name": "VERSE：專訪薄暮 EVENFALL《暮已成舟》（2026/12/4）",
+          "url": "https://www.verse.com.tw/article/evenfall-intervie"
+        },
+        "yolo": {
+          "name": "YOLO LAB・Dex：薄暮《第二星系》專輯解析（2025/2/21）",
+          "url": "https://yololab.net/archives/evenfall-album-release"
+        },
+        "fire": {
+          "name": "火氣音樂・Chinyu：薄暮——腦內的星際之旅（2025/5/21）",
+          "url": "https://www.fireonmusic.com.tw/3241/"
+        },
+        "apple": {
+          "name": "Apple Music：薄暮",
+          "url": "https://music.apple.com/tw/artist/%E8%96%84%E6%9A%AE/1484428220"
+        }
+      }
+    },
+    {
+      "id": "vuize",
+      "n": 31,
+      "date": "2026-12-24",
+      "name": "Vuize王鍾惟",
+      "origin": "台灣・新竹新埔",
+      "kana": "",
+      "oneLine": "來自新竹新埔的創作歌手，用海陸腔客語和英語寫饒舌、R&B 和流行歌",
+      "summary": [
+        "在新竹新埔的客語家庭長大，國二開始自學木吉他，高中畢業後接觸嘻哈，開始用海陸腔客語寫歌。",
+        "2022 年發行首張 EP《GO MODE》，入圍第 34 屆金曲獎最佳客語歌手。",
+        "2026 年以〈TALK2ME〉得到第 2 屆全球客家流行音樂大賽原創組首獎，9 月 25 日發行專輯《Teal Blue》。"
+      ],
+      "first": {
+        "title": "〈TALK2ME〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=26GbDzG7aT0",
+        "by": "台灣索尼音樂 Sony Music Taiwan",
+        "why": "全球客家流行音樂大賽原創組首獎作品。"
+      },
+      "route": [
+        {
+          "step": "2022 年 EP",
+          "title": "EP《GO MODE》（2022）",
+          "url": "https://open.spotify.com/album/6OJKxOr7IDBWiHjdtLtMBB",
+          "by": "Spotify",
+          "kind": "EP",
+          "listen": "首張 EP，2022 年 12 月 23 日發行，收錄 5 首歌。以嘻哈為主，從學生的角度寫追逐理想時遇到的挫折。"
+        },
+        {
+          "step": "2024 年作品",
+          "title": "〈Inception〉（2024）",
+          "url": "https://www.youtube.com/watch?v=OH5jcQ9BJgU",
+          "by": "Vuize",
+          "kind": "影片",
+          "listen": "drill 曲風的單曲，由劉書愷編曲。歌名致敬諾蘭的電影《全面啟動》，寫對成功的執念。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈TALK2ME〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=26GbDzG7aT0",
+          "by": "台灣索尼音樂 Sony Music Taiwan",
+          "kind": "MV",
+          "listen": "第 2 屆全球客家流行音樂大賽原創組首獎，收錄在 2026 年 4 月的得獎單曲合輯。這個版本用真人打鼓，不用電子取樣。"
+        },
+        {
+          "step": "2026 年專輯",
+          "title": "專輯《Teal Blue》（2026）",
+          "url": "https://open.spotify.com/album/4GHdqXALHtRRPHMjLtcJXE",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2026 年 9 月 25 日發行，收錄 8 首歌，主題是學著如何去愛，曲風有 synth-pop、R&B、嘻哈和靈魂樂。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "歌詞",
+          "t": "王鍾惟說〈Inception〉想寫的是，大腦像被植入某種意念，回過神時已經陷在競爭裡，忘了當初為什麼渴望成功。",
+          "who": "王鍾惟，客新聞（2024）",
+          "src": "hakka24"
+        },
+        {
+          "h": "語言",
+          "t": "客新聞報導，對王鍾惟來說，用客語創作是「精進母語的使命」。",
+          "who": "范修語，客新聞（2026）",
+          "src": "hakka26"
+        },
+        {
+          "h": "專輯名稱",
+          "t": "《Teal Blue》的介紹用顏色說明名稱：綠色是面對愛情的青澀，藍色是壓抑的情感和憂鬱。",
+          "who": "Soundscape 科科農場（2026）",
+          "src": "ss"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "嘻哈",
+          "drill",
+          "R&B",
+          "synth-pop",
+          "靈魂樂"
+        ],
+        "text": "用海陸腔客語和英語寫歌，曲風從嘻哈、drill 到 synth-pop 和 R&B。",
+        "views": []
+      },
+      "facts": {
+        "members": [],
+        "former": ""
+      },
+      "srcs": {
+        "hakka24": {
+          "name": "客新聞：王鍾惟新曲〈Inception〉致敬諾蘭（2024/10/9）",
+          "url": "https://hakkanews.tw/2024/10/09/the-golden-song-was-nominated-for-the-singer-veuze-wong-but-released-a-new-song-innotionless/"
+        },
+        "hakka26": {
+          "name": "客新聞・范修語：Vuize王鍾惟奪冠單曲上架（2026/4/16）",
+          "url": "https://hakkanews.tw/2026/04/16/272366/"
+        },
+        "ss": {
+          "name": "Soundscape 科科農場：新發行推薦 2026 年 10 月號（上）",
+          "url": "https://soundscape.net/blog/new-releases-october-2026-part-1"
+        },
+        "apple": {
+          "name": "Apple Music：Vuize王鍾惟",
+          "url": "https://music.apple.com/tw/artist/vuize%E7%8E%8B%E9%8D%BE%E6%83%9F/1749007607"
+        }
+      }
+    },
+    {
+      "id": "rainy-knight",
+      "n": 32,
+      "date": "2026-12-24",
+      "name": "Rainy Knight",
+      "origin": "台灣",
+      "kana": "",
+      "oneLine": "自稱「來自異星」的台灣器樂搖滾樂團，混合後搖滾、數學搖滾和前衛金屬",
+      "summary": [
+        "自稱來自外星的四人器樂搖滾樂團，演出時穿黑衣、戴面罩，成員的名字都是代號。編制是兩把吉他、貝斯和鼓。",
+        "2021 年發行第一首單曲〈Ocean〉，2022 年發行 EP《Prologue》，2023 年發行首張專輯《Back to Rodinia》，在 Revolver 的第一場專場完售。",
+        "2025 年 9 月 30 日發行第二張專輯《Reyk》，延續前一張的故事，並和三位刺青藝術家合作視覺。"
+      ],
+      "first": {
+        "title": "〈Back to Rodinia〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=visabSr9sKY",
+        "by": "Rainy Knight 官方頻道",
+        "why": "首張專輯同名歌曲。"
+      },
+      "route": [
+        {
+          "step": "2021 年作品",
+          "title": "〈Ocean〉官方 MV（2021）",
+          "url": "https://www.youtube.com/watch?v=hZZQcidRfFI",
+          "by": "Rainy Knight",
+          "kind": "MV",
+          "listen": "他們的第一首單曲，2021 年 10 月 30 日發行。"
+        },
+        {
+          "step": "2023 年作品",
+          "title": "〈Back to Rodinia〉官方 MV（2023）",
+          "url": "https://www.youtube.com/watch?v=visabSr9sKY",
+          "by": "Rainy Knight",
+          "kind": "MV",
+          "listen": "首張專輯的同名歌曲。"
+        },
+        {
+          "step": "2023 年專輯",
+          "title": "專輯《Back to Rodinia》（2023）",
+          "url": "https://open.spotify.com/album/1nn7xCoKT7fZAJGqFr4SV3",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "首張專輯，2023 年 11 月 30 日發行，收錄 8 首歌。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈Vula〉官方 MV（2025）",
+          "url": "https://www.youtube.com/watch?v=tMSnzJSWf8A",
+          "by": "Rainy Knight",
+          "kind": "MV",
+          "listen": "2025 年 9 月 1 日先發行的單曲，收錄在專輯《Reyk》。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《Reyk》（2025）",
+          "url": "https://open.spotify.com/album/3WHyuM2JYoTxHKShKFF6sU",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第二張專輯，收錄 8 首歌，客座吉他手有體熊專科的包子和粉紅噪音的大大。故事寫樂團誤入浮在天空的「雷克島」，島正逐漸失去平衡。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "編曲",
+          "t": "新聞稿寫，《Reyk》結合後搖滾的鋪陳、數學搖滾的複雜節奏和前衛金屬的重量，也加入更多打擊樂器、擬音和管弦樂。",
+          "who": "《Reyk》新聞稿（2025）",
+          "src": "ben"
+        },
+        {
+          "h": "創作方式",
+          "t": "PIPE Live Music 的介紹寫，他們以做配樂的概念作曲，取樣各種環境聲音，關注自然生態和環境議題。",
+          "who": "PIPE Live Music（2024）",
+          "src": "pipe"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "器樂搖滾",
+          "後搖滾",
+          "數學搖滾",
+          "前衛金屬"
+        ],
+        "text": "全器樂演奏，混合後搖滾、數學搖滾和前衛金屬，並加入環境聲音的取樣。",
+        "views": []
+      },
+      "facts": {
+        "members": [],
+        "former": ""
+      },
+      "srcs": {
+        "ben": {
+          "name": "Rainy Knight 新專輯《Reyk》新聞稿（2025/9/30）",
+          "url": "https://benlinmarketing.com/2025/09/30/reyk/"
+        },
+        "pipe": {
+          "name": "PIPE Live Music：Waves in Bloom 演出介紹（2024/8/4）",
+          "url": "https://pipelivemusic.com/2024/08/09/8-4-waves-in-bloom%EF%BC%9Aseaweed-%E8%97%BB-%E3%80%81%E7%A6%BE%E5%B1%B1-heshan%E3%80%81rainy-knight%E3%80%81%E6%AD%A5%E8%A1%8C%E8%80%85-pacers/"
+        },
+        "apple": {
+          "name": "Apple Music：Rainy Knight",
+          "url": "https://music.apple.com/tw/artist/rainy-knight/1593092970"
+        }
+      }
+    },
+    {
+      "id": "fang-wu",
+      "n": 33,
+      "date": "2026-12-24",
+      "name": "吳汶芳",
+      "origin": "台灣・高雄",
+      "kana": "",
+      "oneLine": "高雄出身的創作歌手，2015 年發行首張專輯",
+      "summary": [
+        "高雄出身的創作歌手，18 歲到台北參加歌唱比賽出道。",
+        "2015 年 9 月 3 日發行首張創作專輯《汶亂，卻美好著》，收錄〈孤獨的總和〉、〈凡心〉等歌。之後的專輯有《我來自…》（2017）、《生存法則》（2021）和《兩個世界》（2025）。",
+        "2026 年回到獨立創作，發行 EP《Take Your Time》，把衝浪和海洋的生活寫進歌裡。"
+      ],
+      "first": {
+        "title": "〈Take Your Time〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=n2OyF3q6mCM",
+        "by": "吳汶芳Fang Wu Official",
+        "why": "2026 年 EP 同名歌曲。"
+      },
+      "route": [
+        {
+          "step": "2015 年作品",
+          "title": "〈孤獨的總和 Accumulated Loneliness〉官方 MV（2015）",
+          "url": "https://www.youtube.com/watch?v=90xQdZ4WmLA",
+          "by": "福茂唱片",
+          "kind": "MV",
+          "listen": "收錄在首張專輯《汶亂，卻美好著》，也是中天播出電視劇《何以笙簫默》的片尾曲。"
+        },
+        {
+          "step": "2015 年專輯",
+          "title": "專輯《汶亂，卻美好著》（2015）",
+          "url": "https://open.spotify.com/album/5xtOAEDRuKIZpwYX1C4LNZ",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "首張創作專輯，收錄 13 首歌。Marie Claire 報導，這是她等了四年才發行的第一張專輯，曲風有迷幻民謠、輕爵士，也加入 8-bit 電玩音色。"
+        },
+        {
+          "step": "2024 年作品",
+          "title": "〈直到有人 Someone〉官方 MV（2024）",
+          "url": "https://www.youtube.com/watch?v=0JhzN5likV8",
+          "by": "吳汶芳Fang Wu Official",
+          "kind": "MV",
+          "listen": "2024 年 4 月 9 日發行的單曲，由張簡君偉製作。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈不想想太多 Stop Overthinking〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=WE0ZjwOojm4",
+          "by": "吳汶芳Fang Wu Official",
+          "kind": "MV",
+          "listen": "2026 年 8 月 28 日發行，收錄在 EP《Take Your Time》。曲風是 Bossa Pop，靈感來自一位朋友對感情的看法。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈Take Your Time〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=n2OyF3q6mCM",
+          "by": "吳汶芳Fang Wu Official",
+          "kind": "MV",
+          "listen": "同名 EP 的歌曲，編曲加入海浪聲，吉他和人聲同時錄音。"
+        }
+      ],
+      "more": [
+        {
+          "title": "〈Bali Vibe〉官方 MV（2026）",
+          "note": "EP《Take Your Time》收錄曲，寫第一次到峇里島衝浪的回憶",
+          "url": "https://www.youtube.com/watch?v=AcKIcGeLjgk"
+        }
+      ],
+      "why": [],
+      "love": [
+        {
+          "h": "專輯名稱",
+          "t": "《汶亂，卻美好著》取「紊亂」的諧音，她說歌大多寫在大學畢業前後，對未來茫然的時候。",
+          "who": "吳汶芳，Marie Claire（2015）",
+          "src": "mc"
+        },
+        {
+          "h": "聲音",
+          "t": "Marie Claire 形容她的嗓音「清亮而堅韌」。",
+          "who": "Marie Claire（2015）",
+          "src": "mc"
+        },
+        {
+          "h": "錄音",
+          "t": "製作人海大富請她用自彈自唱的方式錄〈Take Your Time〉，新聞稿寫，這樣保留了現場的感覺。",
+          "who": "《Take Your Time》新聞稿（2026）",
+          "src": "ben"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "華語流行",
+          "Bossa Nova",
+          "民謠"
+        ],
+        "text": "首張專輯有迷幻民謠和輕爵士，2026 年的 EP 以 Bossa Nova、Bossa Pop 和抒情歌為主。",
+        "views": []
+      },
+      "facts": {
+        "members": [],
+        "former": ""
+      },
+      "srcs": {
+        "mc": {
+          "name": "Marie Claire：吳汶芳首張創作專輯《汶亂，卻美好著》（2015/8/12）",
+          "url": "https://www.marieclaire.com.tw/entertainment/music/18832"
+        },
+        "ben": {
+          "name": "吳汶芳 EP《Take Your Time》新聞稿（2026/9/29）",
+          "url": "https://benlinmarketing.com/2026/09/29/tutep/"
+        },
+        "mirror": {
+          "name": "鏡週刊・陳于嬙：吳汶芳衝浪辣妹新形象（2026/9/29）",
+          "url": "https://www.mirrormedia.mg/story/20260929-194ent-171816"
+        },
+        "cna": {
+          "name": "中央社：吳汶芳母親節開唱（2017/5/14）",
+          "url": "https://www.cna.com.tw/news/amov/201705140243.aspx"
+        },
+        "apple": {
+          "name": "Apple Music：吳汶芳",
+          "url": "https://music.apple.com/tw/artist/%E5%90%B3%E6%B1%B6%E8%8A%B3/739674696"
+        }
+      }
+    },
+    {
+      "id": "heilang-nakasi",
+      "n": 34,
+      "date": "2026-12-24",
+      "name": "黑狼找到就放回去那卡西",
+      "origin": "台灣",
+      "kana": "",
+      "oneLine": "黃大旺的一人卡拉 OK 演出，常常換名字",
+      "summary": [
+        "黑狼是黃大旺。2002 年第一次演出時叫「黑暗校園民歌之狼」，後來改用「黑狼○○那卡西」，中間的字常常更換。",
+        "他用 iPod 放伴奏，介紹歌曲、改編歌詞、即興跳舞，唱過 AKB48、〈波希米亞狂想曲〉和〈西螺七劍〉。他也做噪音音樂、行為藝術，並翻譯日文。",
+        "他是紀錄片《台北抽搐》的主角，2015 年因此得到台北電影獎評審團特別獎。2015 年起參加過 10 屆大港開唱。"
+      ],
+      "first": null,
+      "route": [],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "名字",
+          "t": "「黑狼」是「黑暗校園民歌之狼」的簡稱。黃大旺大學時研究校園民歌，覺得這些歌不講校園，就自己寫了一首。",
+          "who": "張輯米，PAR 表演藝術（2014）",
+          "src": "par"
+        },
+        {
+          "h": "大港的名字",
+          "t": "2017 年叫「黑狼傷心拖吊車那卡西」，2023 年叫「黑狼開水滾燙請小心使用那卡西」，2026 年叫「黑狼人肉戰車那卡西」。",
+          "who": "大港開唱歷屆名單",
+          "src": "mega"
+        },
+        {
+          "h": "現場演出",
+          "t": "Jesse 寫，黃大旺的演出「就像是一個卡啦OK的個人秀」，有時會彈空氣吉他和空氣鋼琴。",
+          "who": "Jesse，關鍵評論網（2015）",
+          "src": "tnl1"
+        },
+        {
+          "h": "唱歌",
+          "t": "黃大旺說：「在不同的地方，年輕人都同樣的受到壓抑，同樣的苦悶。」",
+          "who": "黃大旺，關鍵評論網（2015）",
+          "src": "tnl1"
+        },
+        {
+          "h": "其他創作",
+          "t": "2012 年以專輯《百戰天龍》得到奧地利林茲電子藝術節數位音樂與聲音藝術類榮譽獎。",
+          "who": "PAR 表演藝術（2014）",
+          "src": "par"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "那卡西",
+          "卡拉 OK",
+          "噪音音樂"
+        ],
+        "text": "先依主題選好歌，上台後即興演出。黃大旺另外也做電子噪音和自由即興。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "黃大旺",
+            "演唱"
+          ]
+        ],
+        "former": ""
+      },
+      "srcs": {
+        "tnl1": {
+          "name": "關鍵評論網・Jesse：專訪黑狼黃大旺（2015/11/22）",
+          "url": "https://www.thenewslens.com/article/31126"
+        },
+        "tnl2": {
+          "name": "關鍵評論網・紅酒佐派：倒看《台北抽搐》（2015/11/27）",
+          "url": "https://www.thenewslens.com/article/31421"
+        },
+        "par": {
+          "name": "PAR 表演藝術・張輯米：黃大旺 把緩慢當成一種激烈（2014/3）",
+          "url": "https://par.npac-ntch.org/tw/article/doc/DQ3PD9WELG"
+        },
+        "mega": {
+          "name": "大港開唱官網：歷屆名單",
+          "url": "https://megaportfest.com/info/history/"
+        }
+      }
+    },
+    {
+      "id": "shallow-levee",
+      "n": 35,
+      "date": "2026-12-24",
+      "name": "淺堤 ft. Kim Oki",
+      "origin": "台灣・高雄",
+      "kana": "",
+      "oneLine": "高雄的民謠搖滾樂團淺堤，和韓國薩克斯風手 Kim Oki 一起演出",
+      "summary": [
+        "淺堤來自高雄，成員是 Soham（主唱、吉他）、紅茶（吉他）、方博（貝斯）和堂軒（鼓），2026 年成軍十週年。",
+        "首張專輯《不完整的村莊》（2020）入圍第 11 屆金音創作獎最佳搖滾專輯。第三張專輯《沈默的鉅作》在 2026 年 6 月 30 日發行，讓他們入圍第 17 屆最佳樂團。",
+        "Kim Oki 是韓國薩克斯風手和製作人，2020 年得到韓國大眾音樂獎的年度音樂人，和淺堤合作〈愛情氣象台〉。淺堤參加過 2017、2018、2019、2022 和 2025 年的大港開唱。"
+      ],
+      "first": {
+        "title": "〈在空檔寫詩 A Poem in Between〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=8bSqttQOfh4",
+        "by": "淺堤 Shallow Levée 官方頻道",
+        "why": "《沈默的鉅作》收錄曲。"
+      },
+      "route": [
+        {
+          "step": "早期作品",
+          "title": "〈怪手〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=7B2o2kbwM8o",
+          "by": "淺堤 Shallow Levée",
+          "kind": "MV",
+          "listen": "收錄在 2016 年 5 月 14 日發行的《Demo. 1》。"
+        },
+        {
+          "step": "2019 年作品",
+          "title": "〈陷眠 Daydreaming〉官方 MV（2019）",
+          "url": "https://www.youtube.com/watch?v=1sJ1bySWz94",
+          "by": "淺堤 Shallow Levée",
+          "kind": "MV",
+          "listen": "2019 年 8 月 23 日發行的單曲，隔年收錄在首張專輯。"
+        },
+        {
+          "step": "2020 年專輯",
+          "title": "專輯《不完整的村莊》（2020）",
+          "url": "https://open.spotify.com/album/7r1dMqVa1plunlESEqewsu",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "首張專輯，2020 年 6 月 18 日發行，收錄 10 首歌。"
+        },
+        {
+          "step": "2021 年專輯",
+          "title": "專輯《婚禮之途》（2021）",
+          "url": "https://open.spotify.com/album/3VZ0skV5pT9HT2fwPazf5l",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第二張專輯，英文名《Endless Playlist》，2021 年 12 月 1 日發行。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈在空檔寫詩 A Poem in Between〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=8bSqttQOfh4",
+          "by": "淺堤 Shallow Levée",
+          "kind": "MV",
+          "listen": "Soham 寫給阿嬤的歌，把家鄉澎湖的風、山羊和小時候的暑假寫進歌詞，編曲有弦樂。"
+        },
+        {
+          "step": "2026 年專輯",
+          "title": "專輯《沈默的鉅作》（2026）",
+          "url": "https://open.spotify.com/album/03EoCbW2Hhj6XAUV9Otnii",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第三張專輯，收錄 10 首歌。〈愛情氣象台〉和 Kim Oki 合作，〈昨日の約束〉和日本歌手奇妙礼太郎合作。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "和 Kim Oki 合作",
+          "t": "Jocelle 寫，〈愛情氣象台〉是受恰恰影響的台語歌，帶著 1980 年代的風格，有 Kim Oki 的薩克斯風。",
+          "who": "Jocelle，Asian Pop Weekly（2026）",
+          "src": "apw"
+        },
+        {
+          "h": "合作的開始",
+          "t": "堂軒說，他們 2024 年在日本第一次看到 Kim Oki 的現場演出，全團都很感動。",
+          "who": "堂軒，AMM 娛樂新聞（2026）",
+          "src": "amm"
+        },
+        {
+          "h": "歌詞",
+          "t": "Soham 談〈在空檔寫詩〉：「一首歌就是一條河，不可能道盡綿長的歷史和感情。」",
+          "who": "Soham，AMM 娛樂新聞（2026）",
+          "src": "amm"
+        },
+        {
+          "h": "團名",
+          "t": "淺堤說，團名的由來和高雄紅毛港遷村的故事有關。",
+          "who": "公視新聞",
+          "src": "pts"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "民謠搖滾",
+          "獨立搖滾",
+          "台語創作"
+        ],
+        "text": "以台語歌為主，第三張專輯也有兩首英文歌，並加入弦樂和 shoegaze。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "Soham",
+            "主唱、吉他"
+          ],
+          [
+            "紅茶",
+            "吉他"
+          ],
+          [
+            "方博",
+            "貝斯"
+          ],
+          [
+            "堂軒",
+            "鼓"
+          ],
+          [
+            "Kim Oki",
+            "薩克斯風（合作）"
+          ]
+        ],
+        "former": ""
+      },
+      "srcs": {
+        "apw": {
+          "name": "Asian Pop Weekly・Jocelle Koh：Speak In Silence 樂評（2026/8/12）",
+          "url": "https://asianpopweekly.com/front-page-banner/album-review-shallow-levee-%E6%B7%BA%E5%A0%A4-speak-in-silence-%E6%B2%88%E9%BB%98%E7%9A%84%E9%89%85%E4%BD%9C/"
+        },
+        "amm": {
+          "name": "AMM 娛樂新聞：淺堤睽違 5 年推出《沈默的鉅作》（2026/7/1）",
+          "url": "https://ammtw.com/146232"
+        },
+        "pts": {
+          "name": "公視新聞：淺堤",
+          "url": "https://news.pts.org.tw/article/453380"
+        },
+        "gima11": {
+          "name": "影視及流行音樂產業局：第 11 屆金音創作獎入圍名單",
+          "url": "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=124334"
+        },
+        "gima17": {
+          "name": "影視及流行音樂產業局：第 17 屆金音創作獎入圍名單",
+          "url": "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=261897"
+        },
+        "mega": {
+          "name": "大港開唱官網：歷屆名單",
+          "url": "https://megaportfest.com/info/history/"
+        },
+        "khan": {
+          "name": "京鄉新聞：2020 年韓國大眾音樂獎（2020/2/27）",
+          "url": "https://www.khan.co.kr/article/202002271344001"
+        },
+        "apple": {
+          "name": "Apple Music：淺堤",
+          "url": "https://music.apple.com/tw/artist/%E6%B7%BA%E5%A0%A4/1301801759"
+        }
+      }
+    },
+    {
+      "id": "insecteens-sugar-plum-ferry",
+      "n": 36,
+      "date": "2026-12-24",
+      "name": "昆蟲白 presents 甜梅號",
+      "origin": "台灣・台北",
+      "kana": "",
+      "oneLine": "後搖滾樂團甜梅號的吉他手昆蟲白，帶來甜梅號的作品",
+      "summary": [
+        "甜梅號 1998 年在台北成立，創團成員是昆蟲白（吉他）、葉子（貝斯）和佑子（鼓），發行過四張專輯，2015 年宣布解散。",
+        "昆蟲白（黃建勳）為電影《刺青》作曲的〈小茉莉〉入圍 2007 年金馬獎最佳原創電影歌曲，個人專輯有《自然人》（2011）和《瞬間》（2022）。",
+        "甜梅號參加過 2006 年的第一屆大港開唱，以及 2010、2012 年；昆蟲白也在 2011、2018、2021、2023 年演出。這次的名義是「昆蟲白 presents 甜梅號」。"
+      ],
+      "first": {
+        "title": "甜梅號專輯《謝謝你提醒我》",
+        "url": "https://open.spotify.com/album/2S2CfvFbF35lWnIR3oHfoY",
+        "by": "Spotify",
+        "why": "甜梅號的代表作之一。"
+      },
+      "route": [
+        {
+          "step": "2001 年專輯",
+          "title": "專輯《是不是少了什麼》（2001）",
+          "url": "https://open.spotify.com/album/75i7OrvsIuuOke3spQk9K2",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "甜梅號的首張專輯，由水晶唱片發行，收錄 12 首歌。這時的歌還有昆蟲白的演唱。"
+        },
+        {
+          "step": "2007 年專輯",
+          "title": "專輯《謝謝你提醒我》（2007）",
+          "url": "https://open.spotify.com/album/2S2CfvFbF35lWnIR3oHfoY",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "甜梅號的第二張專輯，由小白兔唱片發行，收錄〈三分之一搖籃曲〉等 5 首歌。後搖滾網站 The Silent Ballet 選他們為當週推薦樂團。"
+        },
+        {
+          "step": "2010 年專輯",
+          "title": "專輯《腦海群島》（2010）",
+          "url": "https://open.spotify.com/album/2NzDd6H7RDHAZXoJ4Vc8VA",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "甜梅號的第三張專輯，2010 年 2 月發行。"
+        },
+        {
+          "step": "2013 年專輯",
+          "title": "專輯《金光之鄉》（2013）",
+          "url": "https://open.spotify.com/album/6fwEaOBzqy4T3g2pEJrvLq",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "甜梅號的最後一張專輯，2013 年 12 月 13 日發行，收錄 9 首歌。HACKAZINE 寫，這張加入了時事議題。"
+        },
+        {
+          "step": "昆蟲白 2022 年作品",
+          "title": "〈瞬間 In a Flash〉官方 MV（2022）",
+          "url": "https://www.youtube.com/watch?v=A0O-b-BG4WM",
+          "by": "昆蟲白 insecteens",
+          "kind": "MV",
+          "listen": "昆蟲白第二張個人專輯的同名歌曲。"
+        },
+        {
+          "step": "昆蟲白 2022 年專輯",
+          "title": "專輯《瞬間》（2022）",
+          "url": "https://open.spotify.com/album/18eJZTMo2vVRE1wZq3x5pq",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "昆蟲白的第二張個人專輯，2022 年 7 月 28 日發行，收錄 9 首歌。"
+        }
+      ],
+      "more": [
+        {
+          "title": "專輯《自然人》（2011）",
+          "note": "昆蟲白的首張個人專輯，除了鼓以外的樂器都由他演奏",
+          "url": "https://open.spotify.com/album/4pyuw0XkBYFo27oIJ1SYPA"
+        }
+      ],
+      "why": [],
+      "love": [
+        {
+          "h": "風格",
+          "t": "HACKAZINE 寫，甜梅號融合緩飆（slowcore）、lo-fi 和後搖滾，歌通常很長，人聲慢慢減少，最後成為純演奏。",
+          "who": "HACKAZINE（2020）",
+          "src": "hack"
+        },
+        {
+          "h": "後搖滾",
+          "t": "HACKAZINE 寫，甜梅號「被喻為台灣最具代表性的後搖滾樂團」。",
+          "who": "HACKAZINE（2020）",
+          "src": "hack"
+        },
+        {
+          "h": "昆蟲白的個人作品",
+          "t": "《自然人》是編排緊湊的獨立搖滾和流行歌，和甜梅號緩慢堆疊的器樂不同。",
+          "who": "David Chen，Taipei Times（2011）",
+          "src": "tt"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "後搖滾",
+          "slowcore",
+          "lo-fi",
+          "獨立搖滾"
+        ],
+        "text": "甜梅號早期有演唱，後來成為純演奏的後搖滾。昆蟲白的個人作品偏獨立搖滾。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "昆蟲白",
+            "吉他"
+          ]
+        ],
+        "former": "甜梅號創始成員：葉子（貝斯）、佑子（鼓）"
+      },
+      "srcs": {
+        "hack": {
+          "name": "HACKAZINE：台灣後搖滾集冊 PT.2（2020/5/20）",
+          "url": "https://hackazine.wordpress.com/2020/05/20/sugarplumferry/"
+        },
+        "tt": {
+          "name": "Taipei Times・David Chen：CD reviews（2011/10/30）",
+          "url": "https://www.taipeitimes.com/News/feat/archives/2011/10/30/2003517016"
+        },
+        "gh": {
+          "name": "金馬獎：2007 年最佳原創電影歌曲入圍",
+          "url": "https://www.goldenhorse.org.tw/awards/nw/?serach_type=award&sc=10&search_regist_year=2007&ins=40"
+        },
+        "mega": {
+          "name": "大港開唱官網：歷屆名單",
+          "url": "https://megaportfest.com/info/history/"
+        },
+        "apple": {
+          "name": "Apple Music：甜梅號",
+          "url": "https://music.apple.com/tw/artist/%E7%94%9C%E6%A2%85%E8%99%9F/826280967"
+        },
+        "apple2": {
+          "name": "Apple Music：昆蟲白",
+          "url": "https://music.apple.com/tw/artist/%E6%98%86%E8%9F%B2%E7%99%BD/1565908217"
+        }
+      }
+    },
+    {
+      "id": "enno-cheng",
+      "n": 37,
+      "date": "2026-12-24",
+      "name": "鄭宜農",
+      "origin": "台灣",
+      "kana": "",
+      "oneLine": "創作歌手，台語專輯《水逆》得到第 34 屆金曲獎最佳台語專輯和最佳台語女歌手",
+      "summary": [
+        "創作歌手，2011 年發行首張專輯。2022 年的第一張全台語專輯《水逆》得到第 34 屆金曲獎最佳台語專輯和最佳台語女歌手。",
+        "2025 年 5 月 1 日發行第二張全台語專輯《圓缺》，再次入圍這兩個獎項，2026 年帶著這張專輯到美國等地巡迴。",
+        "2010 年起每一屆大港開唱都有演出，其中 2013、2015、2016 年是和樂團猛虎巧克力。"
+      ],
+      "first": {
+        "title": "〈圓缺/Moon Phases〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=6Ih7oHbVDzg",
+        "by": "鄭宜農 Enno Cheng 官方頻道",
+        "why": "2025 年專輯同名歌曲。"
+      },
+      "route": [
+        {
+          "step": "2017 年專輯",
+          "title": "專輯《Pluto》（2017）",
+          "url": "https://open.spotify.com/album/5JhZtuyCcm5L2Cq7xQBtsv",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2017 年 4 月 28 日發行，收錄 10 首歌，包括〈雲端漫舞〉和〈光〉。"
+        },
+        {
+          "step": "2022 年作品",
+          "title": "〈天已經要光 Before dawn〉官方 MV（2022）",
+          "url": "https://www.youtube.com/watch?v=VUZCv2MIgXU",
+          "by": "鄭宜農 Enno Cheng",
+          "kind": "MV",
+          "listen": "收錄在全台語專輯《水逆》。"
+        },
+        {
+          "step": "2022 年專輯",
+          "title": "專輯《水逆》（2022）",
+          "url": "https://open.spotify.com/album/10j8ZbX8eJNl2ENYIVltMA",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第一張全台語專輯，2022 年 3 月 4 日發行，收錄 11 首歌，寫人為什麼想要溝通。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈圓缺／Moon Phases〉官方 MV（2025）",
+          "url": "https://www.youtube.com/watch?v=6Ih7oHbVDzg",
+          "by": "鄭宜農 Enno Cheng",
+          "kind": "MV",
+          "listen": "同名專輯的歌曲，歌詞寫日常，最後接上〈水調歌頭〉。鄭宜農說這首的節拍和音樂本身「非常冷冽」。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《圓缺》（2025）",
+          "url": "https://open.spotify.com/album/2i8yE9njaBMPFoXSOPreUq",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "第二張全台語專輯，收錄 10 首歌，由 Chunho（何俊葦）製作，以電子樂寫人生的缺憾，題材有生離死別、歷史傷痛和自我界線。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈TOGETHER〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=fe4quGwyJ5s",
+          "by": "鄭宜農 Enno Cheng",
+          "kind": "MV",
+          "listen": "和 Chunho 合作的單曲，2026 年 12 月 15 日發行。"
+        }
+      ],
+      "more": [],
+      "why": [],
+      "love": [
+        {
+          "h": "台語歌",
+          "t": "胡冠廷形容鄭宜農的台語歌「像是流轉在歲月裡的溫柔呢喃」。",
+          "who": "胡冠廷，風傳媒（2025）",
+          "src": "storm"
+        },
+        {
+          "h": "兩張專輯",
+          "t": "鄭宜農說，《水逆》寫人想要溝通，《圓缺》寫的是「學會了語言，然後呢」。",
+          "who": "鄭宜農，風傳媒（2025）",
+          "src": "storm"
+        },
+        {
+          "h": "編曲",
+          "t": "《圓缺》超過一半的歌由鄭宜農先完成編曲，再交給 Chunho 修改。",
+          "who": "鄭宜農，風傳媒（2025）",
+          "src": "storm"
+        },
+        {
+          "h": "歌詞",
+          "t": "〈未曾準備好〉寫陪伴家裡 19 年的貓。鄭宜農說：「我討厭哭，但那個東西就是會碰到，我要面對它。」",
+          "who": "鄭宜農，風傳媒（2025）",
+          "src": "storm"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "台語創作",
+          "電子",
+          "民謠"
+        ],
+        "text": "《水逆》和《圓缺》都用全台語寫，《圓缺》以電子樂為主。",
+        "views": []
+      },
+      "facts": {
+        "members": [],
+        "former": ""
+      },
+      "srcs": {
+        "gma34": {
+          "name": "影視及流行音樂產業局：第 34 屆金曲獎流行音樂類得獎名單",
+          "url": "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=165165"
+        },
+        "yam": {
+          "name": "蕃新聞・郭懿慧：金曲37 鄭宜農《圓缺》入圍（2026/5/13）",
+          "url": "https://n.yam.com/Article/20260513661069"
+        },
+        "ben": {
+          "name": "鄭宜農《圓缺》新聞稿（2025/4/25）",
+          "url": "https://benlinmarketing.com/2025/04/25/enno25new/"
+        },
+        "storm": {
+          "name": "風傳媒・胡冠廷：專訪鄭宜農《圓缺》（2025/7/18）",
+          "url": "https://www.storm.mg/lifestyle/11053662"
+        },
+        "mega": {
+          "name": "大港開唱官網：歷屆名單",
+          "url": "https://megaportfest.com/info/history/"
+        },
+        "apple": {
+          "name": "Apple Music：鄭宜農",
+          "url": "https://music.apple.com/tw/artist/%E9%84%AD%E5%AE%9C%E8%BE%B2/981821881"
+        }
+      }
     }
   ],
   "_add_new_lessons_above": true
