@@ -27,6 +27,7 @@
 | 官方英文名 | 每組在官網的英文頁（`/en/portfolio-item/…`）標題 | `lineup.json` 的 `en` |
 | 連結 | 每組在官網的頁面上的按鈕：FACEBOOK、INSTAGRAM、YOUTUBE、X、OFFICIAL | `lineup.json` 的 `links` |
 | 試聽 | Spotify、Apple Music、YouTube 上這組自己的帳號，用歌名互相核對（`.claude/skills/stream-preview`） | `data/artists.json` 的 `embeds`、`links` |
+| 指南 | Chi 的原稿 `lessons.json`（同一個格式）。放進來時把內文的「入坑」換掉，其他照原稿；影片用 `check-embeds.mjs` 核對是官方頻道、可以嵌入 | `data/guides.json` |
 | 簡介 | 這一組自己的官網、大港官網上這一組的頁面、獎項的官方名單，再看媒體（中央社、公視、吹音樂，或表演者自己國家的權威媒體）；順序照 `.claude/skills/stream-preview` 的「來源」 | `data/artists.json` 的 `bio`，`sources` 是用到的那幾頁 |
 
 ## 資料規則

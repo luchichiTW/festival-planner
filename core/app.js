@@ -50,6 +50,7 @@
     return vars ? s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')) : s;
   }
   const listSep = lang === 'zh' ? '、' : ', ';
+  const GUIDE = lang === 'zh' ? window.FP_GUIDE : null; // step-by-step guides to an act, written in Chinese only (core/guide.js)
   const comma = lang === 'zh' ? '，' : ', ';
   const subtitle = (lang === 'en' && EVT.subtitleEn) || EVT.subtitle || '';
   const sourceNote = (lang === 'en' && EVT.sourceNoteEn) || EVT.sourceNote || '';
@@ -751,11 +752,14 @@
     const a = [s.name, ...(ARTISTS[s.name]?.members || splitArtists(s.name))].map((n) => ARTISTS[n]?.bio).find(Boolean);
     return a ? a.split('。')[0] : '';
   };
+  // The guides to an act (core/guide.js), above the acts: the newest one, and the way to the rest.
+  const guides = () => (GUIDE ? `<section class="gd-in-acts"><div class="gd-top"><h2>入坑指南</h2>${GUIDE.count > 1 ? `<button type="button" class="gd-all" data-guides>全部 ${GUIDE.count} 組</button>` : ''}</div>
+    <div class="gd-row"><div><b>${esc(GUIDE.newest.name)}</b><small>${esc(GUIDE.newest.oneLine)}</small></div>${GUIDE.button(GUIDE.newest)}</div></section>` : '');
   function renderActs() {
     if (lang === 'en') { $('actsDisclaimer').textContent = EVT.tryout.disclaimerEn; $('actsSource').textContent = sourceNote; }
     const list = [...SHOWS].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
     let day = '';
-    $('actsIn').innerHTML = `<div class="acts-head">${SIMPLE ? `<b>${t('陣容')}</b><span>${t('已公布 {n} 組', { n: list.length })}</span>` : `<b>${t('已公布陣容')}</b><span>${t('{n} 場演出・{date} 更新', { n: list.length, date: mmdd(EVT.dataDate) })}</span>`}</div>`
+    $('actsIn').innerHTML = `<div class="acts-head">${SIMPLE ? `<b>${t('陣容')}</b><span>${t('已公布 {n} 組', { n: list.length })}</span>` : `<b>${t('已公布陣容')}</b><span>${t('{n} 場演出・{date} 更新', { n: list.length, date: mmdd(EVT.dataDate) })}</span>`}</div>` + guides()
       + list.map((s) => {
         const head = s.added !== day ? `${day ? '</ul>' : ''}<h2>${t('{date} 公布', { date: mmdd(s.added) })}</h2><ul class="acts-grid">` : '';
         day = s.added;
@@ -769,6 +773,10 @@
   if (actsView) {
     actsView.addEventListener('click', (e) => {
       if (consumePress()) return;
+      const guide = e.target.closest('[data-guide]');
+      if (guide) { GUIDE.open(guide.dataset.guide, { opener: guide }); return; }
+      const all = e.target.closest('[data-guides]');
+      if (all) { GUIDE.openList({ opener: all }); return; }
       const act = e.target.closest('.act');
       if (!act) return;
       const id = act.dataset.id;
@@ -1523,15 +1531,21 @@
     if (!box) return;
     const a = ARTISTS[name] && ARTISTS[name].bio ? ARTISTS[name] : ARTISTS[lpBillName];
     box.hidden = false;
-    if (!a || !a.bio) { box.innerHTML = `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>`; return; }
+    // 不認識？: the step-by-step guide to this act, where there is one (core/guide.js; in Chinese only).
+    const guide = GUIDE && (GUIDE.of(name) || GUIDE.of(lpBillName));
+    const more = guide ? GUIDE.button(guide) : '';
+    if (!a || !a.bio) { box.innerHTML = `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>${more}`; return; }
+    const srcs = sourceLinks(a.sources || []);
+    box.innerHTML = `${a.bio.split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}${srcs ? `<div class="lp-src">${t('資料來源：')}${srcs}</div>` : ''}${more}`;
+  }
+  // Several pages of one site: the site's name once, then 2, 3…
+  function sourceLinks(urls) {
     const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-    const all = (a.sources || []).filter(hostOf);
-    // Several pages of one site: the site's name once, then 2, 3…
-    const srcs = all.map((u, i) => {
+    const all = urls.filter(hostOf);
+    return all.map((u, i) => {
       const nth = all.slice(0, i).filter((x) => hostOf(x) === hostOf(u)).length;
       return `<a href="${esc(u)}" target="_blank" rel="noopener">${nth ? nth + 1 : esc(hostOf(u))}</a>`;
-    });
-    box.innerHTML = `${a.bio.split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}${srcs.length ? `<div class="lp-src">${t('資料來源：')}${srcs.join(listSep)}</div>` : ''}`;
+    }).join(listSep);
   }
 
   function openArtist(id, opener, holding) {
@@ -1624,10 +1638,15 @@
   function lpAct(act) {
     const s = BYID.get(lpShowId);
     if (!s) return;
-    if (act === 'add') { addPick(s.id); commit(); toast(t(SIMPLE ? 'Gogogo！已加入 {name}' : '已加入 {name}', { name: s.label })); }
+    if (act === 'add') setPick(s.id, true);
     else if (act === 'choose-add') { addPick(s.id); choose(s.id); commit(); toast(t('要去 {name}，撞到的改成備選', { name: s.label })); }
     else if (act === 'choose') { choose(s.id); commit(); toast(t('要去 {name}，撞到的改成備選', { name: s.label })); }
-    else if (act === 'remove') { picks.delete(s.id); commit(); toast(t('已移除 {name}', { name: s.label })); }
+    else if (act === 'remove') setPick(s.id, false);
+  }
+  function setPick(id, on) {
+    if (on) addPick(id); else picks.delete(id);
+    commit();
+    toast(t(on ? (SIMPLE ? 'Gogogo！已加入 {name}' : '已加入 {name}') : '已移除 {name}', { name: BYID.get(id).label }));
   }
 
   function releaseHold() {
@@ -1657,6 +1676,13 @@
     if (e.target.closest('[data-lp="close"]')) { closeArtist(); return; }
     const act = e.target.closest('[data-lp-act]');
     if (act) { lpAct(act.dataset.lpAct); return; }
+    const guide = e.target.closest('[data-guide]');
+    if (guide) {
+      const [id, opener] = [lpShowId, lpOpener];
+      closeArtist();
+      GUIDE.open(guide.dataset.guide, { opener, back: () => openArtist(id, opener, false) });
+      return;
+    }
     const tab = e.target.closest('[data-lp-tab]');
     if (tab) { if (!lpHeld) holdCard(); showPlat(Number(tab.dataset.lpTab)); }
   });
@@ -1732,6 +1758,13 @@
     stages: () => STAGES,
     festNow,
     trying: TRYING,
+    view: () => state.view,
+    theme: effectiveTheme,
+    sourceLinks,
+    // The set an act plays in, whether it is picked, and picking it (core/guide.js).
+    showOf: (name) => SHOWS.find((s) => s.name === name || splitArtists(s.name).includes(name) || ARTISTS[s.name]?.members?.includes(name)),
+    picked: (id) => picks.has(id),
+    pick: setPick,
     locateShow: (id) => locateShow(id),
     onCommit: (fn) => { commitHooks.push(fn); },
     onboardStep: (step) => { obAddOns.push(step); },

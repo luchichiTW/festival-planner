@@ -1,4 +1,4 @@
-/* Website only: the walkthrough's 「加到主畫面」 step. The offline service worker and quiet updates: core/offline.js. */
+/* Website only: the walkthrough's 「加到主畫面」 step, and what the app on the Home Screen does on its first open. The offline service worker and quiet updates: core/offline.js. */
 (() => {
   const EVT = window.FP_EVENT;
   const FP = window.FP;
@@ -96,5 +96,27 @@
       if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS && due()) FP.onboardStart();
       hiddenAt = 0;
     });
+  }
+
+  /* ---------- opened from the Home Screen: keep the data, and say when it works offline ---------- */
+  // The Home Screen app on an iPhone has its own storage: what Safari downloaded is not there, so its first open needs
+  // a network. offline.js registers the worker; ready means every file is on the phone.
+  if (standalone && EVT.features?.simple && 'serviceWorker' in navigator) {
+    // Ask the phone not to clear the picks and the offline files when it runs low on space. Only here: in the browser
+    // some would show a question. "No" changes nothing, and it is asked again on the next open.
+    if (navigator.storage?.persist) {
+      navigator.storage.persisted().then((kept) => kept || navigator.storage.persist())
+        .catch((e) => console.warn('[fp] could not ask to keep the data; asked again on the next open', e));
+    }
+    if (!navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready.then(() => {
+        const sheet = document.getElementById('sheet');
+        const say = () => FP.toast(t('可以離線用了'), 3200);
+        if (sheet.hidden) { say(); return; }
+        // Not on top of the walkthrough: right after it closes.
+        const closed = new MutationObserver(() => { if (sheet.hidden) { closed.disconnect(); say(); } });
+        closed.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
+      });
+    }
   }
 })();

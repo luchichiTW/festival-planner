@@ -3,6 +3,7 @@
 // links the festival lists for that act. It becomes the full planner once the official timetable is out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -144,11 +145,15 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.match(sw, /const VERSION = "lineup-test";/);
   assert.match(sw, /const CACHE = "fp-megaport2027-lineup-test";/);
   assert.match(sw, /const PREFIX = "fp-megaport2027-";/);
-  const files = JSON.parse(/const FILES = (.*);\n/.exec(sw)[1]);
+  const hashes = JSON.parse(/const FILES = (.*?);/.exec(sw)[1]);
+  const files = Object.keys(hashes);
   // (Not the Markdown copy or the link-preview picture: the page never shows them. Not home/index.html and home/first/index.html, the same page at its Home Screen addresses:
   // the service worker answers it with './', tests/home-path.test.mjs.)
   const shown = fs.readdirSync(site, { recursive: true }).filter((f) => fs.statSync(path.join(site, f)).isFile() && !['index.html', 'index.md', 'og-image.png', 'sw.js', path.join('home', 'index.html'), path.join('home', 'first', 'index.html')].includes(f));
   assert.deepEqual(files.filter((f) => f !== './').sort(), shown.map((f) => f.split(path.sep).join('/')).sort(), 'every file of the page is cached');
+  // Each with the hash of what was built; the page itself is told by its fp-build (Cloudflare changes the HTML).
+  for (const f of files) assert.equal(hashes[f], f === './' ? null : crypto.createHash('sha256').update(fs.readFileSync(path.join(site, f))).digest('hex'), f);
+  assert.match(html, /<meta name="fp-build" content="lineup-test">/);
   assert.ok(files.includes('./'));
   assert.doesNotMatch(html, /application\/ld\+json/, 'no structured data until the dates are official');
   assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href="https?:\/\/(?!chiparashi)|<img[^>]+src="https?:/, 'nothing loaded from other sites');
@@ -253,6 +258,7 @@ test('an act’s name breaks between words, and where Chinese meets Latin letter
   const names = { '馬克SAVAGE.M': '馬克<wbr>SAVAGE.M', 'ABC樂團': 'ABC<wbr>樂團', "我是機車少女 I'mdifficult": "我是機車少女 I'mdifficult", 'icyball 冰球樂團': 'icyball 冰球樂團', 'The HU': 'The HU', '洪榮宏': '洪榮宏' };
   e.lineup = Object.keys(names).map((name, i) => ({ name, page: `https://megaportfest.com/portfolio-item/name-${i + 1}/`, links: {}, added: e.event.dataDate }));
   e.artists = {};
+  e.guides = null; // they are about the real acts
   buildEvent(e, { out, artifactOut: out + '-art' });
   const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
   // On its tile and in the list after the acts (for readers without JavaScript).

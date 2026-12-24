@@ -3,7 +3,9 @@
 // Set FP_E2E=0 to skip (e.g. on a machine without Chrome).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -2544,7 +2546,8 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
         const rows = await page.eval(() => ({ heads: [...document.querySelectorAll('#actsIn h2')].map((h) => h.textContent), n: document.querySelectorAll('.act').length, on: document.querySelectorAll('.act-want[aria-pressed="true"]').length, foot: document.querySelector('.acts-foot').textContent }));
     assert.equal(rows.n, loadEvent('megaport2027').tryout.length);
     assert.equal(rows.on, 2);
-    assert.match(rows.heads[0], /公布$/);
+    assert.equal(rows.heads[0], '入坑指南'); // the guides first (their own test below), then the acts
+    assert.match(rows.heads[1], /公布$/);
     assert.match(rows.foot, /這是非官方的排團工具。/);
     await page.eval(() => document.querySelector('.act[data-id="act-the-hu"] .act-want').click());
     assert.equal(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).picks.includes('act-the-hu')), true);
@@ -2911,4 +2914,235 @@ test('from the lineup page to the sample layout to the timetable: 想看 becomes
     assert.deepEqual([now.picks.sort(), now.prefs, now.tbc], [['act-a0', 'act-sim', 'act-the-hu'], [], undefined], 'decisions made on the sample are gone');
     await closePage(page);
   } finally { await srv.close(); }
+});
+
+// A release on its way out, as the live site serves it: Cloudflare adds its own markup to every HTML response, and for
+// about a minute after a deploy some files still come back as the version before (`stale`: file → old contents).
+async function edgeOf(root) {
+  const srv = await serve({ root, port: 0 });
+  const edge = { stale: {}, log: [] };
+  let n = 0;
+  const proxy = http.createServer((req, res) => {
+    const file = new URL(req.url, 'http://x').pathname.replace('/megaport2027/', '');
+    const up = http.request({ host: '127.0.0.1', port: srv.port, path: req.url, method: req.method, headers: { ...req.headers, 'if-none-match': '' } }, (r) => {
+      const parts = [];
+      r.on('data', (d) => parts.push(d));
+      r.on('end', () => {
+        let body = Buffer.concat(parts);
+        if (file in edge.stale) body = edge.stale[file];
+        else if (/html/.test(r.headers['content-type'] || '')) body = Buffer.from(String(body).replace('</body>', `<script>window.__edge=${++n}</script></body>`));
+        if (r.statusCode === 200) edge.log.push(file || './');
+        const { 'content-length': _, etag: __, ...headers } = r.headers;
+        res.writeHead(r.statusCode, headers).end(body);
+      });
+    });
+    req.pipe(up);
+  });
+  await new Promise((r) => { proxy.listen(0, '127.0.0.1', r); });
+  edge.url = `http://127.0.0.1:${proxy.address().port}/megaport2027/`;
+  edge.close = async () => { proxy.closeAllConnections(); proxy.close(); await srv.close(); };
+  return edge;
+}
+// 大港 2027 built as `id`; `mark` is this version's app.js saying which one it is (window.__app).
+function release2027(root, id, mark) {
+  process.env.FP_BUILD = id;
+  try { build('megaport2027', { out: root, artifactOut: path.join(tmp, `${id}-art`) }); } finally { delete process.env.FP_BUILD; }
+  const [app, sw] = ['app.js', 'sw.js'].map((f) => path.join(root, 'megaport2027', f));
+  const sha = () => crypto.createHash('sha256').update(fs.readFileSync(app)).digest('hex');
+  const before = sha();
+  fs.appendFileSync(app, `\nwindow.__app = ${JSON.stringify(mark)};\n`);
+  fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace(before, sha()));
+}
+const swIdle = (page) => page.until(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r && !r.installing; }, { ms: 15000 });
+
+test('opened while a deploy is still spreading: never old and new files together, the whole new version once it is all there, only the changed files downloaded', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'spread');
+  release2027(root, 'e2e-s1', 's1');
+  const oldApp = fs.readFileSync(path.join(root, 'megaport2027', 'app.js'));
+  const edge = await edgeOf(root);
+  try {
+    const page = await open(edge.url);
+    await page.until(() => navigator.serviceWorker.controller !== null, { ms: 10000 });
+    const now = () => page.eval(() => [document.querySelector('meta[name="fp-build"]').content, FP_EVENT.build, window.__app]);
+    assert.deepEqual(await now(), ['e2e-s1', 'e2e-s1', 's1']);
+
+    // The new version is out, but this phone still gets the old app.js.
+    release2027(root, 'e2e-s2', 's2');
+    edge.stale = { 'app.js': oldApp };
+    edge.log.length = 0;
+    await page.reload();
+    await page.until(async () => (await caches.keys()).some((k) => k.endsWith('e2e-s2')), { ms: 15000 });
+    await swIdle(page);
+    await sleep(1500);
+    assert.deepEqual(await now(), ['e2e-s1', 'e2e-s1', 's1'], 'the whole old version stays');
+    assert.ok(!edge.log.includes('styles.css') && !edge.log.some((f) => f.startsWith('icon')), `unchanged files come from the phone: ${edge.log}`);
+
+    // Everything is there: the next open gets all of it, and what already arrived is not downloaded again.
+    edge.stale = {};
+    edge.log.length = 0;
+    await page.reload();
+    await page.until(() => window.__app === 's2', { ms: 15000 });
+    assert.deepEqual(await now(), ['e2e-s2', 'e2e-s2', 's2']);
+    assert.ok(edge.log.includes('app.js') && !edge.log.includes('data.js'), `only what was missing: ${edge.log}`);
+    assert.equal(await page.eval(() => caches.keys().then((k) => k.join())), 'fp-megaport2027-e2e-s2', 'old copies are removed');
+    // Offline from here, with the files taken over from the old copy.
+    await edge.close();
+    await page.reload();
+    await page.until(() => document.querySelectorAll('#grid .block').length > 0);
+    assert.deepEqual(await now(), ['e2e-s2', 'e2e-s2', 's2']);
+    await closePage(page);
+  } finally {
+    await edge.close();
+  }
+});
+
+test('opened from the Home Screen for the first time: says it works offline once it does, and asks the phone to keep the picks', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'ready');
+  release2027(root, 'e2e-r1', 'r1');
+  const edge = await edgeOf(root);
+  const spy = `window.__toasts = []; window.__persist = 0;
+    Object.defineProperty(StorageManager.prototype, 'persisted', { value: async () => window.__persist > 0 });
+    Object.defineProperty(StorageManager.prototype, 'persist', { value: async () => { window.__persist++; return true; } });
+    addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.__toasts.push(document.getElementById('toast').textContent)).observe(document.getElementById('toast'), { childList: true }));`;
+  try {
+    const visit = async (opts) => {
+      const page = await open('about:blank', { ...opts, ready: () => true });
+      await page.send('Page.addScriptToEvaluateOnNewDocument', { source: spy });
+      await page.goto(edge.url);
+      await page.until(() => navigator.serviceWorker.controller !== null, { ms: 10000 });
+      await sleep(500);
+      return page;
+    };
+    // In the browser: neither.
+    const web = await visit({ ua: UA.iphone });
+    assert.deepEqual(await web.eval(() => [window.__toasts, window.__persist]), [[], 0]);
+    await web.eval(async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); localStorage.clear(); });
+    await closePage(web);
+    // From the Home Screen, first with the walkthrough on screen: said after it closes, never on top of it.
+    const app = await visit({ ua: UA.iphone, standalone: true, onboard: true });
+    assert.deepEqual(await app.eval(() => [document.getElementById('sheet').hidden, window.__toasts, window.__persist]), [false, [], 1]);
+    for (let i = 0; i < 6 && !(await app.eval(() => document.getElementById('sheet').hidden)); i++) { await app.eval(() => document.querySelector('#sheet .primary').click()); await sleep(400); }
+    await app.until(() => window.__toasts.length > 0);
+    assert.deepEqual(await app.eval(() => window.__toasts), ['可以離線用了']);
+    // Opened again: nothing to say.
+    await app.reload();
+    await sleep(800);
+    assert.deepEqual(await app.eval(() => window.__toasts), []);
+    await closePage(app);
+  } finally {
+    await edge.close();
+  }
+});
+
+test('認識演出者: from the card through every step to 「你現在認識 X 了」, adding the act there, and back where it was opened', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide');
+  release2027(root, 'e2e-gd', 'gd');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  try {
+    const click = (sel) => page.eval((q) => { const e = document.querySelector(q); if (!e) throw new Error(`no ${q}`); e.click(); }, sel);
+    const text = (sel) => page.eval((q) => document.querySelector(q)?.textContent.trim(), sel);
+    const card = (name) => page.eval((n) => { [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === n).querySelector('.act-open').click(); }, name);
+    const cardOpen = () => page.until(() => !document.getElementById('lpCard').hidden && document.querySelector('#lpBio p'));
+    const { lessons } = loadEvent('megaport2027').guides;
+    const newest = lessons.at(-1);
+    const g = lessons[0];
+    await click('#tabActs');
+    // At the top of 陣容: the newest guide.
+    assert.equal(await text('.gd-in-acts h2'), '入坑指南');
+    assert.equal(await text('.gd-row b'), newest.name);
+    // Only an act with a guide has the button, and it comes after the intro.
+    await card('SiM');
+    await cardOpen();
+    assert.equal(await page.eval(() => document.querySelector('.lp-card .gd-open')), null);
+    await page.eval(() => document.querySelector('[data-lp="close"]').click());
+    await page.until(() => document.getElementById('lpCard').hidden);
+    await card(g.name);
+    await cardOpen();
+    assert.equal(await text('.lp-card .gd-open'), '不認識？');
+    assert.ok(await page.eval(() => document.querySelector('#lpBio').lastElementChild.matches('.gd-open')));
+    await click('.lp-card .gd-open');
+    await page.until(() => document.querySelector('.gd-steps'));
+    assert.equal(await text('#gdTitle'), g.name);
+    assert.equal(await page.eval(() => document.querySelectorAll('.gd-steps li').length), g.route.length);
+    assert.equal(await page.eval(() => document.querySelector('.app').inert), true, 'the page behind is out of reach');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.gd-side summary')].map((s) => s.textContent)), ['為什麼大家喜歡', '來台演出', '風格與名次', '成員']);
+    // 返回 goes back to the card.
+    await click('[data-gd="back"]');
+    await cardOpen();
+    await click('.lp-card .gd-open');
+    await page.until(() => document.querySelector('[data-gd="start"]'));
+    await click('[data-gd="start"]');
+    for (const [i, r] of g.route.entries()) {
+      assert.equal(await text('.gd-head h2'), r.step);
+      assert.match(await page.eval(() => document.querySelector('.gd-player iframe').src), i === g.route.length - 1 ? /^https:\/\/open\.spotify\.com\/embed\/album\// : /^https:\/\/www\.youtube-nocookie\.com\/embed\//);
+      assert.equal(await text('[data-gd="next"]'), i === g.route.length - 1 ? '聽完了' : '下一步');
+      if (i === 2) { // left halfway: kept on the phone, and the button says so
+        await click('[data-gd="cover"]');
+        assert.equal(await page.eval(() => document.querySelectorAll('#gd iframe').length), 0, 'nothing plays on unseen');
+        assert.equal(await text('[data-gd="start"]'), '從第 3 步繼續');
+        assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:guide'))), { [g.id]: 2 });
+        await click('[data-gd="start"]');
+      }
+      await click('[data-gd="next"]');
+    }
+    assert.equal((await text('.gd-done h2')).replace(/\s/g, ' '), `你現在認識${g.name} 了`);
+    assert.doesNotMatch(await page.eval(() => document.getElementById('gd').textContent), /入坑/);
+    await click('[data-gd="pick"]');
+    assert.equal(await text('.gd-pick'), '移除');
+    assert.equal(await page.eval((n) => FP.picked(FP.showOf(n).id), g.name), true);
+    await click('[data-gd="home"]');
+    assert.deepEqual(await page.eval(() => [document.getElementById('gd').hidden, document.querySelector('.app').inert]), [true, false]);
+    await page.until(() => document.getElementById('lpCard').hidden); // the card went away for the guide, and stays away
+    // Every guide, with how far; one opened from there goes back there.
+    await click('[data-guides]');
+    assert.equal(await text('[data-gd="guide"][data-id="tempalay"] > small'), '聽完了');
+    await click(`[data-gd="guide"][data-id="${newest.id}"]`);
+    await page.until(() => document.querySelector('.gd-steps'));
+    await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    assert.equal(await text('#gdTitle'), '認識演出者');
+    await click('[data-gd="back"]');
+    assert.equal(await page.eval(() => document.getElementById('gd').hidden), true);
+    // Without a network the guide still opens; only the player needs one.
+    await page.until(() => navigator.serviceWorker.controller !== null, { ms: 10000 });
+    await edge.close();
+    await page.reload();
+    await page.until(() => document.querySelectorAll('#grid .block').length > 0);
+    await page.eval(() => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); });
+    await click('#tabActs');
+    await click('.gd-row .gd-open');
+    await page.until(() => document.querySelector('.gd-steps'));
+    await click('[data-gd="start"]');
+    assert.equal(await text('.gd-off'), '沒有網路，連上後就能聽');
+    assert.equal(await text('.gd-listen p'), newest.route[0].listen);
+    // In English there is no guide to offer: they are written in Chinese.
+    await page.eval(() => localStorage.setItem('fp:megaport2027:lang', 'en'));
+    await page.reload();
+    await page.until(() => document.querySelectorAll('#grid .block').length > 0);
+    await click('#tabActs');
+    assert.equal(await page.eval(() => document.querySelectorAll('.gd-row, .gd-open').length), 0);
+  } finally {
+    await page.eval(() => localStorage.clear()).catch(() => {});
+    await closePage(page);
+    await edge.close();
+  }
+});
+
+test('認識演出者: a guide that cannot be loaded says so and can be tried again', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-off');
+  release2027(root, 'e2e-gx', 'gx');
+  const dir = path.join(root, 'megaport2027', 'guides');
+  fs.renameSync(dir, `${dir}-away`); // before the offline copy has them
+  const edge = await edgeOf(root);
+  const page = await open(edge.url);
+  try {
+    await page.eval(() => document.getElementById('tabActs').click());
+    await page.eval(() => document.querySelector('.gd-row .gd-open').click());
+    await page.until(() => document.querySelector('[data-gd="retry"]'));
+    assert.match(await page.eval(() => document.getElementById('gd').textContent), /沒有載入成功/);
+    fs.renameSync(`${dir}-away`, dir);
+    await page.eval(() => document.querySelector('[data-gd="retry"]').click());
+    await page.until(() => document.querySelector('.gd-steps'));
+    await closePage(page);
+  } finally { await edge.close(); }
 });

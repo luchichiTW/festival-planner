@@ -89,6 +89,9 @@ test('the page: the planner, with only announced facts in its text, head and Mar
     assert.equal(read('home/index.html'), html);
     const sw = read('sw.js');
     assert.ok(!sw.includes('og-image.png') && !sw.includes('index.md'), 'neither goes into the offline cache');
+    // Nor what the page shows only while being added to the Home Screen, or never: half of the first download.
+    assert.ok(!sw.includes('"a2hs/') && !sw.includes('"icon-512.png"') && sw.includes('"icon-180.png"'), 'not downloaded ahead');
+    assert.ok(fs.existsSync(path.join(site, 'a2hs', 'step1.webp')) && fs.existsSync(path.join(site, 'icon-512.png')), 'still on the site');
     assert.match(sw, /const PREFIX = "fp-megaport2027-";/, 'takes over from the lineup page on the phone');
     // The page's data: the links on the festival site, and each act marked 想看 on the lineup page → its set.
     const win = {};

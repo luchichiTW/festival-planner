@@ -37,6 +37,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `core/i18n.js` | 英文介面字串：鍵是 `core/` 裡寫的中文（含 `{變數}`），`t()` 在英文模式回傳英文 |
 | `core/glyph.js` | 藝人連結的單色圖示（IG、Facebook、X、官網、串流平台），排團工具的卡片（`features.simple` 時只放圖示，名稱給螢幕閱讀器）和陣容頁的卡片共用 |
 | `core/embed.js` | 卡片內試聽（Spotify、Apple Music、YouTube、Podcast、街聲），打開卡片才載入、離線不顯示 |
+| `core/guide.js`、`core/guide.css` | 認識演出者：一組一份、一步一步聽的指南，全螢幕（封面 → 一個畫面一首歌 → 「你現在認識〇〇了」）。活動有 `data/guides.json` 才會放進網站；單檔版和英文版沒有（內容只有中文） |
 | `core/map.js` | 場地圖與官方圖：縮放、拖曳、舞台熱區（接下來的演出、步行導航） |
 | `core/glass.js` | 液態玻璃的動作，所有分頁列共用：選中分頁的玻璃泡（滑動、按住放大、可拖曳），底部列往下捲時縮小 |
 | `core/pwa.js` | 只在網站版：導覽最後一步「加到主畫面」（依 iPhone、Android、電腦、App 內建瀏覽器顯示不同做法） |
@@ -48,6 +49,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `events/<slug>/data/schedule.json` | 一筆一場演出 |
 | `events/<slug>/data/artists.json` | 以演出者名稱為鍵：簡介、來源、平台連結、試聽 ID、多位演出者 |
 | `events/<slug>/data/lineup.json` | `"status": "lineup"` 時的陣容：官方陣容頁上的順序，每組的官方英文名、官網上的頁面（`page`，網址最後一段是這組的 id）、官方頁列出的連結（`links`：facebook、instagram、youtube、x、official）。時間表公布後留著，排團工具用它把「想看」換成選好的團 |
+| `events/<slug>/data/guides.json` | 選用，認識演出者的指南（下面「認識演出者」）。檢查和轉成頁面資料在 `scripts/lib/guides.mjs` |
 | `events/<slug>/data/tryout.json` | 選用，`event.json` 有 `tryout` 時的示範排法：一筆一場，只寫哪天、哪個舞台、第幾個 |
 | `events/<slug>/data/venue.json` | 選用：地圖熱區（圖的百分比）、舞台座標、官方圖清單（`images`）、資訊圖清單（`info`：地圖頁第 4 個分頁「資訊」，按鈕換成 i 圖示；只進網站版，不進單一檔案） |
 | `events/<slug>/artifact/` | 單檔版本與發佈說明，跟著 git tag 走 |
@@ -93,6 +95,16 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 `validate.mjs` 會擋：ID／seq 重複、時間格式、同舞台時間重疊、超出當天時段、未知舞台、簡介少於兩個不同網站的來源（Last.fm 不算）、不是藝人頁格式的平台連結、活動代號開頭和別的活動相同。
 
 每個活動的 `CLAUDE.md` 都要寫進資料規則（時間表轉檔、簡介兩個來源、沒有就留空、平台連結只放驗證過的藝人頁、不寫的內容、要記錄的事），範例見 `events/vagabond2026/CLAUDE.md`。
+
+### 認識演出者（`data/guides.json`）
+
+- 格式：`{ "queue": [公布順序的名稱], "lessons": [一組一份] }`，最新的放最後面，陣容最上面只放最新的一份，其他從「全部」進去。每份有 `id`、`name`、`oneLine`、`summary`、`route`（每一步的 `step`、`title`、`url`、`by`、`kind`：MV／現場／專輯、`listen`）、`more`、`love`、`taiwan`、`music`、`facts`、`srcs`。
+- 入口是「不認識？」：卡片的介紹後面（有指南的演出者才有），和陣容最上面。
+- 沒有的段落就不顯示。`taiwan` 只放有日期、在這次音樂祭之前的來台演出；`first`、`why`、`q`、`taiwanNote` 不顯示。
+- 每一步要能在頁面裡播放：YouTube 影片（官方頻道）或 Spotify 專輯。放之前跑 `node scripts/check-embeds.mjs <slug>`。
+- validate 會擋：陣容裡沒有的名字、不能播放的連結、沒有來源、引用吹音樂或街聲、內文出現「入坑」（只有陣容那一區的標題叫「入坑指南」）。
+- 對所有人說話，不寫給特定一個人；用自己的話寫，不整段抄。
+- build 把每份寫成 `guides/<id>.json`，打開才載入，也在離線檔案裡；播放器要有網路。聽到第幾步存在手機的 `fp:<slug>:guide`。
 
 ## 新增一個活動
 
@@ -171,7 +183,11 @@ service worker 只把工具頁本身當 App；其他頁面直接走網路，不�
 
 - 每個活動自己的 service worker，scope `/<slug>/`，快取名稱 `fp-<slug>-<版本>`，只清自己的舊快取。
 - 版本號是 git commit（有未提交的修改時加 `-dev`），寫進 `sw.js`、頁面的 `<meta name="fp-build">` 與「關於」畫面。不用手動改版本。
-- 打開時直接用手機上這一版的頁面，不等網路：同一版本的頁面不會變，網路給不了更新的東西。有沒有新版每次打開時在背景檢查（`sw.js` 變了就是新版），新版本整包下載，App 切到背景或剛打開還沒碰畫面時才換上，不跳提示（「關於」裡看得到版本和時間表日期）。新舊檔案不會混用。
+- 打開時直接用手機上這一版的頁面，不等網路：同一版本的頁面不會變，網路給不了更新的東西。有沒有新版每次打開時在背景檢查（`sw.js` 變了就是新版），新版本在背景下載，App 切到背景或剛打開還沒碰畫面時才換上，不跳提示（「關於」裡看得到版本和時間表日期）。新舊檔案不會混用（下一點）。
+- 下載新版時逐檔核對：build 把每個檔案的 sha256 寫進 `sw.js`，對不上就不存，等下次打開再補。發版後約一分鐘內，各地伺服器還會給舊檔，沒有核對就會新舊混用。沒變的檔案直接沿用手機裡的，已經下載好的也留著，不重抓。
+- 頁面本身（`./`）不用 sha256，看 `<meta name="fp-build">` 是不是這一版：Cloudflare 每次回應都會在 HTML 裡加自己的東西，雜湊一定對不上。**其他檔案如果也被 Cloudflare 改過（例如開了自動壓縮），手機就永遠收不到新版**，所以發版後要比對線上檔案和本機 build 是否相同。
+- `features.simple` 的活動不預先下載 `icon-512.png` 和 `a2hs/` 步驟圖（只有安裝時、在瀏覽器裡才用到）。
+- 主畫面版（`core/pwa.js`，`features.simple`）：每次打開請手機保留資料（`navigator.storage.persist()`，瀏覽器裡不問，有的會跳視窗）；第一次打開、檔案都存好後提示「可以離線用了」，有說明卡片就等它關掉。
 - 選好的團存在 `localStorage` 的 `fp:<slug>:picks`。**改這個格式一定要寫遷移**，更新不能讓任何人選好的團消失。
 - **改到資料流向就同一次更新說明**：儲存位置、對外請求、cookie、流量統計、第三方嵌入有任何改變時，同一次修改要更新 `scripts/lib/copy.mjs`（時間表下方的特色與常見問題、FAQPage 結構化資料）、`core/i18n.js` 的英文、`site/privacy.html`（隱私說明頁）和 `site/llms.txt` 的「特色」。這些文字每一句都要跟程式實際的行為一致。
 - 頁面只能載入自己網域的檔案：不放任何第三方字型、分析碼或 CDN。例外：Cloudflare Web Analytics（`static.cloudflareinsights.com` 的 beacon 與它送回資料的請求）。那是 Cloudflare 在邊緣加進頁面的，repo 裡不放這段程式；Cloudflare 同網域的 `/cdn-cgi/` 也允許。

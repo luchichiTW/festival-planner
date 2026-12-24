@@ -198,6 +198,7 @@ window.FP_I18N = {
     '記得先點「分享」→「加入主畫面」再開始排團，不然在 Safari 選好的演出，到主畫面還要再選一次喔！（新版 Safari 長按網址就有「分享」）': 'Tap Share → Add to Home Screen before you start picking: picks made in Safari don\'t carry over to the Home Screen app! (In newer Safari, press and hold the address to find Share.)',
     '完全離線運作、不蒐集任何資料。': ' Works fully offline and collects no data.',
     '在 Safari 選好的演出，到主畫面還要再選一次。照下面 5 步加到主畫面，之後點圖示打開，離線也能用、不蒐集任何資料。': 'Picks made in Safari don’t carry over to the Home Screen app. Add it in these 5 steps, then open it from the icon: it works offline and collects no data.',
+    '可以離線用了': 'Ready to use offline',
     '加到主畫面的 5 個步驟': 'Five steps to add it to the Home Screen',
     '長按網址': 'Press and hold the address',
     '點網址列右邊的「⋯」': 'Tap “⋯” next to the address bar',

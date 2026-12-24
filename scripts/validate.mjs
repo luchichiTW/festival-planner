@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkGuides } from './lib/guides.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -72,7 +73,7 @@ export function loadEvent(slug) {
   const opt = (f, empty) => (fs.existsSync(path.join(dir, f)) ? read(f) : empty);
   // An event announced by name only ("status": "tba") has no timetable files yet; one with its lineup out
   // ("status": "lineup") has data/lineup.json, and data/tryout.json when the planner opens on a sample layout ("tryout").
-  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []) };
+  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []), guides: opt('data/guides.json', null) };
 }
 
 export function listEvents() {
@@ -264,7 +265,7 @@ function checkTryout({ ev, lineup, rows, artists, err }) {
   return names;
 }
 
-export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [], tryout = [] }) {
+export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [], tryout = [], guides = null }) {
   const errors = [];
   const warnings = [];
   const notes = [];
@@ -333,6 +334,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     const official = new Map((Array.isArray(lineup) ? lineup : []).map((a) => [a?.name, a?.links?.official]));
     const performers = ev.tryout ? new Set([...seen, ...checkTryout({ ev, lineup, rows: tryout, artists, err })]) : seen;
     checkArtists({ ev, artists, performers, unknown: '不在陣容裡，可能是名字拼法不一致', officialSite: (n) => official.get(n) || artists?.[n]?.social?.official, err, warn });
+    checkGuides({ guides, names: performers, err });
     const withBio = [...performers].filter((n) => artists?.[n]?.bio).length;
     return { errors, warnings, notes: [`陣容公布、時間表還沒：官網 ${seen.size} 組，${withBio} 組有簡介${ev.tryout ? `；示範排法 ${tryout.length} 場` : ''}`] };
   }
@@ -458,6 +460,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     }
   }
   checkArtists({ ev, artists, performers, unknown: '沒有對應的演出，可能是名字拼法不一致', officialSite: () => '', err, warn });
+  checkGuides({ guides, names: performers, err });
   if (ev.lottery?.favorite && !schedule.some((s) => s.name === ev.lottery.favorite)) err(`event.json: lottery.favorite "${ev.lottery.favorite}" 不是任何一場演出的名稱`);
 
   /* ---------- venue.json (map hotspots, coordinates, official images) ---------- */

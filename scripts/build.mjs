@@ -4,12 +4,14 @@
 //   node scripts/build.mjs <slug> --release-artifact  → also copies the single file to events/<slug>/artifact/index.html
 //   node scripts/build.mjs site                       → dist-site/index.html, the chiparashi.tw/ homepage listing every event
 // The build stops if scripts/validate.mjs finds an error.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, lineupOrder, splitArtists, tryoutRows, tryoutTimes, LINEUP_LINKS, host, pngSize } from './validate.mjs';
 import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES, mdEsc } from './lib/pages.mjs';
+import { guideFiles } from './lib/guides.mjs';
 import { aboutForPage, webAppJsonLd, PRIVACY_PATH, PRIVACY_UPDATED } from './lib/copy.mjs';
 
 const CORE = path.join(ROOT, 'core');
@@ -176,13 +178,15 @@ function writeManifest(site, ev, icon, themeColor) {
 
 // The offline service worker (core/sw.template.js), shared by the planner and the lineup page: this build's files in
 // their own cache, fp-<slug>-<build>. The same file name and cache prefix for both, so the planner that replaces the
-// lineup page takes over on the phone and clears the lineup page's cache.
+// lineup page takes over on the phone and clears the lineup page's cache. Each file goes in with its sha256, so a phone
+// never stores a file of another version (a deploy takes about a minute to reach every server); the page itself with
+// null: it is checked by its <meta name="fp-build">, since Cloudflare changes the HTML on the way.
 function writeServiceWorker(site, slug, build, files, { homePath = false } = {}) {
   let sw = read(path.join(CORE, 'sw.template.js'))
     .replace("'__VERSION__'", JSON.stringify(build))
     .replace("'__CACHE__'", JSON.stringify(`fp-${slug}-${build}`))
     .replace("'__PREFIX__'", JSON.stringify(`fp-${slug}-`))
-    .replace('__FILES__', JSON.stringify(files));
+    .replace('__FILES__', () => JSON.stringify(Object.fromEntries(files.map((f) => [f, f === './' ? null : crypto.createHash('sha256').update(fs.readFileSync(path.join(site, f))).digest('hex')]))));
   if (homePath) {
     // The Home Screen address (homePathHead) is the same page: answered from the cache like /<slug>/.
     const page = 'url.pathname === `${SCOPE_PATH}index.html`';
@@ -660,7 +664,9 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   const site = path.join(out, slug);
   fs.rmSync(site, { recursive: true, force: true });
   fs.mkdirSync(site, { recursive: true });
-  const CORE_JS = ['i18n.js', 'glyph.js', 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
+  // data/guides.json: 認識演出者 (core/guide.js, guide.css), one small file per guide. Before app.js, which puts the buttons in.
+  const guide = guideFiles({ guides: loaded.guides, names: new Set([...schedule.flatMap((s) => [s.name, ...splitArtists(s.name)]), ...Object.keys(artists)]), day1: (ev.days || ev.tryout?.days)?.[0]?.date });
+  const CORE_JS = ['i18n.js', 'glyph.js', ...(guide ? ['guide.js'] : []), 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
   const files = ['./', 'styles.css', 'data.js', ...CORE_JS, 'manifest.webmanifest'];
   const copy = (rel, name) => {
     fs.mkdirSync(path.dirname(path.join(site, name)), { recursive: true });
@@ -675,6 +681,13 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   for (const [size, rel] of Object.entries(ev.icons?.png || {})) icon[size] = copy(rel, `icon-${size}.png`);
   if (ev.icons?.maskable) icon.maskable = copy(ev.icons.maskable, 'icon-maskable-512.png');
   for (const rel of a2hsFiles(ev)) copy(rel, a2hsName(rel)); // in the offline cache too
+
+  for (const g of guide?.files || []) {
+    const name = `guides/${g.id}.json`;
+    fs.mkdirSync(path.join(site, 'guides'), { recursive: true });
+    fs.writeFileSync(path.join(site, name), JSON.stringify(g));
+    files.push(name);
+  }
 
   const themeColor = ev.icons?.themeColor || ev.theme.dark.bg;
   const head = [
@@ -703,12 +716,15 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     : { static: '' };
   if (ev.tryout) { const tp = tryoutPage(loaded, site, og); Object.assign(page, tp, { head: `${head}\n${tp.head}` }); }
   fs.writeFileSync(path.join(site, 'index.html'), fill(template, { ...common, homePath: homePathHead(ev), head, scripts, ...page }).replace(/ *<!-- \/?fp:(web|body) -->\n/g, ''));
-  fs.writeFileSync(path.join(site, 'styles.css'), themeCSS(ev, fontName) + '\n' + styles + eventCSS);
-  fs.writeFileSync(path.join(site, 'data.js'), dataJS('web', imgName));
+  fs.writeFileSync(path.join(site, 'styles.css'), themeCSS(ev, fontName) + '\n' + styles + eventCSS + (guide ? '\n' + read(path.join(CORE, 'guide.css')) : ''));
+  fs.writeFileSync(path.join(site, 'data.js'), dataJS('web', imgName) + (guide ? `window.FP_GUIDES = ${inlineJSON(guide.index)};\n` : ''));
   fs.writeFileSync(path.join(site, 'app.js'), app);
   for (const f of CORE_JS) if (f !== 'app.js') fs.copyFileSync(path.join(CORE, f), path.join(site, f));
   writeManifest(site, ev, icon, themeColor);
-  writeServiceWorker(site, slug, build, files, { homePath: ev.features?.homePath });
+  // Not downloaded ahead: the big icon (only the phone's own installer reads it) and the add-to-Home-Screen pictures
+  // (only shown in the browser, before that). They still ship with the site.
+  const ahead = ev.features?.simple ? files.filter((f) => f !== 'icon-512.png' && !f.startsWith('a2hs/')) : files;
+  writeServiceWorker(site, slug, build, ahead, { homePath: ev.features?.homePath });
   writeHomePage(site, ev);
 
   writeRouting(out);
@@ -740,7 +756,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   fs.writeFileSync(path.join(artDir, 'index.html'), single);
   if (releaseArtifact) fs.writeFileSync(path.join(dir, 'artifact', 'index.html'), single);
 
-  return { build, site, artifact: path.join(artDir, 'index.html'), files, report };
+  return { build, site, artifact: path.join(artDir, 'index.html'), files: ahead, report };
 }
 
 /* ---------- homepage: one self-contained page listing every event under events/ ---------- */

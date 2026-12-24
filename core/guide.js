@@ -1,0 +1,224 @@
+/* 認識演出者: a step-by-step guide to one act, over the whole screen. Website only, for events with data/guides.json.
+   A cover (who they are, the steps), then one screen per song with its player and what to listen for, then an end
+   screen to add the act. app.js puts the buttons on the card and at the top of 陣容; they open here.
+   A guide is a small file of its own (guides/<id>.json), loaded when opened and part of the offline copy; only its
+   players need a network. How far someone has listened stays on the phone (localStorage fp:<slug>:guide).
+   The guides are written in Chinese only, so the English page does not offer them: no t() here.
+   Wide screens show the cover and the step side by side (guide.css): both panes are always filled. */
+(() => {
+  const DATA = window.FP_GUIDES;
+  if (!DATA || !DATA.list.length) return;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const app = () => window.FP; // app.js runs after this file
+
+  /* ---------- how far: { <id>: steps listened to } ---------- */
+  const KEY = () => app().key('guide');
+  function heardAll() {
+    try { return JSON.parse(app().store.get(KEY())) || {}; } catch (e) { console.warn('[fp] guide progress could not be read; starting over', e); return {}; }
+  }
+  const heard = (g) => Math.min(Number(heardAll()[g.id]) || 0, g.steps.length ?? g.steps);
+  function hear(g, n) {
+    if (n <= heard(g)) return;
+    app().store.set(KEY(), JSON.stringify({ ...heardAll(), [g.id]: n }));
+    document.querySelectorAll(`[data-guide-label="${g.id}"]`).forEach((b) => { b.textContent = label(g.id); });
+  }
+  const entry = (id) => DATA.list.find((g) => g.id === id);
+  const of = (name) => DATA.list.find((g) => g.name === name);
+  function label(id) {
+    const g = entry(id);
+    const n = window.FP ? heard(g) : 0;
+    return !n ? '不認識？' : n < g.steps ? '繼續聽' : '再聽一次';
+  }
+  const button = (g) => `<button type="button" class="gd-open" data-guide="${g.id}"><span data-guide-label="${g.id}">${label(g.id)}</span></button>`;
+
+  /* ---------- the screen ---------- */
+  const el = document.createElement('div');
+  el.className = 'gd';
+  el.id = 'gd';
+  el.hidden = true;
+  el.tabIndex = -1;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.innerHTML = '<section class="gd-pane gd-side"></section><section class="gd-pane gd-main"></section>';
+  document.body.insertBefore(el, document.getElementById('toast'));
+  const [side, main] = el.children;
+  const at = { id: null, view: 'cover', i: 0, back: null, list: false };
+  const loaded = new Map();
+
+  const nav = (buttons, primary) => `<div class="gd-bar">${buttons.length ? `<div class="tabbar">${buttons.map(([act, text, cls = '']) => `<button type="button" class="tab ${cls}" data-gd="${act}"><b>${text}</b></button>`).join('')}</div>` : ''}${primary ? `<button type="button" class="gd-go" data-gd="${primary[0]}">${primary[1]}</button>` : ''}</div>`;
+  const CHECK = '<svg class="gd-n" viewBox="0 0 28 28" role="img" aria-label="聽過了"><circle cx="14" cy="14" r="13"/><path d="M8.8 14.4l3.6 3.6 6.8-7.6"/></svg>';
+  const num = (n, done) => (done ? CHECK : `<span class="gd-n">${n}</span>`);
+  const about = (s) => [s.kind, s.year && `${s.year} 年`, s.by !== 'Spotify' && s.by].filter(Boolean).join('，');
+  const outside = (u) => (/spotify\.com/.test(u) ? '在 Spotify 打開' : '在 YouTube 打開');
+  const link = (u, text) => (u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
+
+  // What there is to say, and only that: a guide without a part has no row for it.
+  function more(g) {
+    const parts = [
+      ['為什麼大家喜歡', g.love.map((x) => `<h4>${esc(x.h)}</h4><p>${esc(x.t)}</p><small>${link(x.src, x.who)}</small>`)],
+      ['來台演出', g.shows.map((x) => `<h4>${esc(x.d)}</h4><p>${esc(x.t)}</p>`)],
+      [g.chart.length ? '風格與名次' : '風格', g.genres.length || g.music ? [
+        g.genres.length ? `<h4>${g.genres.map(esc).join('、')}</h4>` : '', g.music ? `<p>${esc(g.music)}</p>` : '',
+        g.chart.length ? `<small>${esc(g.chartNote || '')}</small><dl class="gd-chart">${g.chart.map(([n, y, r]) => `<div><dt>${esc(y)}</dt><dd>${esc(n)}</dd><dd>第 ${esc(r)} 名</dd></div>`).join('')}</dl>` : ''] : []],
+      ['成員', g.members.length ? [`<dl>${g.members.map(([n, r]) => `<div><dt>${esc(n)}</dt><dd>${esc(r)}</dd></div>`).join('')}</dl>`] : []],
+    ].filter(([, rows]) => rows.length);
+    return parts.length ? `<h3>更多</h3><div class="gd-more">${parts.map(([h, rows]) => `<details><summary>${h}</summary><div>${rows.join('')}</div></details>`).join('')}</div>` : '';
+  }
+  function steps(g) {
+    const n = heard(g);
+    const now = at.view === 'step' ? at.i : -1;
+    return `<ol class="gd-steps">${g.steps.map((s, i) => `<li><button type="button" data-gd="step" data-i="${i}"${i === now ? ' aria-current="step"' : ''}>${num(i + 1, i < n)}<span><b>${esc(s.step)}</b><small>${esc(s.title)}，${esc(s.kind)}</small></span></button></li>`).join('')}</ol>`;
+  }
+  function cover(g) {
+    const n = heard(g);
+    const start = !n ? '開始聽' : n < g.steps.length ? `從第 ${n + 1} 步繼續` : '再聽一次';
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(g.name)}</h2><p class="gd-one">${esc(g.oneLine)}</p>
+      <div class="gd-sum">${g.summary.map((s) => `<p>${esc(s)}</p>`).join('')}</div>
+      <h3>一步一步聽</h3>${steps(g)}${more(g)}
+      <p class="gd-src">資料來源：${app().sourceLinks(g.sources)}</p></div>${nav([['back', '返回']], ['start', start])}`;
+  }
+  function step(g) {
+    const s = g.steps[at.i];
+    const last = at.i === g.steps.length - 1;
+    main.innerHTML = `<div class="gd-in gd-step"><div class="gd-prog" role="img" aria-label="第 ${at.i + 1} 步，共 ${g.steps.length} 步">${g.steps.map((_, i) => `<i${i <= at.i ? ' class="on"' : ''}></i>`).join('')}</div>
+      <div class="gd-head"><p>${esc(g.name)}，第 ${at.i + 1} 步</p><h2>${esc(s.step)}</h2></div>
+      <div class="gd-song"><div class="gd-player"></div><h4>${esc(s.title)}</h4><small>${esc(about(s))}</small><small>${link(s.url, outside(s.url))}</small></div>
+      <div class="gd-listen"><h3>邊聽邊找</h3><p>${esc(s.listen)}</p></div></div>
+      ${nav([['cover', '全部步驟', 'gd-narrow'], ['prev', '上一步', at.i ? '' : 'gd-first']], ['next', last ? '聽完了' : '下一步'])}`;
+    play();
+  }
+  function play() {
+    const box = main.querySelector('.gd-player');
+    if (!box) return;
+    const { play: p } = entryData().steps[at.i];
+    if (window.FP_EMBED.render(box, p, { dark: app().theme() === 'dark' })) return;
+    box.hidden = false;
+    box.innerHTML = '<p class="gd-off">沒有網路，連上後就能聽</p>';
+  }
+  addEventListener('online', () => { if (!el.hidden && at.view === 'step' && main.querySelector('.gd-off')) play(); });
+
+  const HOME = { acts: '回到陣容', mine: '回到我的' };
+  function done(g) {
+    const show = app().showOf(g.name);
+    const on = show && app().picked(show.id);
+    main.innerHTML = `<div class="gd-in gd-done"><h2>你現在認識<br>${esc(g.name)}&nbsp;了</h2>
+      ${show ? `<p class="gd-one">${on ? '已經在「我的」裡了。' : window.FP_EVENT.tryout ? '加入我的，時間公布後就知道有沒有撞場。' : '加入我的，就知道有沒有撞場。'}</p>
+      <button type="button" class="gd-pick${on ? ' on' : ''}" data-gd="pick">${on ? '移除' : '加入我的'}</button>` : ''}
+      ${g.more.length ? `<h3>還想聽</h3><div class="gd-next">${g.more.map((m) => { const body = `<b>${esc(m.title)}</b><small>${esc([m.kind, m.note].filter(Boolean).join('，'))}</small>`; return m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${body}</a>` : `<div>${body}</div>`; }).join('')}</div>` : ''}
+      <div class="gd-narrow">${more(g)}</div></div>${nav([['cover', '全部步驟', 'gd-narrow']], ['home', HOME[app().view()] || '回到時間表'])}`;
+  }
+  function list() {
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">認識演出者</h2><p class="gd-one">一步一步聽，聽完就認識了。</p>
+      <h3>可以開始了</h3><div class="gd-list">${DATA.list.map((g) => { const n = heard(g); return `<button type="button" data-gd="guide" data-id="${g.id}"><span><b>${esc(g.name)}</b><small>${esc(g.oneLine)}</small></span><small>${!n ? '' : n < g.steps ? `聽到第 ${n} 步` : '聽完了'}</small></button>`; }).join('')}</div>
+      ${DATA.next.length ? `<h3>接下來</h3><p class="gd-note">照公布順序陸續加入。</p><div class="gd-soon">${DATA.next.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}</div>${nav([['back', '返回']])}`;
+    main.innerHTML = '';
+  }
+
+  const entryData = () => loaded.get(at.id);
+  // Fills both panes. Going back to the cover takes the player away on a phone, where it would play on unseen.
+  function show(view, i = at.i) {
+    Object.assign(at, { view, i });
+    el.dataset.view = view;
+    if (view === 'list') list();
+    else {
+      const g = entryData();
+      cover(g);
+      if (view === 'done') done(g);
+      else if (view === 'step' || wide()) step(g);
+      else main.innerHTML = '';
+    }
+    el.querySelectorAll('.gd-in').forEach((p) => { p.scrollTop = 0; });
+    el.focus({ preventScroll: true });
+  }
+  const wide = () => matchMedia('(min-width: 1000px) and (min-height: 600px)').matches;
+
+  async function load(id) {
+    if (loaded.has(id)) return true;
+    const res = await fetch(`guides/${id}.json`);
+    if (!res.ok) throw new Error(`guides/${id}.json: ${res.status}`);
+    loaded.set(id, await res.json());
+    return true;
+  }
+  async function openGuide(id) {
+    const g = entry(id);
+    if (!g) return;
+    Object.assign(at, { id, i: 0 });
+    el.setAttribute('aria-labelledby', 'gdTitle');
+    el.dataset.view = 'cover';
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(g.name)}</h2><p class="gd-one">${esc(g.oneLine)}</p></div>${nav([['back', '返回']])}`;
+    main.innerHTML = '';
+    appear();
+    try {
+      await load(id);
+    } catch (e) {
+      console.error('[fp] guide not loaded', e);
+      if (at.id === id && !el.hidden) side.innerHTML = side.innerHTML.replace(/<\/p><\/div>/, '</p><p class="gd-note">這份指南沒有載入成功，請連上網路再試一次。</p></div>').replace(/<\/div>$/, '<button type="button" class="gd-go" data-gd="retry">再試一次</button></div>');
+      return;
+    }
+    if (at.id !== id || el.hidden) return; // left before it arrived
+    const n = heard(g);
+    at.i = n < g.steps ? n : 0;
+    show('cover');
+  }
+  function appear() {
+    el.hidden = false;
+    document.querySelector('.app').inert = true;
+    el.focus({ preventScroll: true });
+  }
+  function close(goBack) {
+    el.hidden = true;
+    side.innerHTML = '';
+    main.innerHTML = ''; // and the player with it
+    at.id = null;
+    document.querySelector('.app').inert = false;
+    const { back, opener } = at;
+    at.back = null;
+    if (goBack && back) back();
+    else if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+  }
+  function back() {
+    if (at.view !== 'list' && at.list) { at.id = null; show('list'); return; }
+    close(true);
+  }
+
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gd]');
+    if (!b) return;
+    const g = entryData();
+    const act = b.dataset.gd;
+    if (act === 'back') back();
+    else if (act === 'retry') openGuide(at.id);
+    else if (act === 'guide') openGuide(b.dataset.id);
+    else if (act === 'home') close(false);
+    else if (act === 'cover') show('cover');
+    else if (act === 'step') show('step', Number(b.dataset.i));
+    else if (act === 'start') { const n = heard(g); show('step', n < g.steps.length ? n : 0); }
+    else if (act === 'prev') { if (at.i) show('step', at.i - 1); else show('cover'); }
+    else if (act === 'next') {
+      hear(g, at.i + 1);
+      if (at.i === g.steps.length - 1) show('done'); else show('step', at.i + 1);
+    } else if (act === 'pick') {
+      const s = app().showOf(g.name);
+      app().pick(s.id, !app().picked(s.id));
+      const top = main.querySelector('.gd-in').scrollTop;
+      done(g);
+      main.querySelector('.gd-in').scrollTop = top;
+      main.querySelector('.gd-pick').focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || el.hidden) return;
+    e.stopPropagation();
+    back();
+  }, true);
+
+  // back: what 返回 goes to instead of the page (the card it was opened from).
+  const from = (o = {}) => Object.assign(at, { back: o.back || null, opener: o.opener || null, list: !!o.list });
+  window.FP_GUIDE = {
+    of, label, button,
+    newest: DATA.list[0],
+    count: DATA.list.length,
+    open(id, o) { from(o); openGuide(id); },
+    openList(o) { from({ ...o, list: true }); appear(); show('list'); },
+  };
+})();

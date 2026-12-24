@@ -1,0 +1,96 @@
+// The step-by-step guides to an act (events/<slug>/data/guides.json, website only): checks them for validate.mjs and
+// turns each into the small file the page loads when someone opens it (core/guide.js).
+// The file keeps the format it is written in (CLAUDE.md, 「認識演出者」): { queue: [names], lessons: [guide] }, newest last.
+
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+// What a step plays: { youtube } or { spotifyAlbum }, as core/embed.js takes it. Null: not something that plays in the page.
+export function playerOf(url) {
+  const yt = /^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&].*)?$/.exec(url || '');
+  if (yt) return { youtube: yt[1] };
+  const album = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?album\/([A-Za-z0-9]{22})(?:\?.*)?$/.exec(url || '');
+  return album ? { spotifyAlbum: album[1] } : null;
+}
+
+// The performer a guide is about, as this site writes the name: "洪榮宏 Chris Hung" is 洪榮宏 here.
+// names: every performer and billing of the event.
+export function guideName(name, names) {
+  return names.has(name) ? name : [...names].filter((n) => name.startsWith(`${n} `)).sort((a, b) => b.length - a.length)[0] || '';
+}
+
+// "〈どうしよう〉官方 MV（2018）" → 〈どうしよう〉, 官方 MV, 2018
+function work(title) {
+  const m = /^(.*?)(?:（([^（）]*)）)?$/.exec(title.trim());
+  const kind = /\s*((?:官方|動畫) MV)$/.exec(m[1]);
+  return { title: m[1].replace(/\s*(?:官方|動畫) MV$/, '').replace(/^專輯/, '').trim(), kind: kind?.[1] || '', year: /^\d{4}/.exec(m[2] || '')?.[0] || '' };
+}
+const KINDS = { MV: '官方 MV', 現場: '現場影像', 專輯: '專輯' };
+
+// Every sentence of a guide that a visitor can read, with where it is.
+function* texts(v, at) {
+  if (typeof v === 'string') yield [at, v];
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!['id', 'url', 'src', 'q'].includes(k)) yield* texts(x, at ? `${at}.${k}` : k);
+}
+
+export function checkGuides({ guides, names, err }) {
+  if (!guides) return;
+  if (!Array.isArray(guides.lessons) || !guides.lessons.length) { err('guides.json: lessons 要是陣列，至少一份指南（沒有就刪掉這個檔案）'); return; }
+  if (guides.queue !== undefined && (!Array.isArray(guides.queue) || guides.queue.some((n) => typeof n !== 'string'))) err('guides.json: queue 要是名稱的陣列');
+  const ids = new Set();
+  for (const g of guides.lessons) {
+    const at = `guides.json "${g?.name || g?.id || '?'}"`;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(g.id || '')) { err(`${at}: id 要是小寫英文、數字和連字號（會變成檔名）`); continue; }
+    if (ids.has(g.id)) err(`${at}: id "${g.id}" 重複`);
+    ids.add(g.id);
+    if (!g.name || !guideName(g.name, names)) err(`${at}: 陣容裡沒有這個名字`);
+    if (!g.oneLine) err(`${at}: 缺少 oneLine（一句話介紹）`);
+    if (!Array.isArray(g.summary) || !g.summary.length) err(`${at}: 缺少 summary`);
+    if (!Array.isArray(g.route) || !g.route.length) err(`${at}: 缺少 route（一步一步聽什麼）`);
+    (g.route || []).forEach((r, i) => {
+      for (const k of ['step', 'title', 'kind', 'listen']) if (!r[k]) err(`${at}: 第 ${i + 1} 步缺少 ${k}`);
+      if (r.kind && !KINDS[r.kind]) err(`${at}: 第 ${i + 1} 步的 kind "${r.kind}" 要是 ${Object.keys(KINDS).join('、')}`);
+      if (!playerOf(r.url)) err(`${at}: 第 ${i + 1} 步的 url 要是 YouTube 影片或 Spotify 專輯`);
+    });
+    for (const m of g.more || []) if (m.url && !/^https:\/\//.test(m.url)) err(`${at}: more "${m.title}" 的 url 要是 https 網址`);
+    const srcs = Object.entries(g.srcs || {});
+    if (!srcs.length) err(`${at}: 沒有資料來源（srcs）`);
+    for (const [k, s] of srcs) if (!/^https:\/\//.test(s?.url || '')) err(`${at}: 來源 ${k} 要是 https 網址`);
+    for (const x of [...(g.love || []), ...(g.taiwan || [])]) if (x.src && !g.srcs?.[x.src]) err(`${at}: 來源 "${x.src}" 不在 srcs 裡`);
+    for (const u of [...srcs.map(([, s]) => s?.url), ...(g.route || []).map((r) => r.url), ...(g.more || []).map((m) => m.url)]) if (/(^|\.)streetvoice\.com$/.test(hostOf(u))) err(`${at}: 指南不引用吹音樂、街聲（${u}）`);
+    for (const [where, s] of texts(g, '')) if (s.includes('入坑')) err(`${at}: ${where} 有「入坑」，換一個說法（「${s.slice(0, 24)}…」）`);
+  }
+}
+
+// day1: the festival's first day, YYYY-MM-DD: 來台演出 lists the shows before it, not the festival itself.
+export function guideFiles({ guides, names, day1 = '9999' }) {
+  if (!guides) return null;
+  const files = guides.lessons.map((g) => {
+    const src = (k) => g.srcs?.[k]?.url;
+    const shows = (g.taiwan || []).flatMap((x) => {
+      const d = /^(\d{4})\/(\d{1,2})(?:\/(\d{1,2}))?/.exec(x.d || '');
+      return d && [d[1], d[2].padStart(2, '0'), (d[3] || '1').padStart(2, '0')].join('-') < day1 ? [{ d: x.d, t: x.t, src: src(x.src) }] : [];
+    });
+    return {
+      id: g.id, name: guideName(g.name, names), oneLine: g.oneLine, summary: g.summary,
+      steps: g.route.map((r) => {
+        const w = work(r.title);
+        return { step: r.step, title: w.title, kind: w.kind || KINDS[r.kind], year: w.year, by: r.by, url: r.url, play: playerOf(r.url), listen: r.listen };
+      }),
+      more: (g.more || []).map((m) => { const w = work(m.title); return { title: w.title, kind: w.kind, note: m.note, url: m.url || undefined }; }),
+      love: (g.love || []).map((x) => ({ h: x.h, t: x.t, who: x.who, src: src(x.src) })),
+      shows,
+      genres: g.music?.genres || [], music: g.music?.text || '', chartNote: g.music?.chart?.length ? g.music.chartNote : undefined, chart: g.music?.chart || [],
+      members: g.facts?.members || [],
+      sources: [...new Set(Object.values(g.srcs || {}).map((s) => s.url))],
+    };
+  });
+  const done = new Set(guides.lessons.map((g) => g.name));
+  return {
+    files,
+    // In the page from the start: enough for the buttons and the list of guides. Newest first.
+    index: {
+      list: files.map(({ id, name, oneLine, steps }) => ({ id, name, oneLine, steps: steps.length })).reverse(),
+      next: (guides.queue || []).filter((n) => !done.has(n)).slice(0, 5),
+    },
+  };
+}

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEvent } from './validate.mjs';
+import { playerOf } from './lib/guides.mjs';
 
 const UA = { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'accept-language': 'en' };
 export const get = async (url, opts = {}) => {
@@ -94,6 +95,12 @@ async function check(name, entry, key, id) {
     const ch = page.match(/"channelId":"(UC[A-Za-z0-9_-]{22})"/)?.[1];
     if (want && ch && ch !== want) warn(`不在藝人自己的頻道，在「${meta.author_name}」`);
     if (!want) warn('沒有 YouTube 頻道連結可以比對');
+  } else if (key === 'spotifyAlbum') {
+    const o = await json(`https://open.spotify.com/oembed?url=https://open.spotify.com/album/${id}`);
+    if (!o) { err('Spotify 找不到這張專輯'); return out; }
+    out.got = String(o.title || '');
+    out.by = /"subtitle":"([^"]*)"/.exec(await text(`https://open.spotify.com/embed/album/${id}`))?.[1] || '';
+    if (!sameTitle(name, out.by)) warn(`專輯的演出者是「${out.by || '不明'}」`);
   } else {
     return null; // podcasts and StreetVoice: nothing to compare against
   }
@@ -102,11 +109,18 @@ async function check(name, entry, key, id) {
 }
 
 export async function checkEmbeds(slug) {
-  const { artists, lineup } = loadEvent(slug);
+  const { artists, lineup, guides } = loadEvent(slug);
   // The channel the festival links to, for an act still on its lineup page (data/lineup.json).
   const listed = new Map(lineup.map((a) => [a.name, a.links?.youtube]));
   const withChannel = (name, a) => (a.links?.youtube || !listed.get(name) ? a : { ...a, links: { ...a.links, youtube: listed.get(name) } });
   const jobs = Object.entries(artists).flatMap(([name, a]) => Object.entries(a.embeds || {}).map(([k, id]) => () => check(name, withChannel(name, a), k, id)));
+  // The steps of the guides (data/guides.json), against the same act's accounts.
+  for (const g of guides?.lessons || []) {
+    for (const r of g.route) {
+      const [k, id] = Object.entries(playerOf(r.url) || {})[0] || [];
+      if (k) jobs.push(() => check(g.name, withChannel(g.name, artists[g.name] || {}), k, id));
+    }
+  }
   const results = [];
   let next = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {

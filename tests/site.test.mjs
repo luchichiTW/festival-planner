@@ -139,7 +139,7 @@ test('no page calls itself unofficial — not the homepage, privacy page, llms.t
   process.env.FP_BUILD = 'copy-check';
   try { for (const s of listEvents()) build(s, { out: tmp, artifactOut: tmp + '-art' }); } finally { delete process.env.FP_BUILD; }
   const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(d, e.name)) : /\.(html|md|js|txt|xml|json|webmanifest)$/.test(e.name) ? [path.join(d, e.name)] : []));
-  const said = (f) => fs.readFileSync(f, 'utf8').split('\n').filter((l) => /非官方|unofficial/i.test(l));
+  const said = (f) => fs.readFileSync(f, 'utf8').replace('"UNOFFICIAL"', '') /* an album by THE ORAL CIGARETTES, in its guide */.split('\n').filter((l) => /非官方|unofficial/i.test(l));
   const hits = [...files(out), ...files(tmp)].filter((f) => said(f).length).map((f) => [path.relative(f.startsWith(out) ? out : tmp, f), said(f)]);
   fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(tmp + '-art', { recursive: true, force: true });
   // The one exception (Chi, 2026-11-20): a page of the lineup before the timetable says so in its footer, with the

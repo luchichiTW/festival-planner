@@ -1,6 +1,9 @@
 /* Service worker for one event, scope /<slug>/: the planner, or the lineup page before the timetable is out.
    scripts/build.mjs fills in the __PLACEHOLDERS__.
-   - Install: download every file of this version into its own cache. Nothing switches until all of it is there.
+   - Install: put every file of this version into its own cache, each checked against what the build made. Nothing
+     switches until all of it is there. A deploy takes about a minute to reach every server, so a file can still come
+     back as the version before: that one is refused and asked for again on the next open. Files that did not change
+     are taken from this phone's older copy, and what has arrived is kept, so nothing is downloaded twice.
    - Page (HTML): from this version's cache at once, whatever the network is doing. A version's page never changes,
      so the network has nothing newer to give it; a new deploy is a new sw.js, checked in the background on every
      open, downloaded whole, and switched in later (below). Not cached (the cache was cleared) → the network.
@@ -11,12 +14,46 @@
 const VERSION = '__VERSION__'; // a new build changes this file, which is how the browser sees a new version
 const CACHE = '__CACHE__';
 const PREFIX = '__PREFIX__';
-const FILES = __FILES__;
+const FILES = __FILES__; // file → sha256; null: the page itself
 const SHELL = new URL('./', self.location).href;
 const SCOPE_PATH = new URL('./', self.location).pathname;
 
+const sha256 = async (buf) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((x) => x.toString(16).padStart(2, '0')).join('');
+// Is this response the file of this version? The page is told by the version it carries, not by its hash: Cloudflare
+// adds its own markup to HTML on the way, different every time.
+async function isThisVersion(res, hash) {
+  if (!res || !res.ok) return false;
+  const copy = res.clone();
+  if (hash === null) return (await copy.text()).includes(`<meta name="fp-build" content="${VERSION}">`);
+  return (await sha256(await copy.arrayBuffer())) === hash;
+}
+
+async function store(cache, older, file, hash) {
+  if (await isThisVersion(await cache.match(file), hash)) return; // arrived in an earlier try
+  if (hash !== null) {
+    for (const c of older) {
+      const kept = await c.match(file);
+      if (await isThisVersion(kept, hash)) { await cache.put(file, kept); return; }
+    }
+  }
+  const res = await fetch(new Request(file, { cache: 'reload' }));
+  if (!(await isThisVersion(res, hash))) throw new Error(`[fp] ${file} is not version ${VERSION} yet (${res.status})`);
+  await cache.put(file, res);
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))));
+  e.waitUntil((async () => {
+    const keys = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE);
+    const older = await Promise.all(keys.map((k) => caches.open(k)));
+    const cache = await caches.open(CACHE);
+    // Every file is tried even when one fails: the rest is kept for the next open.
+    const tried = await Promise.allSettled(Object.entries(FILES).map(([file, hash]) => store(cache, older, file, hash)));
+    const failed = tried.filter((t) => t.status === 'rejected').map((t) => t.reason);
+    if (failed.length) {
+      console.warn('[fp] this version is not complete yet; tried again on the next open', failed);
+      throw failed[0];
+    }
+  })());
 });
 
 self.addEventListener('activate', (e) => {

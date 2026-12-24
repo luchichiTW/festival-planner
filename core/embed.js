@@ -6,6 +6,7 @@
   const PLATFORMS = [
     ['spotify', 'Spotify'],
     ['spotifyTrack', 'Spotify'],
+    ['spotifyAlbum', 'Spotify'], // one album: the last step of a guide (core/guide.js)
     ['spotifyPodcast', 'Podcast'],
     ['appleMusic', 'Apple Music'],
     ['appleMusicSong', 'Apple Music'],
@@ -17,6 +18,7 @@
     switch (platform) {
       case 'spotify': return `https://open.spotify.com/embed/artist/${enc(id)}?utm_source=generator&theme=${dark ? 0 : 1}`;
       case 'spotifyTrack': return `https://open.spotify.com/embed/track/${enc(id)}?utm_source=generator&theme=${dark ? 0 : 1}`;
+      case 'spotifyAlbum': return `https://open.spotify.com/embed/album/${enc(id)}?utm_source=generator&theme=${dark ? 0 : 1}`;
       case 'spotifyPodcast': return `https://open.spotify.com/embed/show/${enc(id)}?utm_source=generator&theme=${dark ? 0 : 1}`;
       case 'appleMusic': return `https://embed.music.apple.com/tw/album/${enc(id)}?app=music&theme=${dark ? 'dark' : 'light'}`;
       case 'appleMusicSong': { // "<album id>?i=<song id>", the way Apple Music links to one song on its album
