@@ -20,7 +20,8 @@ test('a guide is checked: act, steps that play in the page, sources, no 吹音�
     ['id as a file name', (g) => { g.id = 'Tempalay!'; }, /id 要是小寫英文/],
     ['a step that is not a video or an album', (g) => { g.route[0].url = 'https://example.com/a'; }, /第 1 步的 url/],
     ['kind', (g) => { g.route[1].kind = 'Live'; }, /第 2 步的 kind "Live"/],
-    ['no steps', (g) => { g.route = []; }, /缺少 route/],
+    ['no steps at all', (g) => { delete g.route; }, /缺少 route/],
+    ['no steps, but a first song', (g) => { g.route = []; g.first = { title: 'x' }; }, /route 是空的，first 也要是 null/],
     ['StreetVoice as a source', (g) => { g.srcs.x = { name: '吹音樂', url: 'https://blow.streetvoice.com/1/' }; }, /不引用吹音樂/],
     ['the word', (g) => { g.why[0].t = '很多人的入坑曲'; }, /why\.0\.t 有「入坑」/],
     ['the other word', (g) => { g.oneLine = '好入口的三人組'; }, /oneLine 有「好入口」/],
@@ -28,6 +29,8 @@ test('a guide is checked: act, steps that play in the page, sources, no 吹音�
     ['a ranking', (g) => { g.summary[1] = '專輯拿到第 8 名'; }, /summary\.1 寫了排名/],
     ['a chart', (g) => { g.music.chart = [['A', '2020', 1]]; }, /不放名次圖表/],
     ['a source nobody listed', (g) => { g.love[0].src = 'nope'; }, /來源 "nope" 不在 srcs 裡/],
+    ['made by fans, and not said', (g) => { g.srcs.x = { name: 'Kpop Profiles', url: 'https://kprofiles.com/a/' }; }, /樂迷整理的來源，要寫 unsure/],
+    ['unsure without a reason', (g) => { g.unsure = ' '; }, /unsure 要寫出哪裡不確定/],
     ['no sources', (g) => { g.srcs = {}; }, /沒有資料來源/],
   ];
   for (const [name, breakIt, expected] of cases) {
@@ -39,6 +42,16 @@ test('a guide is checked: act, steps that play in the page, sources, no 吹音�
   const said = (listen) => { const e = one(); e.guides.lessons[0].route[0].listen = listen; return validate(e).errors; };
   assert.deepEqual(said('迷你專輯，收錄〈若是我回頭來牽你的手〉和《注意》。'), [], 'a mini album and the names of works are not talking to anyone');
   assert.match(said('〈歌〉是給你的。').join(), /有「你」/);
+  // An act without official videos of its own: only the introduction (陰式搖滾 Radiohand, 黑狼).
+  const none = one();
+  Object.assign(none.guides.lessons[0], { route: [], first: null, more: [] });
+  assert.deepEqual(validate(none).errors, []);
+  assert.deepEqual((({ files, index }) => [files[0].steps, index.list[0].steps])(guideFiles({ guides: none.guides, names: NAMES })), [[], 0]);
+  const unsure = one();
+  unsure.guides.lessons[0].unsure = '成員來自樂迷整理的網站。';
+  unsure.guides.lessons[0].srcs.x = { name: 'Kpop Profiles', url: 'https://kprofiles.com/a/' };
+  assert.deepEqual(validate(unsure).errors, []);
+  assert.deepEqual((({ files, index }) => [files[0].unsure, index.list[0].unsure])(guideFiles({ guides: unsure.guides, names: NAMES })), ['成員來自樂迷整理的網站。', true]);
   const twice = one();
   twice.guides.lessons.push(twice.guides.lessons[0]);
   assert.ok(validate(twice).errors.some((x) => /重複/.test(x)));
@@ -64,6 +77,10 @@ test('a guide’s file: only what is shown, shows in Taiwan only when there are 
   const audio = clone(g);
   Object.assign(audio.route[0], { title: '〈一支小雨傘〉官方音訊（1982）', kind: '音訊' }); // a record company's upload with only the cover
   assert.deepEqual((({ title, kind, year }) => [title, kind, year])(guideFiles({ guides: { lessons: [audio] }, names: NAMES }).files[0].steps[0]), ['〈一支小雨傘〉', '官方音訊', '1982']);
+  const other = clone(g);
+  Object.assign(other.route[0], { title: 'EP《GO MODE》（2022）', kind: 'EP' });
+  Object.assign(other.route[1], { title: '〈Inception〉（2024）', kind: '影片' }); // official, neither an MV nor only a cover
+  assert.deepEqual(guideFiles({ guides: { lessons: [other] }, names: NAMES }).files[0].steps.slice(0, 2).map((s) => [s.title, s.kind, s.year]), [['《GO MODE》', 'EP', '2022'], ['〈Inception〉', '官方影片', '2024']]);
   assert.deepEqual([f.steps[4].title, f.steps[4].play], ['《((ika))》', { spotifyAlbum: '46yFYGF7mbFCnwQbMgetRp' }]);
   assert.deepEqual(f.shows.map((s) => s.d), ['2018/12/16', '2019/5/22']);
   assert.doesNotMatch(JSON.stringify(f), /目前查不到|かっこいいけれど/, 'no notes on what was not found, no quotes in Japanese');
@@ -85,7 +102,8 @@ test('the site: one file per guide in the offline copy, the newest first in the 
     const win = {};
     vm.runInNewContext(read('megaport2027', 'data.js'), { window: win });
     assert.deepEqual([...win.FP_GUIDES.list].map((g) => g.id), lessons.map((g) => g.id).reverse());
-    assert.ok(![...win.FP_GUIDES.next].some((n) => lessons.some((g) => g.name === n)) && queue.includes(win.FP_GUIDES.next[0]));
+    assert.ok(![...win.FP_GUIDES.next].some((n) => lessons.some((g) => g.name === n)) && [...win.FP_GUIDES.next].every((n) => queue.includes(n)));
+    assert.equal(win.FP_GUIDES.next.length, Math.min(5, queue.filter((n) => !lessons.some((g) => g.name === n)).length));
     for (const g of lessons) {
       assert.ok(read('megaport2027', 'sw.js').includes(`"guides/${g.id}.json"`), g.id);
       assert.equal(JSON.parse(read('megaport2027', `guides/${g.id}.json`)).steps.length, g.route.length);

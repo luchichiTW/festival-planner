@@ -1,4 +1,5 @@
 // Test helpers shared by several test files (not a test file itself: npm test runs tests/*.test.mjs).
+import { guideName } from '../scripts/lib/guides.mjs';
 import { loadEvent } from '../scripts/validate.mjs';
 
 // No event is waiting for its announcement right now: tests turn megaport2027 back into one, under any slug.
@@ -21,7 +22,9 @@ export function lineupEvent() {
   const { embeds, ...features } = event.features;
   e.event = { ...event, features, demo: 'vagabond2026' };
   e.tryout = [];
-  e.artists = Object.fromEntries(Object.entries(e.artists).filter(([n]) => e.lineup.some((a) => a.name === n)));
+  const names = new Set(e.lineup.map((a) => a.name));
+  e.artists = Object.fromEntries(Object.entries(e.artists).filter(([n]) => names.has(n)));
+  if (e.guides) e.guides.lessons = e.guides.lessons.filter((g) => guideName(g.name, names)); // some acts are only in the sample layout
   return e;
 }
 

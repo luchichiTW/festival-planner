@@ -98,8 +98,10 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 ### 認識演出者（`data/guides.json`）
 
-- 格式：`{ "queue": [公布順序的名稱], "lessons": [一組一份] }`，最新的放最後面，陣容最上面只放最新的一份，其他從「全部」進去。每份有 `id`、`name`、`oneLine`、`summary`、`route`（每一步的 `step`、`title`、`url`、`by`、`kind`：MV／音訊／現場／專輯、`listen`）、`more`、`love`、`taiwan`、`music`、`facts`、`srcs`。
+- 格式：`{ "queue": [公布順序的名稱], "lessons": [一組一份] }`，最新的放最後面，陣容最上面只放最新的一份，其他從「全部」進去。每份有 `id`、`name`、`oneLine`、`summary`、`route`（每一步的 `step`、`title`、`url`、`by`、`kind`：MV／音訊／現場／影片／專輯／EP、`listen`）、`more`、`love`、`taiwan`、`music`、`facts`、`srcs`。
 - 入口是「不認識？」：卡片的介紹後面（有指南的演出者才有），和陣容最上面。
+- 查不到本人的官方作品時，`route` 放空陣列、`first` 放 `null`：頁面只有介紹和結尾，按鈕是「看完了」。
+- `unsure`（選用）：這一組有內容無法完全確認時，寫哪裡不確定、為什麼。整份指南的每個畫面都用橘色字標「資料未完全確認」，介紹頁寫出原因，「全部」清單也標。有樂迷整理的來源（kprofiles.com）沒寫 `unsure`，validate 會擋。
 - 沒有的段落就不顯示。`taiwan` 只放有日期、在這次音樂祭之前的來台演出；`first`、`why`、`q`、`taiwanNote` 不顯示。
 - 每一步要能在頁面裡播放：YouTube 影片（官方頻道）或 Spotify 專輯。放之前跑 `node scripts/check-embeds.mjs <slug>`。
 - validate 會擋：陣容裡沒有的名字、不能播放的連結、沒有來源、引用吹音樂或街聲、內文出現「入坑」「好入口」（只有陣容那一區的標題叫「入坑指南」）。

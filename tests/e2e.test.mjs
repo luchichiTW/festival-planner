@@ -3057,11 +3057,12 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     assert.equal(await text('.gd-in-acts h2'), '入坑指南');
     assert.equal(await text('.gd-row b'), nameOf(newest));
     // Only an act with a guide has the button, and it comes after the intro.
-    const without = (await page.eval(() => [...document.querySelectorAll('.act b')].map((b) => b.textContent))).find((n) => !lessons.some((l) => nameOf(l) === n));
+    const without = lessons.find((l) => l.id === 'hump-back').name; // every act may have one: this one's is taken out for a moment
+    await page.eval((n) => { const { list } = window.FP_GUIDES; window.__kept = [list.findIndex((x) => x.name === n), list.find((x) => x.name === n)]; list.splice(window.__kept[0], 1); }, without);
     await card(without);
     await cardOpen();
     assert.equal(await page.eval(() => document.querySelector('.lp-card .gd-open')), null);
-    await page.eval(() => document.querySelector('[data-lp="close"]').click());
+    await page.eval(() => { window.FP_GUIDES.list.splice(window.__kept[0], 0, window.__kept[1]); document.querySelector('[data-lp="close"]').click(); });
     await page.until(() => document.getElementById('lpCard').hidden);
     await card(g.name);
     await cardOpen();
@@ -3143,6 +3144,89 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await page.until(() => document.querySelectorAll('#grid .block').length > 0);
     await click('#tabActs');
     assert.equal(await page.eval(() => document.querySelectorAll('.gd-row, .gd-open').length), 0);
+  } finally {
+    await page.eval(() => localStorage.clear()).catch(() => {});
+    await closePage(page);
+    await edge.close();
+  }
+});
+
+test('認識演出者: an act without works of its own has only the introduction, on a phone and on a wide screen', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-none');
+  release2027(root, 'e2e-gn', 'gn');
+  const { lessons } = loadEvent('megaport2027').guides;
+  const g = lessons.find((l) => !l.route.length);
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  try {
+    const click = (sel) => page.eval((q) => { const e = document.querySelector(q); if (!e) throw new Error(`no ${q}`); e.click(); }, sel);
+    const text = (sel) => page.eval((q) => document.querySelector(q)?.textContent.trim(), sel);
+    const row = `[data-gd="guide"][data-id="${g.id}"]`;
+    const enter = async () => { await click('#tabActs'); await click('[data-guides]'); await click(row); await page.until(() => document.querySelector('.gd-src')); };
+    await enter();
+    assert.equal(await page.eval(() => document.querySelectorAll('.gd-steps, .gd-player').length), 0);
+    assert.doesNotMatch(await text('.gd-side'), /一步一步聽|開始聽/);
+    assert.equal(await text('[data-gd="start"]'), '看完了');
+    await click('[data-gd="start"]');
+    assert.match(await text('.gd-done h2'), /^你現在認識/);
+    assert.equal(await text('.gd-pick'), '加入我的');
+    await click('[data-gd="cover"]'); // and back to the introduction
+    assert.equal(await text('[data-gd="start"]'), '看完了');
+    await click('[data-gd="back"]');
+    assert.equal(await text(`${row} > small`), '看過了');
+    // A reload on its last screen comes back to it.
+    await click(row);
+    await page.until(() => document.querySelector('[data-gd="start"]'));
+    await click('[data-gd="start"]');
+    await page.reload();
+    await page.until(() => document.querySelector('.gd-done h2'));
+    // Wide: the introduction on the left, adding the act on the right.
+    await page.eval(() => { localStorage.removeItem('fp:megaport2027:guide'); sessionStorage.clear(); });
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await page.reload();
+    await page.until(() => document.querySelectorAll('#grid .block').length > 0);
+    await enter();
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.gd-src, .gd-pick')].map((e) => e.getClientRects().length > 0)), [true, true]);
+    assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:guide'))), { [g.id]: 1 });
+  } finally {
+    await page.eval(() => localStorage.clear()).catch(() => {});
+    await closePage(page);
+    await edge.close();
+  }
+});
+
+test('認識演出者: a guide that could not be fully confirmed says so in orange on every screen', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-unsure');
+  release2027(root, 'e2e-gu', 'gu');
+  const { lessons } = loadEvent('megaport2027').guides;
+  const g = lessons.find((l) => l.unsure && l.route.length);
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  try {
+    const click = (sel) => page.eval((q) => { document.querySelector(q).click(); }, sel);
+    const said = () => page.eval(() => [...document.querySelectorAll('.gd-pane .gd-unsure')].filter((e) => e.getClientRects().length).map((e) => e.textContent));
+    await click('#tabActs');
+    await click('[data-guides]');
+    assert.equal(await page.eval(() => document.querySelectorAll('.gd-list .gd-unsure').length), lessons.filter((l) => l.unsure).length);
+    await click(`[data-gd="guide"][data-id="${g.id}"]`);
+    await page.until(() => document.querySelector('[data-gd="start"]'));
+    assert.deepEqual(await said(), [`資料未完全確認${g.unsure}`]);
+    // Readable on the page's own colour, in both themes.
+    for (const theme of ['light', 'dark']) {
+      const ratio = await page.eval((t) => {
+        document.documentElement.dataset.theme = t;
+        const lum = (e, k) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e)[k]; c.fillRect(0, 0, 1, 1); const [r, g2, b] = [...c.getImageData(0, 0, 1, 1).data].map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g2 + 0.0722 * b; };
+        const [a, b] = [lum(document.querySelector('.gd-side .gd-unsure'), 'color'), lum(document.getElementById('gd'), 'backgroundColor')].sort((x, y) => y - x);
+        return (a + 0.05) / (b + 0.05);
+      }, theme);
+      assert.ok(ratio >= 4.5, `${theme}: ${ratio}`);
+    }
+    await click('[data-gd="start"]');
+    for (let i = 0; i < g.route.length; i++) {
+      assert.deepEqual(await said(), ['資料未完全確認'], `step ${i + 1}`);
+      await click('[data-gd="next"]');
+    }
+    assert.deepEqual(await said(), ['資料未完全確認'], 'the end');
   } finally {
     await page.eval(() => localStorage.clear()).catch(() => {});
     await closePage(page);

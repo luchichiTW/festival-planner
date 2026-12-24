@@ -18,6 +18,10 @@
 .gd .gd-one { margin-top: 4px; font-size: 17px; line-height: 25px; }
 .gd .gd-note, .gd .gd-src { color: var(--muted); }
 .gd-note { margin-top: 12px; }
+.gd .gd-unsure { margin-top: 10px; color: #C24E00; color: light-dark(#C24E00, #FF9F0A); } /* not fully confirmed (guide.js); the first is for older browsers */
+.gd small.gd-unsure { margin-top: 2px; }
+.gd-unsure b { font-size: 15px; }
+.gd-head .gd-unsure, .gd-done .gd-unsure { margin-top: 4px; }
 .gd h3 + .gd-note { margin-block: 0 8px; }
 .gd-sum { display: grid; gap: 10px; margin-top: 16px; }
 .gd .gd-src { margin-top: 20px; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }

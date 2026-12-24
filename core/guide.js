@@ -3,6 +3,7 @@
    screen to add the act. app.js puts the buttons on the card and at the top of 陣容; they open here.
    A guide is a small file of its own (guides/<id>.json), loaded when opened and part of the offline copy; only its
    players need a network. How far someone has listened stays on the phone (localStorage fp:<slug>:guide).
+   An act without official works to play has the introduction and the end screen only (steps is empty).
    The guides are written in Chinese only, so the English page does not offer them: no t() here.
    Wide screens show the cover and the step side by side (guide.css): both panes are always filled. */
 (() => {
@@ -16,7 +17,9 @@
   function heardAll() {
     try { return JSON.parse(app().store.get(KEY())) || {}; } catch (e) { console.warn('[fp] guide progress could not be read; starting over', e); return {}; }
   }
-  const heard = (g) => Math.min(Number(heardAll()[g.id]) || 0, g.steps.length ?? g.steps);
+  const songs = (g) => g.steps.length ?? g.steps; // the index holds only how many
+  const total = (g) => Math.max(songs(g), 1); // nothing to play: reading the introduction is the one step
+  const heard = (g) => Math.min(Number(heardAll()[g.id]) || 0, total(g));
   function hear(g, n) {
     if (n <= heard(g)) return;
     app().store.set(KEY(), JSON.stringify({ ...heardAll(), [g.id]: n }));
@@ -27,7 +30,7 @@
   function label(id) {
     const g = entry(id);
     const n = window.FP ? heard(g) : 0;
-    return !n ? '不認識？' : n < g.steps ? '繼續聽' : '再聽一次';
+    return !n ? '不認識？' : n < total(g) ? '繼續聽' : songs(g) ? '再聽一次' : '再看一次';
   }
   const button = (g) => `<button type="button" class="gd-open" data-guide="${g.id}"><span data-guide-label="${g.id}">${label(g.id)}</span></button>`;
 
@@ -68,19 +71,23 @@
     const now = at.view === 'step' ? at.i : -1;
     return `<ol class="gd-steps">${g.steps.map((s, i) => `<li><button type="button" data-gd="step" data-i="${i}"${i === now ? ' aria-current="step"' : ''}>${num(i + 1, i < n)}<span><b>${esc(s.step)}</b><small>${esc(s.title)}，${esc(s.kind)}</small></span></button></li>`).join('')}</ol>`;
   }
+  // Not all of it could be confirmed (guides.json "unsure"): said in orange on every screen of that guide, the reason on
+  // its first one. Words, not only a colour.
+  const UNSURE = '資料未完全確認';
+  const unsure = (g, why) => (g.unsure ? `<p class="gd-unsure"><b>${UNSURE}</b>${why ? esc(g.unsure) : ''}</p>` : '');
   function cover(g) {
     const n = heard(g);
-    const start = !n ? '開始聽' : n < g.steps.length ? `從第 ${n + 1} 步繼續` : '再聽一次';
-    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(g.name)}</h2><p class="gd-one">${esc(g.oneLine)}</p>
+    const start = !songs(g) ? '看完了' : !n ? '開始聽' : n < g.steps.length ? `從第 ${n + 1} 步繼續` : '再聽一次';
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(g.name)}</h2><p class="gd-one">${esc(g.oneLine)}</p>${unsure(g, true)}
       <div class="gd-sum">${g.summary.map((s) => `<p>${esc(s)}</p>`).join('')}</div>
-      <h3>一步一步聽</h3>${steps(g)}${more(g)}
+      ${songs(g) ? `<h3>一步一步聽</h3>${steps(g)}` : ''}${more(g)}
       <p class="gd-src">資料來源：${app().sourceLinks(g.sources)}</p></div>${nav([['back', '返回']], ['start', start])}`;
   }
   function step(g) {
     const s = g.steps[at.i];
     const last = at.i === g.steps.length - 1;
     main.innerHTML = `<div class="gd-in gd-step"><div class="gd-prog" role="img" aria-label="第 ${at.i + 1} 步，共 ${g.steps.length} 步">${g.steps.map((_, i) => `<i${i <= at.i ? ' class="on"' : ''}></i>`).join('')}</div>
-      <div class="gd-head"><p>${esc(g.name)}，第 ${at.i + 1} 步</p><h2>${esc(s.step)}</h2></div>
+      <div class="gd-head"><p>${esc(g.name)}，第 ${at.i + 1} 步</p><h2>${esc(s.step)}</h2>${unsure(g)}</div>
       <div class="gd-song"><div class="gd-player"></div><h4>${esc(s.title)}</h4><small>${esc(about(s))}</small><small>${link(s.url, outside(s.url))}</small></div>
       <div class="gd-listen"><h3>作品介紹</h3><p>${esc(s.listen)}</p></div></div>
       ${nav([['cover', '回介紹', 'gd-narrow'], ['prev', '上一步', at.i ? '' : 'gd-first']], ['next', last ? '聽完了' : '下一步'])}`;
@@ -100,15 +107,15 @@
   function done(g) {
     const show = app().showOf(g.name);
     const on = show && app().picked(show.id);
-    main.innerHTML = `<div class="gd-in gd-done"><h2>你現在認識<br>${esc(g.name)}${/[a-z0-9]$/i.test(g.name) ? '&nbsp;' : ''}了</h2>
+    main.innerHTML = `<div class="gd-in gd-done"><h2>你現在認識<br>${esc(g.name)}${/[a-z0-9]$/i.test(g.name) ? '&nbsp;' : ''}了</h2>${unsure(g)}
       ${show ? `<p class="gd-one">${on ? '已經在「我的」裡了。' : window.FP_EVENT.tryout ? '加入我的，時間公布後就知道有沒有撞場。' : '加入我的，就知道有沒有撞場。'}</p>
       <button type="button" class="gd-pick${on ? ' on' : ''}" data-gd="pick">${on ? '移除' : '加入我的'}</button>` : ''}
       ${g.more.length ? `<h3>其他作品</h3><div class="gd-next">${g.more.map((m) => { const body = `<b>${esc(m.title)}</b><small>${esc([m.kind, m.note].filter(Boolean).join('，'))}</small>`; return m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${body}</a>` : `<div>${body}</div>`; }).join('')}</div>` : ''}
       <div class="gd-narrow">${more(g)}</div></div>${nav([['cover', '回介紹', 'gd-narrow'], ['home', HOME[app().view()] || '回到時間表']])}`; // no big button: 下一步 was there, and one more tap would leave
   }
   function list() {
-    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">認識演出者</h2><p class="gd-one">每一組有介紹和幾首歌。</p>
-      <h3>可以開始了</h3><div class="gd-list">${DATA.list.map((g) => { const n = heard(g); return `<button type="button" data-gd="guide" data-id="${g.id}"><span><b>${esc(g.name)}</b><small>${esc(g.oneLine)}</small></span><small>${!n ? '' : n < g.steps ? `聽到第 ${n} 步` : '聽完了'}</small></button>`; }).join('')}</div>
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">認識演出者</h2><p class="gd-one">每一組有介紹，大多也有幾首歌。</p>
+      <h3>可以開始了</h3><div class="gd-list">${DATA.list.map((g) => { const n = heard(g); return `<button type="button" data-gd="guide" data-id="${g.id}"><span><b>${esc(g.name)}</b><small>${esc(g.oneLine)}</small>${g.unsure ? `<small class="gd-unsure">${UNSURE}</small>` : ''}</span><small>${!n ? '' : n < total(g) ? `聽到第 ${n} 步` : songs(g) ? '聽完了' : '看過了'}</small></button>`; }).join('')}</div>
       ${DATA.next.length ? `<h3>接下來</h3><p class="gd-note">照公布順序陸續加入。</p><div class="gd-soon">${DATA.next.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}</div>${nav([['back', '返回']])}`;
     main.innerHTML = '';
   }
@@ -122,6 +129,10 @@
     if (view === 'list') list();
     else {
       const g = entryData();
+      if (!songs(g)) { // no step to show: the end screen takes its place, beside the introduction on a wide screen
+        if (view === 'step' || wide()) view = el.dataset.view = at.view = 'done';
+        if (view === 'done') hear(g, 1);
+      }
       cover(g);
       if (view === 'done') done(g);
       else if (view === 'step' || wide()) step(g);
@@ -175,8 +186,8 @@
     }
     if (at.id !== id || el.hidden) return; // left before it arrived
     const n = heard(g);
-    at.i = n < g.steps ? n : 0;
-    if (to && to.i < g.steps) show(to.view, to.i); else show('cover');
+    at.i = n < songs(g) ? n : 0;
+    if (to && to.i < total(g)) show(to.view, to.i); else show('cover');
   }
   function appear() {
     el.hidden = false;
