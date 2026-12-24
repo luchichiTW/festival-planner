@@ -108,7 +108,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 ### 認識演出者（`data/guides.json`）
 
-- 格式：`{ "queue": [公布順序的名稱], "lessons": [一組一份] }`，最新的放最後面，陣容最上面只放最新的一份，其他從「全部」進去。每份有 `id`、`name`、`oneLine`、`summary`、`route`（每一步的 `step`、`title`、`url`、`by`、`kind`：MV／音訊／現場／影片／專輯／EP、`listen`）、`more`、`love`、`taiwan`、`music`、`facts`、`srcs`。
+- 格式：`{ "queue": [公布順序的名稱], "lessons": [一組一份] }`，最新的放最後面。陣容最上面放兩份（見下面），其他從「全部」進去：正在聽的排最上面（最後聽的在前），聽完的排最下面，不分區。文字不要讓人覺得每一組都要聽完：不寫「還沒聽」「聽完了」，也不寫完成幾組。每份有 `id`、`name`、`oneLine`、`summary`、`route`（每一步的 `step`、`title`、`url`、`by`、`kind`：MV／音訊／現場／影片／專輯／EP、`listen`）、`more`、`love`、`taiwan`、`music`、`facts`、`srcs`。
 - 入口是「不認識？」：卡片的介紹後面（有指南的演出者才有），和陣容最上面。
 - 查不到本人的官方作品時，`route` 放空陣列、`first` 放 `null`：頁面只有介紹和結尾，按鈕是「看完了」。
 - `unsure`（選用）：這一組有內容無法完全確認時，寫哪裡不確定、為什麼。整份指南的每個畫面都用橘色字標「資料未完全確認」，介紹頁寫出原因，「全部」清單也標。有樂迷整理的來源（kprofiles.com）沒寫 `unsure`，validate 會擋。
@@ -116,7 +116,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - 每一步要能在頁面裡播放：YouTube 影片（官方頻道）或 Spotify 專輯。放之前跑 `node scripts/check-embeds.mjs <slug>`。
 - validate 會擋：陣容裡沒有的名字、不能播放的連結、沒有來源、來源或連結是標明不能用的網站、內文出現「入坑」「好入口」（只有陣容那一區的標題叫「入坑指南」）。
 - 怎麼寫、怎麼匯入照 `.claude/skills/artist-guide`：只做客觀介紹、不引導、不寫排名、只用大家懂的詞。「只用大家本來就懂的詞，不自創」適用網站上所有文字。
-- build 把每份寫成 `guides/<id>.json`，打開才載入，也在離線檔案裡；播放器要有網路。聽到第幾步存在手機的 `fp:<slug>:guide`；開著的那一步存在 `sessionStorage`，頁面重新載入（例如換新版）會回到同一步。
+- build 把每份寫成 `guides/<id>.json`，打開才載入，也在離線檔案裡；播放器要有網路。聽到第幾步存在手機的 `fp:<slug>:guide`（最後聽的排最後，「陣容」最上面第一列用它）；第二列隨機挑一組還沒聽過的，上次挑的存在 `fp:<slug>:guide-drawn`，不連續挑同一組；開著的那一步存在 `sessionStorage`，頁面重新載入（例如換新版）會回到同一步。
 - 結尾畫面的右下角不放按鈕：「下一步」一直在那裡，連點會直接離開。
 
 ## 新增一個活動

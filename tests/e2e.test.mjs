@@ -2884,7 +2884,7 @@ test('megaport2027: the walkthrough’s example card looks like the real one, an
   const srv = await trySite();
   try {
     const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width: 390, height: 844, onboard: true, ua: UA.iphone });
-    await onStep(page, '先玩玩看怎麼排團');
+    await onStep(page, '先玩玩看怎麼排');
     await page.tap('#sheet [data-act="ob-next"]');
     await onStep(page, '長按查看表演者資訊');
     const look = await page.eval(() => { const m = document.querySelector('.ob-mock'); const css = (q) => getComputedStyle(m.querySelector(q)); return { stage: !!m.querySelector('.lp-top .stg'), old: !!m.querySelector('.pill, .lp-head'), centred: css('.lp-top').textAlign, dashed: css('.ob-play').borderTopStyle, border: getComputedStyle(m).borderTopWidth, ring: getComputedStyle(document.activeElement).outlineStyle, inSheet: document.getElementById('sheet').contains(document.activeElement) }; });
@@ -2965,7 +2965,7 @@ test('from the lineup page to the sample layout to the timetable: 想看 becomes
     await becomes(page, 'e2e-2');
     assert.deepEqual((await page.eval(saved)).picks.sort(), ['act-a0', 'act-the-hu']);
     assert.equal(await page.eval(() => caches.keys().then((k) => k.join())), 'fp-megaport2027-e2e-2', 'the lineup page’s copy is gone');
-    await onStep(page, '先玩玩看怎麼排團');
+    await onStep(page, '先玩玩看怎麼排');
     assert.match(await page.eval(() => document.getElementById('sheet').textContent), /陣容已公布，舞台、順序和時間都還沒公布/);
     for (let i = 0; i < 4 && !(await page.eval(() => document.getElementById('sheet').hidden)); i++) { await page.eval(() => document.querySelector('#sheet .primary').click()); await sleep(400); }
     await page.reload();
@@ -3112,6 +3112,151 @@ test('opened from the Home Screen for the first time: says it works offline once
   }
 });
 
+test('the bar under the map stands out from the page behind it, light and dark', { skip: SKIP }, async () => {
+  const { at } = await pictureServer();
+  const seen = async (url, slug, theme) => {
+    const page = await open(url, { theme, seed: { [`fp:${slug}:theme`]: theme } });
+    await page.eval(() => window.FP_MAP.open());
+    await page.until(() => !document.querySelector('.mv').hidden);
+    // How far each floating thing is from the page's colour, 0–255 on its strongest channel.
+    const r = await page.eval(() => {
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const px = (...layers) => { c.clearRect(0, 0, 1, 1); for (const l of layers) { c.fillStyle = l; c.fillRect(0, 0, 1, 1); } return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const back = getComputedStyle(document.querySelector('.mv')).backgroundColor;
+      const page = px(getComputedStyle(document.documentElement).getPropertyValue('--bg'), back);
+      return [...document.querySelectorAll('.mv-bar .tabbar, .mv-done, .mv-kept')].map((e) => Math.max(...px(getComputedStyle(document.documentElement).getPropertyValue('--bg'), back, getComputedStyle(e).backgroundColor).map((v, i) => Math.abs(v - page[i]))));
+    });
+    await closePage(page);
+    return r;
+  };
+  const e = loadEvent('megaport2027');
+  e.slug = 'mapdark';
+  e.guides = null;
+  e.event = { ...e.event, slug: 'mapdark', features: { ...e.event.features, homePath: false }, urls: { ...e.event.urls, site: 'https://chiparashi.tw/mapdark/' } };
+  e.venue = { images: [{ label: 'a', url: `${at}/a.png` }, { label: 'b', url: `${at}/b.png` }], links: [{ label: 'x', url: 'https://megaportfest.com/' }] };
+  const root = path.join(tmp, 'map-dark');
+  buildEvent(e, { out: root, artifactOut: `${root}-art` });
+  const srv = await serve({ root, port: 0 });
+  servers.push(srv);
+  for (const theme of ['dark', 'light']) {
+    const r = await seen(`http://127.0.0.1:${srv.port}/mapdark/`, 'mapdark', theme);
+    assert.ok(r.length === 3 && r.every((d) => d >= 12), `${theme}: ${r}`);
+  }
+});
+
+test('認識演出者: every guide listed with the ones being listened to first, the latest of them on top, and the finished ones last', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-order');
+  release2027(root, 'e2e-go', 'go');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  try {
+    const all = await page.eval(() => window.FP_GUIDES.list.map((g) => ({ id: g.id, n: g.steps.length ?? g.steps })));
+    const long = all.filter((g) => g.n > 2);
+    const shown = () => page.eval(() => {
+      window.FP_GUIDE.openList();
+      return [...document.querySelectorAll('.gd-list [data-gd="guide"]')].map((b) => b.dataset.id);
+    });
+    assert.deepEqual(await shown(), all.map((g) => g.id), 'nothing heard: as announced');
+    const [a, b, c] = [long[1], long[3], long[5]];
+    const read = all.find((g) => !g.n); // introduction only: read is finished
+    const finished = [a, read].filter(Boolean);
+    await page.eval((h) => localStorage.setItem('fp:megaport2027:guide', JSON.stringify(h)), { [c.id]: 2, [a.id]: a.n, ...(read && { [read.id]: 1 }), [b.id]: 1 });
+    const rest = all.filter((g) => ![a, b, c, read].includes(g)).map((g) => g.id);
+    const last = all.filter((g) => finished.includes(g)).map((g) => g.id);
+    assert.deepEqual(await shown(), [b.id, c.id, ...rest, ...last]);
+    // Nothing says that all of them should be listened to: one list without headings, no 還沒聽 or 聽完了.
+    assert.equal(await page.eval(() => document.querySelectorAll('.gd-list').length + document.querySelectorAll('.gd-side h3').length), 1);
+    assert.doesNotMatch(await page.eval(() => document.querySelector('.gd-side').textContent), /還沒|聽完|看完|未聽/);
+  } finally {
+    await closePage(page);
+    await edge.close();
+  }
+});
+
+test('入坑指南 at the top of 陣容: the guide being listened to, and one not heard yet, another each time it is opened', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-rows');
+  release2027(root, 'e2e-gr', 'gr');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  try {
+    const rows = () => page.eval(() => [...document.querySelectorAll('.gd-row')].map((r) => ({ id: r.querySelector('[data-guide]').dataset.guide, note: r.querySelector('small').textContent, button: r.querySelector('.gd-open').textContent })));
+    const list = await page.eval(() => window.FP_GUIDES.list.map((g) => ({ id: g.id, n: g.steps.length ?? g.steps, unsure: !!g.unsure })));
+    const good = list.filter((g) => g.n && !g.unsure).map((g) => g.id);
+    const tab = (id) => page.eval((q) => document.getElementById(q).click(), id);
+    const put = (heard) => page.eval((h) => localStorage.setItem('fp:megaport2027:guide', JSON.stringify(h)), heard);
+    // Nothing started: one row, not heard yet; never the same one twice in a row.
+    let last = null;
+    const seen = new Set();
+    for (let i = 0; i < 12; i++) {
+      await tab('tabActs');
+      const r = await rows();
+      assert.equal(r.length, 1);
+      assert.equal(r[0].button, '不認識？');
+      assert.ok(good.includes(r[0].id), `${r[0].id} has songs and is confirmed`);
+      assert.notEqual(r[0].id, last);
+      last = r[0].id;
+      seen.add(last);
+      await tab('tabMine');
+    }
+    assert.ok(seen.size > 3, `${seen.size} different ones in 12`);
+    // Also after a reload, and when the app was left and opened again.
+    await tab('tabActs');
+    const before = (await rows())[0].id;
+    await page.reload();
+    await page.until(() => document.querySelector('.gd-row'));
+    const after = (await rows())[0].id;
+    assert.notEqual(after, before);
+    await page.eval(() => { window.__fpSetVis('hidden'); window.__fpSetVis('visible'); });
+    assert.notEqual((await rows())[0].id, after);
+    // Two started, one finished: the one listened to last comes first, with how far; the other row is one not heard.
+    const [a, b, c] = list.filter((g) => g.n > 2);
+    await put({ [a.id]: 1, [b.id]: 2, [c.id]: c.n });
+    await tab('tabMine');
+    await tab('tabActs');
+    let r = await rows();
+    assert.deepEqual(r[0], { id: b.id, note: '聽到第 2 步', button: '繼續聽' });
+    assert.equal(r.length, 2);
+    assert.ok(![a.id, b.id, c.id].includes(r[1].id));
+    // Listening on from the second row: back in 陣容 it has moved up, another one took its place, and focus is on it.
+    const picked = r[1].id;
+    await page.eval((id) => document.querySelector(`.gd-row [data-guide="${id}"]`).click(), picked);
+    await page.until(() => document.querySelector('[data-gd="start"]'));
+    for (const act of ['start', 'next', 'cover', 'back']) await page.eval((x) => document.querySelector(`[data-gd="${x}"]`).click(), act);
+    await page.until(() => document.getElementById('gd').hidden);
+    r = await rows();
+    assert.equal(r[0].id, picked);
+    assert.match(r[0].note, /^聽到第 1 步/);
+    assert.ok(r.length === 2 && r[1].id !== picked && r[1].button === '不認識？');
+    assert.equal(await page.eval(() => document.activeElement.dataset.guide), picked);
+    // The name opens the act's card, by a tap and by a long press, like the list below; closed, focus is on the name again.
+    const cardOf = () => page.eval(() => (document.getElementById('lpCard').hidden ? '' : document.querySelector('#lpCard').textContent));
+    const nameAt = (n) => `.gd-row:nth-child(${n}) .gd-who`;
+    const name = await page.eval((q) => document.querySelector(q).querySelector('b').textContent, nameAt(2));
+    await page.eval(() => { if (!document.getElementById('sheet').hidden) document.querySelector('#sheet .primary').click(); });
+    await page.until(() => document.getElementById('sheet').hidden);
+    await sleep(400);
+    for (const press of ['tap', 'longPress']) {
+      await page[press](nameAt(2));
+      await page.until(() => !document.getElementById('lpCard').hidden);
+      await sleep(400);
+      assert.ok((await cardOf()).includes(name), `${press}: the card of ${name}`);
+      assert.equal(await page.eval(() => document.getElementById('gd').hidden), true);
+      await page.eval(() => document.querySelector('[data-lp="close"]').click());
+      await page.until(() => document.getElementById('lpCard').hidden);
+    }
+    // Every one finished: still a way in.
+    await put(Object.fromEntries(list.map((g) => [g.id, Math.max(g.n, 1)])));
+    await tab('tabMine');
+    await tab('tabActs');
+    r = await rows();
+    assert.equal(r.length, 1);
+    assert.match(r[0].button, /^再/);
+  } finally {
+    await closePage(page);
+    await edge.close();
+  }
+});
+
 test('認識演出者: from the card through every step to 「你現在認識 X 了」, adding the act there, and back where it was opened', { skip: SKIP }, async () => {
   const root = path.join(tmp, 'guide');
   release2027(root, 'e2e-gd', 'gd');
@@ -3123,13 +3268,10 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     const card = (name) => page.eval((n) => { [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === n).querySelector('.act-open').click(); }, name);
     const cardOpen = () => page.until(() => !document.getElementById('lpCard').hidden && document.querySelector('#lpBio p'));
     const { guides: { lessons }, lineup, tryout } = loadEvent('megaport2027');
-    const newest = lessons.at(-1);
     const nameOf = (l) => guideName(l.name, new Set([...lineup, ...tryout].map((a) => a.name))); // as the site writes it
     const g = lessons[0];
     await click('#tabActs');
-    // At the top of 陣容: the newest guide.
     assert.equal(await text('.gd-in-acts h2'), '入坑指南');
-    assert.equal(await text('.gd-row b'), nameOf(newest));
     // Only an act with a guide has the button, and it comes after the intro.
     const without = lessons.find((l) => l.id === 'hump-back').name; // every act may have one: this one's is taken out for a moment
     await page.eval((n) => { const { list } = window.FP_GUIDES; window.__kept = [list.findIndex((x) => x.name === n), list.find((x) => x.name === n)]; list.splice(window.__kept[0], 1); }, without);
@@ -3177,8 +3319,8 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await page.until(() => document.getElementById('lpCard').hidden); // the card went away for the guide, and stays away
     // Every guide, with how far; one opened from there goes back there.
     await click('[data-guides]');
-    assert.equal(await text('[data-gd="guide"][data-id="tempalay"] > small'), '聽完了');
-    await click(`[data-gd="guide"][data-id="${newest.id}"]`);
+    assert.equal(await text('[data-gd="guide"][data-id="tempalay"] > small'), '聽過');
+    await click(`[data-gd="guide"][data-id="${lessons.at(-1).id}"]`);
     await page.until(() => document.querySelector('.gd-steps'));
     await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     assert.equal(await text('#gdTitle'), '認識演出者');
@@ -3191,11 +3333,12 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await page.until(() => document.querySelectorAll('#grid .block').length > 0);
     await page.eval(() => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); });
     await click('#tabActs');
+    const drawn = await page.eval(() => document.querySelector('.gd-row .gd-open').dataset.guide);
     await click('.gd-row .gd-open');
     await page.until(() => document.querySelector('.gd-steps'));
     await click('[data-gd="start"]');
     assert.equal(await text('.gd-off'), '沒有網路，連上後就能聽');
-    assert.equal(await text('.gd-listen p'), newest.route[0].listen);
+    assert.equal(await text('.gd-listen p'), lessons.find((l) => l.id === drawn).route[0].listen);
     // A name that ends in Chinese runs on into 了; one in Latin letters has a space there.
     const zh = lessons.findLast((l) => /[\u4e00-\u9fff]$/.test(nameOf(l)));
     await page.eval((id) => { sessionStorage.setItem('fp:megaport2027:guide-open', JSON.stringify({ id, view: 'done', i: 0, list: false })); }, zh.id);
@@ -3247,7 +3390,7 @@ test('認識演出者: an act without works of its own has only the introduction
     await click('[data-gd="cover"]'); // and back to the introduction
     assert.equal(await text('[data-gd="start"]'), '看完了');
     await click('[data-gd="back"]');
-    assert.equal(await text(`${row} > small`), '看過了');
+    assert.equal(await text(`${row} > small`), '看過');
     // A reload on its last screen comes back to it.
     await click(row);
     await page.until(() => document.querySelector('[data-gd="start"]'));

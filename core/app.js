@@ -752,9 +752,22 @@
     const a = [s.name, ...(ARTISTS[s.name]?.members || splitArtists(s.name))].map((n) => ARTISTS[n]?.bio).find(Boolean);
     return a ? a.split('。')[0] : '';
   };
-  // The guides to an act (core/guide.js), above the acts: the newest one, and the way to the rest.
+  // The guides to an act (core/guide.js), above the acts: the one being listened to, one not heard yet (another each
+  // time 陣容 is opened), and the way to all of them.
+  // The name opens the act's card, by a tap or a long press, as in the list below.
+  const guideRows = (again) => GUIDE.featured(again).map(({ g, note }) => {
+    const show = window.FP.showOf(g.name);
+    const who = `<b>${esc(g.name)}</b><small>${esc(note)}</small>`;
+    return `<div class="gd-row"${show ? ` data-id="${show.id}"` : ''}>${show ? `<button type="button" class="gd-who">${who}</button>` : `<div class="gd-who">${who}</div>`}${GUIDE.button(g)}</div>`;
+  }).join('');
   const guides = () => (GUIDE ? `<section class="gd-in-acts"><div class="gd-top"><h2>入坑指南</h2>${GUIDE.count > 1 ? `<button type="button" class="gd-all" data-guides>全部 ${GUIDE.count} 組</button>` : ''}</div>
-    <div class="gd-row"><div><b>${esc(GUIDE.newest.name)}</b><small>${esc(GUIDE.newest.oneLine)}</small></div>${GUIDE.button(GUIDE.newest)}</div></section>` : '');
+    <div class="gd-rows">${guideRows(true)}</div></section>` : '');
+  function refreshGuides(again = false) {
+    const box = document.querySelector('.gd-in-acts .gd-rows');
+    if (box) box.innerHTML = guideRows(again);
+  }
+  // Left for another app and opened again later is opening it too: drawn again while nobody looks.
+  document.addEventListener('visibilitychange', () => { if (GUIDE && document.hidden && !document.querySelector('.app').inert) refreshGuides(true); });
   function renderActs() {
     if (lang === 'en') { $('actsDisclaimer').textContent = EVT.tryout.disclaimerEn; $('actsSource').textContent = sourceNote; }
     const list = [...SHOWS].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
@@ -777,6 +790,8 @@
       if (guide) { GUIDE.open(guide.dataset.guide, { opener: guide }); return; }
       const all = e.target.closest('[data-guides]');
       if (all) { GUIDE.openList({ opener: all }); return; }
+      const row = e.target.closest('.gd-row[data-id]');
+      if (row) { openArtist(row.dataset.id, row.querySelector('.gd-who'), false); return; }
       const act = e.target.closest('.act');
       if (!act) return;
       const id = act.dataset.id;
@@ -1333,7 +1348,7 @@
   const OB_TBC = {
     id: 'tbc',
     icon: '🎲',
-    title: () => t('先玩玩看怎麼排團'),
+    title: () => t('先玩玩看怎麼排'),
     body: () => `<p class="ob-desc">${t('陣容已公布，舞台、順序和時間都還沒公布。現在看到的舞台和時間都是示範，舞台名稱和每個時段先用 {year} 年的。', { year: EVT.tryout.stagesFrom })}</p><p class="ob-desc">${t('點一下演出就會加入，撞場可以抽籤。你選的演出會留著，時間表公布後會換上官方的舞台和時間。')}</p>`,
     seen: () => store.set(KEY_OB_TBC, '1'),
   };
@@ -1687,7 +1702,7 @@
     if (tab) { if (!lpHeld) holdCard(); showPlat(Number(tab.dataset.lpTab)); }
   });
 
-  const pressTarget = (e) => e.target.closest('.block, .item, .alt-row, .act');
+  const pressTarget = (e) => e.target.closest('.block, .item, .alt-row, .act, .gd-row[data-id]');
   function cancelPress() {
     clearTimeout(press.timer);
     clearTimeout(press.vis);
@@ -1697,7 +1712,7 @@
   function startPress(e) {
     press.type = e.pointerType;
     const t = pressTarget(e);
-    if (!t || e.target.closest('.draw, .choose, .alt-main, .act-want')) return;
+    if (!t || e.target.closest('.draw, .choose, .alt-main, .act-want, .gd-open')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     cancelPress();
     press.fired = 0;
@@ -1762,6 +1777,7 @@
     theme: effectiveTheme,
     sourceLinks,
     // The set an act plays in, whether it is picked, and picking it (core/guide.js).
+    refreshGuides,
     showOf: (name) => SHOWS.find((s) => s.name === name || splitArtists(s.name).includes(name) || ARTISTS[s.name]?.members?.includes(name)),
     picked: (id) => picks.has(id),
     pick: setPick,

@@ -12,7 +12,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = () => window.FP; // app.js runs after this file
 
-  /* ---------- how far: { <id>: steps listened to } ---------- */
+  /* ---------- how far: { <id>: steps listened to }, the last one listened to at the end ---------- */
   const KEY = () => app().key('guide');
   function heardAll() {
     try { return JSON.parse(app().store.get(KEY())) || {}; } catch (e) { console.warn('[fp] guide progress could not be read; starting over', e); return {}; }
@@ -22,10 +22,14 @@
   const heard = (g) => Math.min(Number(heardAll()[g.id]) || 0, total(g));
   function hear(g, n) {
     if (n <= heard(g)) return;
-    app().store.set(KEY(), JSON.stringify({ ...heardAll(), [g.id]: n }));
+    const { [g.id]: _, ...rest } = heardAll();
+    app().store.set(KEY(), JSON.stringify({ ...rest, [g.id]: n }));
     document.querySelectorAll(`[data-guide-label="${g.id}"]`).forEach((b) => { b.textContent = label(g.id); });
+    app().refreshGuides(); // under this screen, so nobody sees the rows change
   }
   const entry = (id) => DATA.list.find((g) => g.id === id);
+  const finished = (g) => heard(g) >= total(g);
+  const listening = () => Object.keys(heardAll()).reverse().map(entry).filter((g) => g && heard(g) && !finished(g)); // the latest first
   const of = (name) => DATA.list.find((g) => g.name === name);
   function label(id) {
     const g = entry(id);
@@ -33,6 +37,28 @@
     return !n ? '不認識？' : n < total(g) ? '繼續聽' : songs(g) ? '再聽一次' : '再看一次';
   }
   const button = (g) => `<button type="button" class="gd-open" data-guide="${g.id}"><span data-guide-label="${g.id}">${label(g.id)}</span></button>`;
+
+  /* ---------- the top of 陣容: the one being listened to, and one not heard yet ---------- */
+  // The second is drawn again each time 陣容 is opened, never the same one twice in a row. One with songs that could all
+  // be confirmed when there is any.
+  const LAST = () => app().key('guide-drawn');
+  let drawn = null;
+  function draw() {
+    const fresh = DATA.list.filter((g) => !heard(g));
+    const good = fresh.filter((g) => songs(g) && !g.unsure);
+    const last = app().store.get(LAST());
+    const from = (good.length ? good : fresh);
+    const other = from.filter((g) => g.id !== last);
+    const pool = other.length ? other : from;
+    drawn = pool[Math.floor(Math.random() * pool.length)] || null;
+    if (drawn) app().store.set(LAST(), drawn.id);
+  }
+  function featured(again) {
+    if (again || !drawn || heard(drawn)) draw();
+    const [now] = listening();
+    const rows = [now && { g: now, note: `聽到第 ${heard(now)} 步` }, drawn && { g: drawn, note: drawn.oneLine }].filter(Boolean);
+    return rows.length ? rows : [{ g: DATA.list[0], note: DATA.list[0].oneLine }]; // every one of them finished
+  }
 
   /* ---------- the screen ---------- */
   const el = document.createElement('div');
@@ -113,9 +139,17 @@
       ${g.more.length ? `<h3>其他作品</h3><div class="gd-next">${g.more.map((m) => { const body = `<b>${esc(m.title)}</b><small>${esc([m.kind, m.note].filter(Boolean).join('，'))}</small>`; return m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${body}</a>` : `<div>${body}</div>`; }).join('')}</div>` : ''}
       <div class="gd-narrow">${more(g)}</div></div>${nav([['cover', '回介紹', 'gd-narrow'], ['home', HOME[app().view()] || '回到時間表']])}`; // no big button: 下一步 was there, and one more tap would leave
   }
+  // The ones being listened to first and the finished ones last; between them, and among the finished, as in the file.
+  // One list, no headings or counts: nothing here says that all of them should be listened to.
+  function ordered() {
+    const rest = DATA.list.filter((g) => !heard(g));
+    return [...listening(), ...rest, ...DATA.list.filter(finished)];
+  }
+  const far = (g) => (finished(g) ? (songs(g) ? '聽過' : '看過') : heard(g) ? `聽到第 ${heard(g)} 步` : '');
+  const row = (g) => `<button type="button" data-gd="guide" data-id="${g.id}"><span><b>${esc(g.name)}</b><small>${esc(g.oneLine)}</small>${g.unsure ? `<small class="gd-unsure">${UNSURE}</small>` : ''}</span><small>${far(g)}</small></button>`;
   function list() {
-    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">認識演出者</h2><p class="gd-one">每一組有介紹，大多也有幾首歌。</p>
-      <h3>可以開始了</h3><div class="gd-list">${DATA.list.map((g) => { const n = heard(g); return `<button type="button" data-gd="guide" data-id="${g.id}"><span><b>${esc(g.name)}</b><small>${esc(g.oneLine)}</small>${g.unsure ? `<small class="gd-unsure">${UNSURE}</small>` : ''}</span><small>${!n ? '' : n < total(g) ? `聽到第 ${n} 步` : songs(g) ? '聽完了' : '看過了'}</small></button>`; }).join('')}</div>
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">認識演出者</h2><p class="gd-one">點名字看介紹、聽歌。</p>
+      <div class="gd-list">${ordered().map(row).join('')}</div>
       ${DATA.next.length ? `<h3>接下來</h3><p class="gd-note">照公布順序陸續加入。</p><div class="gd-soon">${DATA.next.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}</div>${nav([['back', '返回']])}`;
     main.innerHTML = '';
   }
@@ -199,12 +233,15 @@
     forget();
     side.innerHTML = '';
     main.innerHTML = ''; // and the player with it
+    const { id } = at;
     at.id = null;
     document.querySelector('.app').inert = false;
     const { back, opener } = at;
+    // The rows in 陣容 may have been drawn again meanwhile: the way in is then the row's new button, or the list's.
+    const way = () => (opener && document.contains(opener) ? opener : document.querySelector(`.gd-in-acts [data-guide="${id}"]`) || document.querySelector('.gd-in-acts [data-guides]'));
     at.back = null;
     if (goBack && back) back();
-    else if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+    else if (opener) way()?.focus({ preventScroll: true });
   }
   function back() {
     if (at.view !== 'list' && at.list) { at.id = null; show('list'); return; }
@@ -248,8 +285,7 @@
   const from = (o = {}) => Object.assign(at, { back: o.back || null, opener: o.opener || null, list: !!o.list });
   document.addEventListener('DOMContentLoaded', reopen); // app.js has run by then
   window.FP_GUIDE = {
-    of, label, button,
-    newest: DATA.list[0],
+    of, label, button, featured,
     count: DATA.list.length,
     open(id, o) { from(o); openGuide(id); },
     openList(o) { from({ ...o, list: true }); appear(); show('list'); },

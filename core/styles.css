@@ -1136,13 +1136,14 @@ a.about-link { display: inline-block; }
 .mv-spots button { position: absolute; appearance: none; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .mv-bar { position: absolute; left: 0; right: 0; bottom: var(--dock-gap); display: flex; gap: 8px; padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px)); justify-content: center; }
 .mv-bar .tabbar { max-width: 380px; }
-/* The tabs float on the official pictures, some of them bright: the clear glass needs the page's colour behind its labels. */
-.mv .tabbar, .mv .dock-btn { background-color: color-mix(in srgb, var(--bg) 72%, transparent); }
+/* The tabs float on the official pictures, some of them bright: the clear glass needs a colour of its own behind its
+   labels. Not the page's: on a black page the bar would be gone. */
+.mv .tabbar, .mv .dock-btn { background-color: color-mix(in srgb, var(--glass-solid, var(--bg-2)) 88%, transparent); }
 .mv-fill { flex: 1; }
 /* Keeping the official pictures on this phone: said for a moment above the tab bar, floating so the picture stays put. */
 .mv-kept {
   position: absolute; left: 50%; bottom: calc(var(--dock-gap) + 72px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); box-sizing: border-box;
-  margin: 0; padding: 8px 16px; border-radius: 18px; background: color-mix(in srgb, var(--bg) 88%, transparent); font-size: 14px; line-height: 1.4; color: var(--fg); text-align: center;
+  margin: 0; padding: 8px 16px; border-radius: 18px; background: color-mix(in srgb, var(--glass-solid, var(--bg-2)) 94%, transparent); font-size: 14px; line-height: 1.4; color: var(--fg); text-align: center;
   opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; pointer-events: none;
 }
 .mv-kept.on { opacity: 1; visibility: visible; }

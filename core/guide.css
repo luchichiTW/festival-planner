@@ -28,6 +28,7 @@
 
 .gd button { appearance: none; border: 0; font-family: var(--body); color: inherit; cursor: pointer; }
 .gd-steps { list-style: none; }
+.gd-one + .gd-list { margin-top: 20px; }
 .gd-steps button, .gd-list button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 9px 0; border-top: 1px solid var(--line-2); background: none; text-align: left; }
 .gd-steps button > span:last-child, .gd-list button > span { flex: 1; min-width: 0; }
 .gd-n { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--muted); border-radius: 14px; font: 600 15px/1 var(--body); }
@@ -78,8 +79,12 @@ body:has(.gd:not([hidden])) .toast { z-index: 46; bottom: calc(var(--dock-gap) +
 /* The way in: on the card after the intro, and at the top of 陣容. */
 .gd-open { appearance: none; border: 0; border-radius: 22px; min-height: 44px; padding: 8px 16px; background: color-mix(in srgb, var(--fg) 9%, transparent); color: var(--fg); font: 600 15px/20px var(--body); white-space: nowrap; cursor: pointer; }
 .lp-bio .gd-open { width: 100%; margin-top: 14px; font-size: 17px; line-height: 22px; }
-.gd-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-top: 1px solid var(--line-2); }
-.gd-row > div { flex: 1; min-width: 0; }
+.gd-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-top: 1px solid var(--line-2); position: relative; transition: transform .15s; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.gd-row.pressing { transform: scale(.97); }
+.gd-who { flex: 1; min-width: 0; appearance: none; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+button.gd-who { cursor: pointer; }
+button.gd-who::after { content: ""; position: absolute; inset: 0; } /* the whole row but the button on its right */
+.gd-row .gd-open { position: relative; z-index: 1; }
 .gd-in-acts button:focus-visible { outline-offset: -2px; } /* inside: the list's own edge would cut it off on the right */
 .gd-row b { display: block; font: 600 17px/22px var(--body); }
 .gd-row small { display: block; margin-top: 1px; color: var(--muted); font: 400 13px/18px var(--body); }
