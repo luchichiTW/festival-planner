@@ -1,0 +1,32 @@
+name: 畫面或功能有問題 · Bug
+description: 按了沒反應、畫面跑版、離線打不開，或用輔助工具時有障礙
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事
+      description: 可以附截圖。截圖裡有個人資料的話請先遮掉。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎麼重現
+      placeholder: |
+        1. 打開……
+        2. 點……
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 裝置和瀏覽器
+      placeholder: iPhone 17 Pro、iOS 27.2，從主畫面打開
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 「我的」最下面點「關於・自己做一個」，裡面有版本

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 幫別的音樂祭做一份 · Make your own
+    url: https://chiparashi.tw/claude/
+    about: 不用開 issue，照這頁用 Claude 做，或直接 fork。
+  - name: 安全性問題 · Security
+    url: https://github.com/luchichiTW/festival-planner/blob/main/.github/SECURITY.md
+    about: 請不要公開回報，照這裡寫信。

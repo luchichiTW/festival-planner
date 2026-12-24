@@ -1,0 +1,24 @@
+name: 資料有誤 · Wrong data
+description: 時間、舞台、名稱、簡介或連結寫錯了
+title: "資料："
+body:
+  - type: input
+    id: where
+    attributes:
+      label: 哪個音樂祭、哪一組
+      placeholder: 大港開唱 2027，〇〇〇
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 哪裡錯了，正確的是什麼
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: 官方公告或可靠來源的連結
+      placeholder: https://
+    validations:
+      required: true
