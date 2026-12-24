@@ -2,7 +2,7 @@
 // turns each into the small file the page loads when someone opens it (core/guide.js).
 // The file keeps the format it is written in (CLAUDE.md, 「認識演出者」): { queue: [names], lessons: [guide] }, newest last.
 
-const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+import { hostOf, notASource, NOT_ALLOWED, under } from './sources.mjs';
 
 // What a step plays: { youtube } or { spotifyAlbum }, as core/embed.js takes it. Null: not something that plays in the page.
 export function playerOf(url) {
@@ -72,7 +72,10 @@ export function checkGuides({ guides, names, err }) {
     if (!srcs.length) err(`${at}: 沒有資料來源（srcs）`);
     for (const [k, s] of srcs) if (!/^https:\/\//.test(s?.url || '')) err(`${at}: 來源 ${k} 要是 https 網址`);
     for (const x of [...(g.love || []), ...(g.taiwan || [])]) if (x.src && !g.srcs?.[x.src]) err(`${at}: 來源 "${x.src}" 不在 srcs 裡`);
-    for (const u of [...srcs.map(([, s]) => s?.url), ...(g.route || []).map((r) => r.url), ...(g.more || []).map((m) => m.url)]) if (/(^|\.)streetvoice\.com$/.test(hostOf(u))) err(`${at}: 指南不引用吹音樂、街聲（${u}）`);
+    // A source that says no (sources.mjs). Links to works may go to YouTube and Spotify; to a site on that list, not.
+    for (const [k, x] of srcs) { const why = notASource(x?.url); if (why) err(`${at}: 來源 ${k}（${hostOf(x.url)}）不能用：${why}`); }
+    for (const u of [...(g.route || []), ...(g.more || [])].map((x) => x.url)) if (Object.keys(NOT_ALLOWED).some((n) => under(hostOf(u), n))) err(`${at}: 不放這個網站的連結（${u}）`);
+    for (const x of g.why || []) for (const k of [x.src || []].flat()) if (!g.srcs?.[k]) err(`${at}: 來源 "${k}" 不在 srcs 裡`);
     for (const [where, s] of texts(g, '')) for (const w of [...NOT_SAID, ...(UNSHOWN.test(where) ? [] : NOT_LED)]) if ((NOT_LED.includes(w) ? plain(s) : s).includes(w)) err(`${at}: ${where} 有「${w}」，換一個說法（「${s.slice(0, 24)}…」）`);
     for (const [where, s] of texts(g, '')) if (!UNSHOWN.test(where) && RANKED.test(s)) err(`${at}: ${where} 寫了排名（「${s.slice(0, 24)}…」），指南不寫排名`);
     if (g.music?.chart?.length) err(`${at}: 指南不放名次圖表，把 music.chart 拿掉`);

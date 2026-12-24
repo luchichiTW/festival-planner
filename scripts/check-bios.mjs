@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEvent } from './validate.mjs';
-import { text } from './check-embeds.mjs';
+import { page as read } from './lib/sources.mjs';
 
 const ENTITIES = { amp: '&', nbsp: ' ', quot: '"', lt: '<', gt: '>', rsquo: "'", lsquo: "'" };
 export const plain = (html) => html
@@ -44,11 +44,11 @@ async function main([slug, ...rest]) {
   const acts = Object.entries(loadEvent(slug).artists).filter(([n, a]) => a.bio && (!rest.includes('--only') || n === only));
   if (!acts.length) { console.error('沒有符合的簡介'); process.exit(1); }
   const rows = await Promise.all(acts.map(async ([name, a]) => {
-    const pages = await Promise.all((a.sources || []).map((u) => text(u).then(plain).catch(() => '')));
-    const page = pages.join('\n');
+    const pages = await Promise.all((a.sources || []).map((u) => read(u).then((r) => ({ text: plain(r.text), why: r.why })).catch((e) => ({ text: '', why: e.message }))));
+    const page = pages.map((p) => p.text).join('\n');
     const notes = [
       ...(a.sources?.length ? [] : ['沒有來源']),
-      ...a.sources.filter((_, i) => pages[i].length < 300).map((u) => `讀不到內容，要自己打開看：${u}`),
+      ...a.sources.flatMap((u, i) => (pages[i].text.length < 300 ? [`讀不到內容${pages[i].why ? `（${pages[i].why}）` : ''}，要自己打開看：${u}`] : [])),
       ...missing(a.bio, page).map((x) => `來源裡找不到「${x}」`),
       ...copied(a.bio, page).map((x) => `跟來源的句子一樣：「${x}」`),
     ];

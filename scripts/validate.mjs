@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkGuides } from './lib/guides.mjs';
+import { hostOf as host, notASource } from './lib/sources.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -82,7 +83,7 @@ export function listEvents() {
     .map((d) => d.name);
 }
 
-export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+export { host };
 
 // Width and height of a PNG, or null when the file is not one.
 export function pngSize(file) {
@@ -102,8 +103,11 @@ function checkArtists({ ev, artists, performers, unknown, officialSite = () => '
   const [bioOfficial, bioMedia] = ['bioOfficial', 'bioMedia'].map((k) => {
     const list = ev.rules?.[k];
     if (list === undefined) return [];
-    if (Array.isArray(list) && list.every((h) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h))) return list.map((h) => h.replace(/^www\./, ''));
-    err(`event.json: rules.${k} 要是網站主機名稱的陣列（例如 "blow.streetvoice.com"，不含 https:// 和路徑）`);
+    if (Array.isArray(list) && list.every((h) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h))) {
+      for (const h of list) if (notASource(`https://${h}/`)) err(`event.json: rules.${k} 的 ${h} 不能用：${notASource(`https://${h}/`)}`);
+      return list.map((h) => h.replace(/^www\./, ''));
+    }
+    err(`event.json: rules.${k} 要是網站主機名稱的陣列（例如 "www.cna.com.tw"，不含 https:// 和路徑）`);
     return [];
   });
   for (const [name, a] of Object.entries(artists || {})) {
@@ -112,6 +116,7 @@ function checkArtists({ ev, artists, performers, unknown, officialSite = () => '
     if (!Array.isArray(a.sources)) err(`${at}: sources 要是陣列`);
     const sources = a.sources || [];
     for (const u of sources) if (!/^https:\/\//.test(u)) err(`${at}: 來源 ${u} 要是 https 網址`);
+    for (const u of [...sources, ...Object.values(a.picks || {}).flatMap((p) => p?.sources || [])]) if (notASource(u)) err(`${at}: 來源 ${u} 不能用：${notASource(u)}`);
     const counted = new Set(sources.map(host).filter((h) => h && !NOT_A_SOURCE.test(h)));
     if (sources.some((u) => NOT_A_SOURCE.test(host(u)))) warn(`${at}: Last.fm 不算來源，只當參考`);
     if (a.bio) {

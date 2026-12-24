@@ -16,8 +16,8 @@ node scripts/fonts.mjs <slug>           # 重抓字型子集（藝人名單改�
 node scripts/icons.mjs <slug>           # 從 assets/icon.html 重畫主畫面圖示
 node scripts/icons.mjs site            # 從 site/favicon.svg 畫首頁的 favicon.ico（16–144）和 apple-touch-icon.png（180）
 node scripts/check-bios.mjs <slug>      # 連網核對簡介：年份、作品名在來源裡找得到，沒有照抄句子（改了簡介要跑）
-node scripts/check-embeds.mjs <slug>    # 連網核對每個試聽：存在、可嵌入、是這位藝人的（改了 embeds 要跑）
-node scripts/find-embeds.mjs <slug>     # 幫還沒有試聽的藝人找播放器，用歌名在各平台間核對（做法見 .claude/skills/stream-preview）
+node scripts/check-embeds.mjs <slug>    # 連網核對每個試聽：存在、可嵌入、名稱和頻道對不對（改了 embeds 要跑；只用平台給程式用的查詢）
+node scripts/find-embeds.mjs <slug>     # 幫還沒有試聽的藝人查 Apple Music，核對人工找到的 Spotify、YouTube（做法見 .claude/skills/stream-preview）
 node scripts/og.mjs <slug>              # 畫分享預覽圖（1200×630）→ assets/og.png
 node scripts/og.mjs site                # 畫首頁與 /privacy/ 的分享預覽圖 → site/og.png（新增活動或換圖示時要跑）
 node scripts/board.mjs <slug>           # 畫手機上的時間表（淺色、深色）→ assets/board-light.webp、board-dark.webp（陣容頁上方卡片用）
@@ -61,7 +61,8 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `site/wrangler.jsonc`、`site/worker.js` | 首頁的 Worker（`fp-home`）：首頁由 `dist-site/` 的檔案回應，其他路徑原封不動交給原站 |
 | `core/page.css` | 藝人頁與 Claude 頁的樣式（`features.pages`），配色和字型沿用活動的 tokens |
 | `scripts/lib/pages.mjs` | 不用 JavaScript 也讀得到的頁面：文字版時間表、藝人頁、Claude 頁、各頁的 metadata、JSON-LD、Markdown 版、sitemap |
-| `scripts/` | validate、build、serve、fonts、icons、og、board、lineup、check-bios、check-embeds、find-embeds；`lib/chrome.mjs` 是不用套件的無頭 Chrome 驅動 |
+| `scripts/` | validate、build、serve、fonts、icons、og、board、lineup、check-bios、check-embeds、find-embeds；`lib/sources.mjs` 是不能用的網站清單和讀別人網站的唯一方式；`lib/chrome.mjs` 是不用套件的無頭 Chrome 驅動 |
+| `.claude/` | `skills/` 是做法，`hooks/source-rule.mjs` 在讀取前擋下不能用的網站（`settings.json` 設定） |
 | `tests/` | `node:test`；`e2e.test.mjs` 用無頭 Chrome 跑；`helpers.mjs` 是共用的測試資料（例如從 megaport2027 改出來的 tba 活動） |
 
 `core/` 裡不能出現任何特定活動的名稱、日期或顏色。活動專屬的東西放 `event.json`；真的需要活動專屬邏輯時，先想能不能變成 `event.json` 的設定。
@@ -92,7 +93,9 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 `event.json` 的選用設定：`languages`（`["zh", "en"]` 時出現 EN／中 切換，英文名放 `nameEn`、`subtitleEn`、`sourceNoteEn`、舞台 `en`、演出 `en`）、`features`（`embeds`、`map`、`pages`、`homePath`：從主畫面打開時網址顯示成 `/<slug>/home/`，一支手機第一次從主畫面打開是 `/<slug>/home/first/`（在背景載入的不算，例如切到背景時換新版），匿名流量統計就能把主畫面、瀏覽器和有幾支手機分開算；手機只在 localStorage 存 `fp:<slug>:home-counted`，不送出、不用 cookie、不產生識別碼；`/home/`、`/home/first/` 都是同一頁，canonical 照舊；`simple`：畫面只留必要的資訊，時間表一格只有開始時間和名稱，結束時間、連結點開卡片才看，陣容和「我的」是一列一組的清單，撞場在「我的」點一列就選，樣式放活動自己的 `css`）、`organizer`（主辦單位 `name`、`url`）、`venue`（場地 `name`、`locality`、`region`、`country`）、`ogImage`（分享預覽圖，PNG，1200×630 或同比例的整數倍；`scripts/og.mjs` 產生 `og.png`，也可以放自己做的圖，網站上沿用檔名；陣容頁有設就用它，沒設用圖示）、`urls.official`、`urls.tickets`、`lottery`（抽籤彩蛋：`favorite` 那一場一定抽中）、`rules`（`minBioSources`、`minBioChars`，預設 2 與 40；`picks: true` 時每個試聽都要有 `picks` 說明，而且同一組藝人每個平台放不同首）、`css`（活動專屬的少量樣式，例如字標漸層）。
 
-`validate.mjs` 會擋：ID／seq 重複、時間格式、同舞台時間重疊、超出當天時段、未知舞台、簡介少於兩個不同網站的來源（Last.fm 不算）、不是藝人頁格式的平台連結、活動代號開頭和別的活動相同。
+`validate.mjs` 會擋：ID／seq 重複、時間格式、同舞台時間重疊、超出當天時段、未知舞台、簡介少於兩個不同網站的來源（Last.fm 不算）、不是藝人頁格式的平台連結、活動代號開頭和別的活動相同、來源是標明不能用的網站。
+
+**資料來源要合法**：網站的條款或 robots.txt 標明不能用（禁止引用、AI 使用或程式讀取）就不用，沒有標示的可以用。只拿事實，用自己的話寫，附來源連結。Spotify 和 YouTube 只用官方給程式用的查詢，不讀網頁。程式讀別人的網站一律走 `scripts/lib/sources.mjs`：先看清單和 robots.txt，老實說自己是程式，不假裝成瀏覽器。被擋就換來源，不繞過去。完整規則在 `.claude/skills/artist-guide` 的「來源」。
 
 每個活動的 `CLAUDE.md` 都要寫進資料規則（時間表轉檔、簡介兩個來源、沒有就留空、平台連結只放驗證過的藝人頁、不寫的內容、要記錄的事），範例見 `events/vagabond2026/CLAUDE.md`。
 
@@ -104,7 +107,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - `unsure`（選用）：這一組有內容無法完全確認時，寫哪裡不確定、為什麼。整份指南的每個畫面都用橘色字標「資料未完全確認」，介紹頁寫出原因，「全部」清單也標。有樂迷整理的來源（kprofiles.com）沒寫 `unsure`，validate 會擋。
 - 沒有的段落就不顯示。`taiwan` 只放有日期、在這次音樂祭之前的來台演出；`first`、`why`、`q`、`taiwanNote` 不顯示。
 - 每一步要能在頁面裡播放：YouTube 影片（官方頻道）或 Spotify 專輯。放之前跑 `node scripts/check-embeds.mjs <slug>`。
-- validate 會擋：陣容裡沒有的名字、不能播放的連結、沒有來源、引用吹音樂或街聲、內文出現「入坑」「好入口」（只有陣容那一區的標題叫「入坑指南」）。
+- validate 會擋：陣容裡沒有的名字、不能播放的連結、沒有來源、來源或連結是標明不能用的網站、內文出現「入坑」「好入口」（只有陣容那一區的標題叫「入坑指南」）。
 - 怎麼寫、怎麼匯入照 `.claude/skills/artist-guide`：只做客觀介紹、不引導、不寫排名、只用大家懂的詞。「只用大家本來就懂的詞，不自創」適用網站上所有文字。
 - build 把每份寫成 `guides/<id>.json`，打開才載入，也在離線檔案裡；播放器要有網路。聽到第幾步存在手機的 `fp:<slug>:guide`；開著的那一步存在 `sessionStorage`，頁面重新載入（例如換新版）會回到同一步。
 - 結尾畫面的右下角不放按鈕：「下一步」一直在那裡，連點會直接離開。
@@ -145,7 +148,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - 跟排團工具一樣可以離線：同一份 service worker（`sw.js`、快取 `fp-<slug>-<版本>`），存頁面和旁邊的每個檔案（`index.md` 除外），`core/offline.js` 負責安靜更新。時間表公布後排團工具接手同一個 `sw.js`，會清掉陣容頁的快取。
 - 沒有單一檔案、沒有結構化資料（日期還沒有官方文字）。
 
-`event.json` 要有 `dataDate`、`sourceNote`、`urls.lineup`（官方陣容頁）。`rules.bioSource: "official"` 時，簡介的來源只能是那一組在官方頁上的官方網站，加上 `rules.bioOfficial` 列的第一手網站（音樂節官網、獎項的官方名單、藝人自己寫的平台頁）和 `rules.bioMedia` 列的媒體，都寫主機名稱（例如 `blow.streetvoice.com`）。只有媒體時要兩個不同的網站。
+`event.json` 要有 `dataDate`、`sourceNote`、`urls.lineup`（官方陣容頁）。`rules.bioSource: "official"` 時，簡介的來源只能是那一組在官方頁上的官方網站，加上 `rules.bioOfficial` 列的第一手網站（音樂節官網、獎項的官方名單、藝人自己寫的平台頁）和 `rules.bioMedia` 列的媒體，都寫主機名稱（例如 `www.cna.com.tw`）。只有媒體時要兩個不同的網站。
 
 更新陣容：`node scripts/lineup.mjs <slug>` 會抓官方陣容頁和每組的頁面，列出新增、消失、連結改了的組；加 `--write` 才寫入 `data/lineup.json`（新的組 `added` 記今天，已有的組照舊，用 `page` 對）並把 `dataDate` 改成今天。新的組要寫簡介時，照活動 `CLAUDE.md` 的規則寫。
 
