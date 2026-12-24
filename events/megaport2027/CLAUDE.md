@@ -26,9 +26,9 @@
 | 陣容與順序 | 官網「所有藝人」頁（`event.json` 的 `urls.lineup`） | `data/lineup.json`（官網順序；`added` 是這組第一次出現在官網的日期，頁面照它排，新公布的在前） |
 | 官方英文名 | 每組在官網的英文頁（`/en/portfolio-item/…`）標題 | `lineup.json` 的 `en` |
 | 連結 | 每組在官網的頁面上的按鈕：FACEBOOK、INSTAGRAM、YOUTUBE、X、OFFICIAL | `lineup.json` 的 `links` |
-| 試聽 | Spotify、Apple Music、YouTube 上這組自己的帳號，用歌名互相核對（`.claude/skills/stream-preview`） | `data/artists.json` 的 `embeds`、`links` |
+| 試聽 | Spotify、Apple Music、YouTube 上這組自己的帳號，用平台給程式用的查詢加人工核對（`.claude/skills/stream-preview`） | `data/artists.json` 的 `embeds`、`links` |
 | 指南 | Chi 的原稿 `lessons.json`（同一個格式）。五組一波，只拿新的，每一句對過來源，不合規則或對不上的改寫（`.claude/skills/artist-guide`）；影片用 `check-embeds.mjs` 核對是官方頻道、可以嵌入 | `data/guides.json` |
-| 簡介 | 這一組自己的官網、大港官網上這一組的頁面、獎項的官方名單，再看媒體（中央社、公視、吹音樂，或表演者自己國家的權威媒體）；順序照 `.claude/skills/stream-preview` 的「來源」 | `data/artists.json` 的 `bio`，`sources` 是用到的那幾頁 |
+| 簡介 | 這一組自己的官網、大港官網上這一組的頁面、獎項的官方名單，再看媒體（中央社、公視、VERSE 等，或表演者自己國家的權威媒體）；標明不能用的網站（街聲、吹音樂、風傳媒等，清單在 `scripts/lib/sources.mjs`）不用；順序照 `.claude/skills/stream-preview` 的「來源」 | `data/artists.json` 的 `bio`，`sources` 是用到的那幾頁 |
 
 ## 資料規則
 

@@ -820,7 +820,7 @@
       "name": "SiM",
       "origin": "日本・神奈川湘南",
       "kana": "シム",
-      "oneLine": "神奈川湘南的四人樂團，自稱「Reggae PUNX」（雷鬼龐克）",
+      "oneLine": "神奈川湘南的四人雷鬼龐克樂團",
       "summary": [
         "2004 年由主唱 MAH 在神奈川湘南成立，四人編制，音樂混合雷鬼、龐克、金屬和硬核。",
         "2022 年演唱動畫《進擊的巨人 The Final Season Part 2》片頭曲〈The Rumbling〉，這首歌在 2023 年 Crunchyroll Anime Awards 得到最佳動畫歌曲。",
@@ -847,7 +847,7 @@
           "url": "https://open.spotify.com/album/47kmsCirEp0h93kZyTu4T5",
           "by": "Spotify",
           "kind": "專輯",
-          "listen": "2011 年發行的第二張專輯。主唱 MAH 在 SPIN 的訪談說，這張專輯受到歡迎，那是他們很重要的一段時期。"
+          "listen": "2011 年發行的第二張專輯。"
         },
         {
           "step": "2020 年作品",
@@ -855,7 +855,7 @@
           "url": "https://www.youtube.com/watch?v=a7A0IBjif00",
           "by": "SiM",
           "kind": "MV",
-          "listen": "2020 年 3 月發行的單曲。MV 有 BRAHMAN、coldrain、Crossfaith 等日本樂團的成員客串。"
+          "listen": "2020 年 3 月發行的單曲。"
         },
         {
           "step": "2023 年專輯",
@@ -876,14 +876,6 @@
       ],
       "why": [
         {
-          "h": "從湘南到武道館和海外",
-          "t": "2015 年在日本武道館開唱並售罄，2016 年在橫濱 Arena 結束巡迴，同年第一次在美國演出（Ozzfest meets Knotfest），之後多次巡迴美國。",
-          "src": [
-            "wiki",
-            "spin"
-          ]
-        },
-        {
           "h": "動畫與遊戲的主題曲",
           "t": "唱過《進擊的巨人》最終季的片頭曲〈The Rumbling〉和片尾曲〈UNDER THE TREE〉，也幫《神擊的巴哈姆特》、遊戲《人中之龍 極2》寫過歌。",
           "src": [
@@ -899,20 +891,6 @@
         }
       ],
       "love": [
-        {
-          "h": "音樂元素",
-          "t": "SPIN 的 Steve Appleford 說，SiM 混合了金屬和龐克、雷鬼和硬核、旋律和嘶吼。MAH 說，把他播放清單裡的歌手全丟進果汁機，就是 SiM。",
-          "who": "Steve Appleford，SPIN（2026）",
-          "src": "spin",
-          "q": "If you took every artist on my playlist and threw them all into a blender, you'd get SiM."
-        },
-        {
-          "h": "態度",
-          "t": "MAH 說，不是龐克或金屬就一定要生氣；幽默和反差讓更多人能接觸他們的音樂。",
-          "who": "MAH，SPIN 訪談（2026）",
-          "src": "spin",
-          "q": "I don't think that just because it's punk or metal, you have to be angry."
-        },
         {
           "h": "編曲與旋律",
           "t": "Real Sound 的信太卓実說，SiM 的歌段落變化很快，主旋律好記，音樂元素也很多。",
@@ -939,10 +917,9 @@
         "genres": [
           "雷鬼龐克",
           "金屬",
-          "硬核",
-          "Reggae PUNX"
+          "硬核"
         ],
-        "text": "SPIN 的報導說，雷鬼是 SiM 的核心，再加上龐克、金屬和硬核。MAH 提到的影響有 Sublime、Pepper 和 Long Beach Dub All-stars，也聽 Amy Winehouse、Adele 和藍調。",
+        "text": "三立新聞網的報導稱他們是雷鬼龐克樂團。",
         "views": [
           {
             "t": "MAH 說他不覺得 SiM 是硬核龐克樂團，也不認為自己是頂尖的雷鬼歌手。",
@@ -953,11 +930,6 @@
             "t": "〈The Rumbling〉在 2023 年 Crunchyroll Anime Awards 拿下最佳動畫歌曲和最佳片頭兩項獎。",
             "who": "Wikipedia",
             "src": "wiki"
-          },
-          {
-            "t": "MAH 說，安靜的段落讓大聲的段落更有力量，他們想成為能自由掌控「沒有聲音的時刻」的樂團。",
-            "who": "MAH，SPIN 訪談（2026）",
-            "src": "spin"
           }
         ]
       },
@@ -1012,10 +984,6 @@
         "wiki": {
           "name": "Wikipedia：SiM (band)",
           "url": "https://en.wikipedia.org/wiki/SiM_(band)"
-        },
-        "spin": {
-          "name": "SPIN・Steve Appleford MAH 訪談（2026/10/12）",
-          "url": "https://www.spinmagazine.com/2026/10/sim-mah-interview/"
         },
         "rs23": {
           "name": "Real Sound・信太卓実 MAH×Ayase 對談（2023/9/2）",
@@ -1269,7 +1237,7 @@
           "url": "https://www.youtube.com/watch?v=5_eXogZgr48",
           "by": "滾石唱片 ROCK RECORDS",
           "kind": "音訊",
-          "listen": "收錄在 1982 年的專輯《行船人的愛．一支小雨傘》。原本是日本歌，黃敏重新填上台語歌詞，洪榮宏 19 歲時以這首歌走紅。"
+          "listen": "收錄在 1982 年的專輯《行船人的愛．一支小雨傘》。洪榮宏 19 歲時以這首歌成名。"
         },
         {
           "step": "1982 年專輯",
@@ -1277,7 +1245,7 @@
           "url": "https://open.spotify.com/album/1QIgl36wUdZ993Qss00xAr",
           "by": "Spotify",
           "kind": "專輯",
-          "listen": "在光美唱片發行的第三張台語專輯，收錄〈行船人的愛〉和〈一支小雨傘〉。"
+          "listen": "1982 年發行的台語專輯，收錄〈行船人的愛〉和〈一支小雨傘〉。"
         },
         {
           "step": "1995 年專輯",
@@ -1402,10 +1370,6 @@
         "tnl": {
           "name": "關鍵評論網・李沁縵：洪一峰的傳奇人生",
           "url": "https://www.thenewslens.com/article/179872"
-        },
-        "rock": {
-          "name": "滾石唱片：〈一支小雨傘〉影片說明",
-          "url": "https://www.youtube.com/watch?v=5_eXogZgr48"
         }
       }
     },
@@ -1435,7 +1399,7 @@
           "url": "https://www.youtube.com/watch?v=TCJw9lr3izQ",
           "by": "魚條 Fish Stick",
           "kind": "MV",
-          "listen": "收錄在第二張專輯《雲和沙》，詞曲由主唱 Dennis 創作。"
+          "listen": "收錄在第二張專輯《雲和沙》。"
         },
         {
           "step": "2022 年作品",
@@ -1443,7 +1407,7 @@
           "url": "https://www.youtube.com/watch?v=NM42aZm-JGY",
           "by": "魚條 Fish Stick",
           "kind": "MV",
-          "listen": "也收錄在《雲和沙》，MV 和專輯在 2022 年 8 月 18 日同一天公開。"
+          "listen": "也收錄在《雲和沙》。"
         },
         {
           "step": "2022 年專輯",
@@ -1585,10 +1549,6 @@
         "mega": {
           "name": "大港開唱官網：歷屆名單",
           "url": "https://megaportfest.com/info/history/"
-        },
-        "yt": {
-          "name": "魚條官方頻道：〈想〉影片說明（2022/8/18）",
-          "url": "https://www.youtube.com/watch?v=NM42aZm-JGY"
         },
         "am": {
           "name": "Apple Music：《忘形》",
@@ -1792,7 +1752,7 @@
           "url": "https://open.spotify.com/album/0heEI0Zp5OpB8iLif9P9ga",
           "by": "Spotify",
           "kind": "專輯",
-          "listen": "2013 年 4 月發行的第一張專輯。小白兔唱片的介紹說，這張用寫實的手法寫後龐克的黑暗寓言。當時他們找朋友替專輯裡的十首歌拍 MV。"
+          "listen": "2013 年 4 月發行的第一張專輯。小白兔唱片的介紹說，這張用寫實的手法寫後龐克的黑暗寓言。"
         },
         {
           "step": "2015 年專輯",
@@ -1839,33 +1799,12 @@
           "src": [
             "wwr"
           ]
-        },
-        {
-          "h": "成員背景",
-          "t": "團長中立原本是影像工作者、沒有音樂背景；鼓手易修也是雙人組心電樂的成員。",
-          "src": [
-            "bite"
-          ]
         }
       ],
       "love": [
         {
-          "h": "氣氛",
-          "t": "bitetone 的介紹說，他們的歌瀰漫黑暗詭異的氣氛，有時很有爆發力，偶爾又出現一陣溫柔。",
-          "who": "bitetone（2013）",
-          "src": "bite",
-          "q": "瀰漫著黑暗詭異氛圍，卻時而爆發力十足，甚至偶爾出現一陣溫柔"
-        },
-        {
-          "h": "歌詞與唱法",
-          "t": "同一篇形容主唱漫不經心地喃喃吟唱，歌詞像詩一樣。",
-          "who": "bitetone（2013）",
-          "src": "bite",
-          "q": "漫不經心的喃喃吟唱像詩一樣的歌詞"
-        },
-        {
           "h": "自我介紹",
-          "t": "小白兔唱片的介紹說，他們自稱「二流詩人，一流的帥哥」。bitetone 在 2013 年的介紹則寫，他們自稱「現代竹林七賢」。",
+          "t": "小白兔唱片的介紹說，他們自稱「二流詩人，一流的帥哥」。",
           "who": "小白兔唱片，《Lonely Uncle》介紹（2024）",
           "src": "wwr",
           "q": "二流詩人，一流的帥哥"
@@ -1877,7 +1816,7 @@
           "獨立搖滾",
           "後龐克"
         ],
-        "text": "小白兔唱片的介紹說，他們的曲風一直在變，不願意被標籤定義。2013 年的編制裡有中阮和鐵琴。",
+        "text": "小白兔唱片的介紹說，他們的曲風一直在變，不願意被標籤定義。",
         "views": [
           {
             "t": "唱片的介紹說，他們從不甘於被標籤定義。",
@@ -1890,10 +1829,6 @@
         "wwr": {
           "name": "小白兔唱片：《Lonely Uncle》（2024）",
           "url": "https://wwr.com.tw/albums/mc004-cd"
-        },
-        "bite": {
-          "name": "bitetone：昏鴉首張專輯介紹（2013/4/9）",
-          "url": "https://bitetone.com/2013/04/09/%E5%8F%B0%E7%81%A3-%E6%98%8F%E9%B4%89%EF%BC%88the-murky-crows%EF%BC%89%E9%A6%96%E5%BC%B5%E5%B0%88%E8%BC%AF-%E6%BC%AB%E9%81%8A%E6%B7%B1%E9%BB%91%E8%89%B2%E9%A2%A8%E6%99%AF/"
         },
         "mega": {
           "name": "大港開唱官網：歷屆名單",
@@ -2216,7 +2151,7 @@
           "emo",
           "獨立搖滾"
         ],
-        "text": "PlayMusic 的報導說，他們擅長寫生活的掙扎和市井的無奈，用沙啞的嗓音唱台灣的硬派龐克。",
+        "text": "Bella 儂儂的報導稱他們是硬派龐克的代表，唱出市井的態度。",
         "views": []
       },
       "srcs": {
@@ -2247,10 +2182,6 @@
         "hohaiyan": {
           "name": "新北市觀光旅遊網：貢寮國際海洋音樂祭",
           "url": "https://newtaipei.travel/file/325/"
-        },
-        "play": {
-          "name": "PlayMusic：大港開唱 2027 十組台灣音樂代表（2026/12/4）",
-          "url": "https://www.playmusic.tw/column_info.php?id=29061&type=spotlight"
         }
       }
     },
@@ -2329,13 +2260,6 @@
             "being",
             "party"
           ]
-        },
-        {
-          "h": "重返大港",
-          "t": "PlayMusic 報導，公館青少年在大港開唱 2027 重返大港，邀請新生代創作男聲呂允同台。",
-          "src": [
-            "play"
-          ]
         }
       ],
       "love": [
@@ -2359,12 +2283,6 @@
           "who": "公館青少年，Being Music 訪談（詠蔚，2024）",
           "src": "being",
           "q": "在對的時間遇到不論是價值觀或實力年紀都很相符的五個人，能夠一起成長，真的很幸運。"
-        },
-        {
-          "h": "聽眾",
-          "t": "PlayMusic 說，公館青少年有很多年輕樂迷支持，是這一代學生的青春印記。",
-          "who": "PlayMusic 編輯部（2026）",
-          "src": "play"
         }
       ],
       "taiwan": [],
@@ -2383,10 +2301,6 @@
         "being": {
           "name": "Being Music・詠蔚 公館青少年訪談（2024/6/17）",
           "url": "https://www.beingmusicofficial.com/podcast-article/ggteens2024/"
-        },
-        "play": {
-          "name": "PlayMusic：大港開唱 2027 十組台灣音樂代表（2026/12/4）",
-          "url": "https://www.playmusic.tw/column_info.php?id=29061&type=spotlight"
         },
         "mega": {
           "name": "大港開唱官網：歷屆名單",
@@ -2565,10 +2479,6 @@
           "name": "2024 火球祭第五波名單新聞稿（2024/10/3）",
           "url": "https://benlinmarketing.com/2024/10/03/fbf245/"
         },
-        "udn": {
-          "name": "聯合新聞網：馬克SAVAGE.M 入圍金曲台語男歌手（2025/7/6）",
-          "url": "https://stars.udn.com/star/story/10092/8853307"
-        },
         "yolo": {
           "name": "YOLO LAB・Dex：阿跨面〈愛了傷過份〉（2024/11/12）",
           "url": "https://yololab.net/2024/11/12/aqua-man-love-too-much/"
@@ -2684,14 +2594,6 @@
             "mc",
             "ben"
           ]
-        },
-        {
-          "h": "和萬芳同台",
-          "t": "萬芳是歌手，也是演員和廣播主持人，唱過電影主題曲〈新不了情〉。我是機車少女先翻唱了這首歌，這次在大港開唱和萬芳同台。",
-          "src": [
-            "play",
-            "wan"
-          ]
         }
       ],
       "love": [
@@ -2708,19 +2610,6 @@
           "who": "我是機車少女，《Fighter》新聞稿（2026）",
           "src": "ben",
           "q": "他就像學校老師，排定許多課表"
-        },
-        {
-          "h": "翻唱",
-          "t": "PlayMusic 報導，原唱蕩氣迴腸，他們則用內斂、輕柔的男女對唱來唱〈新不了情〉。",
-          "who": "PlayMusic 編輯部（2026）",
-          "src": "play"
-        },
-        {
-          "h": "和萬芳合作",
-          "t": "談到這次同台，他們說，這是夢寐以求的合作，期待和萬芳一起翻玩她的代表作。",
-          "who": "我是機車少女，PlayMusic（2026）",
-          "src": "play",
-          "q": "這絕對是我們夢寐以求的合作"
         }
       ],
       "taiwan": [],
@@ -2796,10 +2685,6 @@
         "gima": {
           "name": "第 15 屆金音創作獎得獎名單（2024/10/30）",
           "url": "https://benlinmarketing.com/2024/10/30/gima15/"
-        },
-        "play": {
-          "name": "PlayMusic：大港開唱 2027 十組台灣音樂代表（2026/12/4）",
-          "url": "https://www.playmusic.tw/column_info.php?id=29061&type=spotlight"
         },
         "gma32": {
           "name": "文化部影視及流行音樂產業局：第 32 屆金曲獎得獎名單",
@@ -3251,7 +3136,7 @@
       "summary": [
         "2004 年成立，2006 年 12 月以《Drop of INK》出道。2008 年起是四人編制：K（主唱）、PABLO（吉他）、T$UYO$HI（貝斯）和 ZAX（鼓）。",
         "K 在 2012 年 12 月過世，樂團在 2013 年 12 月 30 日於 ZEPP TOKYO 演出後停止活動。2020 年在 coldrain 主辦的 BLARE FEST. 2020 演出過一次。",
-        "2012 年在大港開唱演出過。這次由 PABLO、T$UYO$HI 和 ZAX 三人演奏，搭配 K 留下的歌聲。"
+        "2012 年在大港開唱演出過，2027 年是第二次。"
       ],
       "first": {
         "title": "〈Another day comes〉MV",
@@ -3301,38 +3186,8 @@
           "note": "2010 年 6 月發行，也收錄在專輯《Remember the name》。"
         }
       ],
-      "why": [
-        {
-          "h": "再次來大港的原因",
-          "t": "紀錄片《SUNRISE TO SUNSET》2024 年在台灣上映，一位歌迷在映後座談說，希望這輩子能看到 PTP 的現場演出。團員說，這句話是決定再來台灣的契機。",
-          "src": [
-            "pia",
-            "memeon"
-          ]
-        },
-        {
-          "h": "演出形式",
-          "t": "T$UYO$HI 說，原則上不邀請來賓，由三人演奏，搭配 K 留下的歌聲。",
-          "src": [
-            "memeon"
-          ]
-        },
-        {
-          "h": "出道 20 週年",
-          "t": "2026 年 12 月 6 日是出道 20 週年，他們在這天公布大港的演出，並發行重新錄製的〈Against the pill〉。",
-          "src": [
-            "memeon",
-            "am"
-          ]
-        }
-      ],
+      "why": [],
       "love": [
-        {
-          "h": "2012 年的大港",
-          "t": "團員回想，當年網路還沒有現在普及，台下還是擠滿了人，有歌迷在手掌上寫著「K」。",
-          "who": "Pay money To my Pain，迷迷音（2026）",
-          "src": "memeon"
-        },
         {
           "h": "歌迷",
           "t": "鏡週刊報導，2012 年在大港的演出，有樂迷形容是「巨型暴動製造者」。",
@@ -3362,7 +3217,7 @@
           "post-hardcore",
           "nu metal"
         ],
-        "text": "迷迷音說，他們奠定了現在 Loud Rock（重型搖滾）的基礎。歌詞全部是英文。動畫《One Outs》《第一神拳 Rising》《Nobunagun》用過他們的歌。",
+        "text": "大港官網的介紹說，他們奠定了現在 Loud Rock（重型搖滾）的基礎。歌詞全部是英文。動畫《One Outs》《第一神拳 Rising》《Nobunagun》用過他們的歌。",
         "views": []
       },
       "facts": {
@@ -3416,10 +3271,6 @@
         "mirror": {
           "name": "鏡週刊・溫雅雯：PTP 睽違 15 年再登大港開唱（2026/12/10）",
           "url": "https://www.mirrormedia.mg/story/20261210-90ent-173916"
-        },
-        "memeon": {
-          "name": "MeMeOn 迷迷音：PTP 參戰 2027 大港開唱（2026/12/6）",
-          "url": "https://memeon-music.com/2026/12/06/pay-money-to-my-pain-2/"
         },
         "pia": {
           "name": "ぴあ：Pay money To my Pain 大港開唱出演決定（2026/12/9）",
@@ -3655,24 +3506,11 @@
           "q": "在部落裡，少了他人的雜音，心裡的答案才會慢慢浮現"
         },
         {
-          "h": "歌曲結構",
-          "t": "Usay 說，〈Cima Kiso〉像一首沒有時間線的歌，在都市和部落之間來回。",
-          "who": "Usay Panan，LINE MUSIC（2026）",
-          "src": "line",
-          "q": "它像是一首沒有時間線的歌"
-        },
-        {
           "h": "創作主題",
           "t": "PopDaily 報導，Usay 用「自由、野性、柔軟」形容〈Cima Kiso〉；只能用一個詞形容自己的音樂時，她選「愛」。",
           "who": "PopDaily 波波黛莉（2026）",
           "src": "pop",
           "q": "自由、野性、柔軟"
-        },
-        {
-          "h": "影響她的歌",
-          "t": "Usay 說，舒米恩（Suming）的〈不要放棄〉讓她第一次知道，不靠歌詞也能理解一首歌的情感和意義。",
-          "who": "Usay Panan，LINE MUSIC（2026）",
-          "src": "line"
         }
       ],
       "taiwan": [],
@@ -3689,10 +3527,6 @@
         "pop": {
           "name": "PopDaily・波波黛莉：Usay Panan 是誰？（2026/10/14）",
           "url": "https://www.popdaily.com.tw/life/1680232"
-        },
-        "line": {
-          "name": "LINE MUSIC：#J個尚青 Usay Panan〈Cima Kiso〉（2026/5/22）",
-          "url": "https://music-tw.line.me/magazine/2064"
         },
         "peopo": {
           "name": "PeoPo 公民新聞・王國鴻：Usay 詠綺推新作《Cima kiso》（2026/4/24）",
@@ -3908,7 +3742,7 @@
           "url": "https://open.spotify.com/album/7ingM7kfWG7btVL74j3jOf",
           "by": "Spotify",
           "kind": "專輯",
-          "listen": "2019 年 12 月 1 日發行的第一張專輯，收錄 12 首歌，在集資平台 flyingV 募資發行。"
+          "listen": "2019 年 12 月 1 日發行的第一張專輯，收錄 12 首歌。"
         },
         {
           "step": "2021 年專輯",
@@ -3957,13 +3791,6 @@
           "t": "《失望的山》用十首歌寫從校園走進城市、在生活的坡道上奔跑又停下的心情。",
           "src": [
             "ben"
-          ]
-        },
-        {
-          "h": "先發行的單曲",
-          "t": "〈We Talk To iPhone But Not Our Best Friend〉是《失望的山》最早公開的單曲，主題是 AI 時代人和人的真實連結。",
-          "src": [
-            "videoland"
           ]
         },
         {
@@ -4047,10 +3874,6 @@
           "name": "靈魂沙發推出第三張專輯《失望的山》新聞稿（2025/12/15）",
           "url": "https://benlinmarketing.com/2025/12/15/soulfalmd/"
         },
-        "videoland": {
-          "name": "緯來新聞網・蕭宇涵：SoulFa 靈魂沙發隔五年推新專輯（2025/10/28）",
-          "url": "https://tw.news.yahoo.com/%E9%85%8D%E5%90%88-2025%E8%87%BA%E5%8C%97%E7%99%BD%E6%99%9D%E4%B9%8B%E5%A4%9C-%E6%B7%A1%E6%B0%B4%E4%BF%A1%E7%BE%A9%E7%B7%9A%E9%80%992%E7%AB%99%E5%BB%B6%E9%95%B7%E7%87%9F%E9%81%8B%E8%87%B3%E5%87%8C%E6%99%A8-091800197.html"
-        },
         "dv": {
           "name": "DailyView・陳彥廷：金曲 31 三組遺珠樂團（2020/7/22）",
           "url": "https://dailyview.tw/Popular/Detail/8751"
@@ -4078,9 +3901,9 @@
       "kana": "",
       "oneLine": "2016 年成立的四人樂團，有男女兩位主唱",
       "summary": [
-        "2016 年成立，成員是浚瑋（主唱、吉他）、Mandark（主唱、鍵盤）、罐頭（吉他）和小J（鼓）。最早的成員在熱音社認識，後來把重心移到台北。",
+        "2016 年成立，成員是浚瑋（主唱、吉他）、Mandark（主唱、鍵盤）、罐頭（吉他）和小J（鼓）。",
         "第一張專輯《Dear》和第四張專輯《GOOD AFTERNIGHT》，分別入圍第 29 屆和第 37 屆金曲獎最佳樂團獎。",
-        "2026 年是成軍十週年，12 月 25、26 日在 Legacy Taipei 舉辦演唱會，兩場門票都賣完。"
+        "2026 年是成軍十週年，12 月 25、26 日在 Legacy Taipei 的兩場演唱會，門票都賣完。"
       ],
       "first": {
         "title": "〈失蹤人口 Missing You〉官方 MV",
@@ -4119,7 +3942,7 @@
           "url": "https://www.youtube.com/watch?v=8dhpzY6WhUk",
           "by": "SweetJohn",
           "kind": "MV",
-          "listen": "第四張專輯《GOOD AFTERNIGHT》的主打歌，MV 在 2025 年 12 月 18 日公開。"
+          "listen": "第四張專輯《GOOD AFTERNIGHT》的主打歌。"
         },
         {
           "step": "2025 年專輯",
@@ -4175,13 +3998,6 @@
           "who": "甜約翰官方網站",
           "src": "site",
           "q": "編曲融合數學搖滾、爵士、取樣與聲音設計"
-        },
-        {
-          "h": "歌曲風格",
-          "t": "FLiPER 說，他們的歌帶著微微的甜味，後面有淡淡的酸，像感情關係一樣，時而甜膩、時而酸澀。",
-          "who": "FLiPER（2019）",
-          "src": "fliper",
-          "q": "時而甜膩、時而酸澀"
         },
         {
           "h": "吉他和編曲",
@@ -4256,10 +4072,6 @@
         "disc": {
           "name": "甜約翰官方網站：作品年表",
           "url": "https://sweetjohnband.com/discography"
-        },
-        "fliper": {
-          "name": "FLiPER・棠：專訪甜約翰（2019/10/19）",
-          "url": "https://flipermag.com/2019/10/19/sweet-john-interview/"
         },
         "page": {
           "name": "大港開唱官網：甜約翰",
@@ -4535,7 +4347,7 @@
       "summary": [
         "2022 年成立，成員是 yowa（主唱）、AOi（主唱、吉他）和マイ（貝斯），自稱「藝術搖滾」，音樂和影像都圍繞著概念創作。",
         "2024 年發行首張專輯《VeiL》，2025 年發行第二張《NEBULA》，並得到 Tower Records 推薦企劃「タワレコメン」的 2025 年度藝人。",
-        "2026 年 4 月加入 Sony Music Labels，成立自己的廠牌，並發行單曲《Secret Empire》。同年 11 月發行 EP《WARNING!!》，12 月 18 日的專場訂在東京 Garden Theater，是他們規模最大的單獨演出。"
+        "2026 年 4 月加入 Sony Music Labels，成立自己的廠牌，並發行單曲《Secret Empire》。同年 11 月發行 EP《WARNING!!》，12 月 18 日在東京 Garden Theater 的專場，是他們規模最大的單獨演出。"
       ],
       "first": {
         "title": "〈無花果〉MV",
@@ -4661,7 +4473,7 @@
       "kana": "",
       "oneLine": "維尼、薑薑和宗翰組成的三人搖滾樂團，用台語寫歌",
       "summary": [
-        "成員是維尼（吉他）、薑薑（貝斯）和宗翰（鼓）。三人在 2005 年的春天吶喊之後決定組團，團名來自一場向 Sonic Youth 致敬的活動。",
+        "成員是維尼（吉他）、薑薑（貝斯）和宗翰（鼓）。",
         "歌曲都用台語寫。專輯有《海口味》（2012）、《兄弟沒夢不應該》（2017）、《歹勢好勢》（2021）和《噪音公寓》（2024），三度得到金音創作獎最佳搖滾專輯。",
         "2010 年起參加過 13 屆大港開唱，2019 年和安溥、2026 年和 AYUNi D 一起演出。"
       ],
@@ -4735,12 +4547,6 @@
           "t": "大港官網介紹他們是「台灣少數以全母語創作的獨立樂團」，編曲以捕捉搖滾樂的現場感為原則。",
           "who": "大港開唱官網",
           "src": "mega"
-        },
-        {
-          "h": "現場演出",
-          "t": "宗翰談成軍二十週年的巡迴：「無論如何都要做出心中最帥的演出。」",
-          "who": "宗翰，鏡報（2025）",
-          "src": "mirror"
         }
       ],
       "taiwan": [],
@@ -4775,10 +4581,6 @@
         "site": {
           "name": "拍謝少年官網：About",
           "url": "https://www.sorryyouth.com/about.html"
-        },
-        "mirror": {
-          "name": "鏡報：拍謝少年二十週年「現場處理」（2025/6/25）",
-          "url": "https://tw.news.yahoo.com/%E9%87%91%E6%9B%B2%E6%A8%82%E5%9C%98%E8%AA%8D%E4%BA%867%E5%B9%B4%E5%89%8D%E8%BA%AB%E5%BF%83%E7%96%B2%E6%86%8A-%E5%92%AC%E7%89%99%E5%A0%85%E6%8C%81-%E7%84%A1%E9%A0%90%E8%AD%A6%E5%AE%A3%E5%B8%838%E6%9C%88%E6%9C%89%E5%96%9C-045100956.html"
         },
         "cna": {
           "name": "中央社：第 15 屆金音創作獎得獎名單（2024/11/3）",
@@ -4916,7 +4718,7 @@
       "summary": [
         "以鄉村音樂為基礎的創作歌手。星光娛樂流行網報導，第一首歌是高中時躲在廁所寫的，至今寫了五十多首作品。",
         "2019 年發行首張專輯《Late Therapies》。第六張專輯《Almost Maybes》在 2025 年 12 月 27 日發行，收錄 20 首歌。",
-        "2026 年陸續和 NYK、日本音樂人 THE NAAV 等人合作單曲。Apple Music 上，下一張專輯《Carefree, Reckless Gypsy》預定 2026 年 12 月 27 日發行。"
+        "2026 年陸續和 NYK、日本音樂人 THE NAAV 等人合作單曲。第七張專輯《Carefree, Reckless Gypsy》在 Apple Music 上的發行日期是 2026 年 12 月 27 日。"
       ],
       "first": {
         "title": "〈SAY SO〉",
@@ -5148,7 +4950,7 @@
       "summary": [
         "2018 年在台中成立，成員是佑星（主唱）、ED（吉他）、明倫（貝斯）和旻璋（鼓），四個人都有正職工作，下班後做音樂。",
         "2019 年發行迷你專輯《State of Mind》，2021 年發行 EP《Closer To Hell》，同年得到第 8 屆 H.O.T. 原創音樂大賽的「HOT 大賞」。2025 年發行首張完整專輯《第二星系》。",
-        "2026 年發行單曲〈千呎之下〉和〈一事無成的勇氣〉。12 月 20 日的專場《暮已成舟》訂在台北 SUB，VERSE 寫是成團以來規模最大的一場。"
+        "2026 年發行單曲〈千呎之下〉和〈一事無成的勇氣〉。VERSE 報導，2026 年 12 月 20 日在台北 SUB 的專場《暮已成舟》是成團以來規模最大的一場。"
       ],
       "first": {
         "title": "〈第二星系 The Galaxy And Beyond〉官方 MV",
@@ -5864,9 +5666,9 @@
           "name": "大港開唱官網：歷屆名單",
           "url": "https://megaportfest.com/info/history/"
         },
-        "khan": {
-          "name": "京鄉新聞：2020 年韓國大眾音樂獎（2020/2/27）",
-          "url": "https://www.khan.co.kr/article/202002271344001"
+        "kma": {
+          "name": "Wikipedia：Korean Music Awards（歷屆得獎名單）",
+          "url": "https://en.wikipedia.org/wiki/Korean_Music_Awards"
         },
         "apple": {
           "name": "Apple Music：淺堤",
@@ -5946,7 +5748,7 @@
       "more": [
         {
           "title": "專輯《自然人》（2011）",
-          "note": "昆蟲白的首張個人專輯，除了鼓以外的樂器都由他演奏",
+          "note": "昆蟲白的首張個人專輯",
           "url": "https://open.spotify.com/album/4pyuw0XkBYFo27oIJ1SYPA"
         }
       ],
@@ -5963,12 +5765,6 @@
           "t": "HACKAZINE 寫，甜梅號「被喻為台灣最具代表性的後搖滾樂團」。",
           "who": "HACKAZINE（2020）",
           "src": "hack"
-        },
-        {
-          "h": "昆蟲白的個人作品",
-          "t": "《自然人》是編排緊湊的獨立搖滾和流行歌，和甜梅號緩慢堆疊的器樂不同。",
-          "who": "David Chen，Taipei Times（2011）",
-          "src": "tt"
         }
       ],
       "taiwan": [],
@@ -5979,7 +5775,7 @@
           "lo-fi",
           "獨立搖滾"
         ],
-        "text": "甜梅號早期有演唱，後來成為純演奏的後搖滾。昆蟲白的個人作品偏獨立搖滾。",
+        "text": "甜梅號早期有演唱，後來成為純演奏的後搖滾。Apple Music 把昆蟲白的個人專輯《瞬間》歸在獨立搖滾。",
         "views": []
       },
       "facts": {
@@ -5995,10 +5791,6 @@
         "hack": {
           "name": "HACKAZINE：台灣後搖滾集冊 PT.2（2020/5/20）",
           "url": "https://hackazine.wordpress.com/2020/05/20/sugarplumferry/"
-        },
-        "tt": {
-          "name": "Taipei Times・David Chen：CD reviews（2011/10/30）",
-          "url": "https://www.taipeitimes.com/News/feat/archives/2011/10/30/2003517016"
         },
         "gh": {
           "name": "金馬獎：2007 年最佳原創電影歌曲入圍",
@@ -6044,7 +5836,7 @@
           "url": "https://open.spotify.com/album/5JhZtuyCcm5L2Cq7xQBtsv",
           "by": "Spotify",
           "kind": "專輯",
-          "listen": "2017 年 4 月 28 日發行，收錄 10 首歌，包括〈雲端漫舞〉和〈光〉。"
+          "listen": "2017 年 4 月 28 日發行，收錄〈雲端漫舞〉和〈光〉等歌曲。"
         },
         {
           "step": "2022 年作品",
@@ -6060,7 +5852,7 @@
           "url": "https://open.spotify.com/album/10j8ZbX8eJNl2ENYIVltMA",
           "by": "Spotify",
           "kind": "專輯",
-          "listen": "第一張全台語專輯，2022 年 3 月 4 日發行，收錄 11 首歌，寫人為什麼想要溝通。"
+          "listen": "第一張全台語專輯，2022 年 3 月 4 日發行，收錄 11 首歌。"
         },
         {
           "step": "2025 年作品",
@@ -6068,7 +5860,7 @@
           "url": "https://www.youtube.com/watch?v=6Ih7oHbVDzg",
           "by": "鄭宜農 Enno Cheng",
           "kind": "MV",
-          "listen": "同名專輯的歌曲，歌詞寫日常，最後接上〈水調歌頭〉。鄭宜農說這首的節拍和音樂本身「非常冷冽」。"
+          "listen": "同名專輯的歌曲。新聞稿說，專輯以「圓缺」延伸，寫人生際遇裡的缺憾和圓滿。"
         },
         {
           "step": "2025 年專輯",
@@ -6076,7 +5868,7 @@
           "url": "https://open.spotify.com/album/2i8yE9njaBMPFoXSOPreUq",
           "by": "Spotify",
           "kind": "專輯",
-          "listen": "第二張全台語專輯，收錄 10 首歌，由 Chunho（何俊葦）製作，以電子樂寫人生的缺憾，題材有生離死別、歷史傷痛和自我界線。"
+          "listen": "第二張全台語專輯，收錄 10 首歌。新聞稿說，題材有暴力倖存、歷史傷痛、生離死別和自我界線。"
         },
         {
           "step": "2026 年作品",
@@ -6091,38 +5883,27 @@
       "why": [],
       "love": [
         {
-          "h": "台語歌",
-          "t": "胡冠廷形容鄭宜農的台語歌「像是流轉在歲月裡的溫柔呢喃」。",
-          "who": "胡冠廷，風傳媒（2025）",
-          "src": "storm"
-        },
-        {
-          "h": "兩張專輯",
-          "t": "鄭宜農說，《水逆》寫人想要溝通，《圓缺》寫的是「學會了語言，然後呢」。",
-          "who": "鄭宜農，風傳媒（2025）",
-          "src": "storm"
-        },
-        {
-          "h": "編曲",
-          "t": "《圓缺》超過一半的歌由鄭宜農先完成編曲，再交給 Chunho 修改。",
-          "who": "鄭宜農，風傳媒（2025）",
-          "src": "storm"
+          "h": "專輯《圓缺》",
+          "t": "鄭宜農說，《圓缺》是一張很「怪」又刁鑽的實驗性專輯，寫的時候一直自我懷疑，擔心內容會嚇壞聽眾。",
+          "who": "鄭宜農，《圓缺》新聞稿（2025）",
+          "src": "ben",
+          "q": "很『怪』又刁鑽的實驗性新專輯"
         },
         {
           "h": "歌詞",
-          "t": "〈未曾準備好〉寫陪伴家裡 19 年的貓。鄭宜農說：「我討厭哭，但那個東西就是會碰到，我要面對它。」",
-          "who": "鄭宜農，風傳媒（2025）",
-          "src": "storm"
+          "t": "〈未曾準備好〉紀念家裡養了 19 年的貓。鄭宜農說，這首是在貓離開的隔天寫出來的。",
+          "who": "鄭宜農，《圓缺》新聞稿（2025）",
+          "src": "ben",
+          "q": "是在貓咪走的隔天寫出來的"
         }
       ],
       "taiwan": [],
       "music": {
         "genres": [
           "台語創作",
-          "電子",
           "民謠"
         ],
-        "text": "《水逆》和《圓缺》都用全台語寫，《圓缺》以電子樂為主。",
+        "text": "《水逆》和《圓缺》都用全台語寫。",
         "views": []
       },
       "facts": {
@@ -6141,10 +5922,6 @@
         "ben": {
           "name": "鄭宜農《圓缺》新聞稿（2025/4/25）",
           "url": "https://benlinmarketing.com/2025/04/25/enno25new/"
-        },
-        "storm": {
-          "name": "風傳媒・胡冠廷：專訪鄭宜農《圓缺》（2025/7/18）",
-          "url": "https://www.storm.mg/lifestyle/11053662"
         },
         "mega": {
           "name": "大港開唱官網：歷屆名單",

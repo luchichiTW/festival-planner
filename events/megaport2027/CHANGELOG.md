@@ -2,6 +2,12 @@
 
 每個版本對應一個 git tag `megaport2027@<版本>`。
 
+## 0.22.0
+
+- 指南和簡介不再使用標明不能引用、不讓 AI 使用或不讓程式讀取的網站（街聲、吹音樂、風傳媒、LINE MUSIC、PlayMusic 等）。改用其他來源；其他來源沒有寫的內容已經拿掉。
+- 核對試聽和找播放器時，Spotify、YouTube 只用平台給程式用的查詢，不讀網頁。
+- 更新幾組過時的日期說明（甜約翰、CLAN QUEEN、薄暮、Niki the Unicorn）。
+
 ## 0.21.0
 
 - 入坑指南新增十五組，現在共 37 組，已公布的演出者都有了：陰式搖滾 Radiohand、Paledusk、CLAN QUEEN、拍謝少年、ana、Niki the Unicorn、存在証明NFNR、薄暮 EVENFALL、Vuize王鍾惟、Rainy Knight、吳汶芳、黑狼、淺堤 ft. Kim Oki、昆蟲白 presents 甜梅號、鄭宜農。
