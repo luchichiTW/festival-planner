@@ -70,7 +70,7 @@ export const CLAUDE_FEATURES = [
 
 export function hasPage(a) { return !!(a && a.slug && (a.bio || Object.keys(a.links || {}).length)); }
 
-export function makePages({ ev, og, schedule, artists, site, out, pageCSS }) {
+export function makePages({ ev, og, schedule, artists, site, out, pageCSS, guides }) {
   const base = ev.urls.site;
   const stage = (id) => ev.stages.find((s) => s.id === id);
   const dayOf = (s) => ev.days[s.day - 1];
@@ -168,14 +168,14 @@ export function makePages({ ev, og, schedule, artists, site, out, pageCSS }) {
       ].join('\n')),
       '  </div>',
     ].join('\n')),
-    staticAbout(),
+    staticAbout(guides),
     `  <p><a href="claude/">用 Claude 做你自己的排團工具</a>・<a href="${PRIVACY_PATH}">隱私說明</a>・<a href="${esc(official)}">${esc(ev.shortName)}官方網站</a></p>`,
     '</section>',
     '<!-- /static -->',
   ].join('\n');
   const appTitle = `${ev.name} 排團工具：時間表、選團、撞團抽籤`;
   const appDesc = `${ev.name}（${ev.subtitle}）排團工具：${schedule.length} 場演出的時間表與藝人介紹，選想看的團、撞團抽籤。離線可用、免註冊、不蒐集個資。`;
-  const appHead = head('', appTitle, appDesc, [webPage('', appTitle, appDesc, { about: { '@id': festId } }), festival(true), webAppJsonLd({ name: `${ev.name} 排團工具`, url: base, lang: ev.lang }), faqJsonLd()]);
+  const appHead = head('', appTitle, appDesc, [webPage('', appTitle, appDesc, { about: { '@id': festId } }), festival(true), webAppJsonLd({ name: `${ev.name} 排團工具`, url: base, lang: ev.lang }), faqJsonLd(guides)]);
   const appMd = [
     `# ${ev.name} 時間表`, '',
     `${ev.subtitle}。${sourceLine}`, '',

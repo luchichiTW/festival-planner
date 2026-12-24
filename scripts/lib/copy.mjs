@@ -5,7 +5,7 @@
 // English versions are for events with "languages": ["zh", "en"]; core/i18n.js carries the same pairs.
 
 export const PRIVACY_PATH = '/privacy/';
-export const PRIVACY_UPDATED = '2026-10-19';
+export const PRIVACY_UPDATED = '2026-12-24';
 
 export const FEATURES = [
   {
@@ -38,28 +38,33 @@ export const FAQ = [
   },
 ];
 
+// An event with guides (data/guides.json) loads players in one more place, and only there is it said.
+const GUIDES_TOO = [['長按打開藝人卡片，或在', '長按打開藝人卡片、打開入坑指南，或在'], ['when you open an artist card or tap play', 'when you open an artist card, open a guide to a performer, or tap play']];
+export const FAQ_GUIDES = FAQ.map((x) => ({ ...x, a: x.a.replace(...GUIDES_TOO[0]), aEn: x.aEn.replace(...GUIDES_TOO[1]) }));
+const faqFor = (guides) => (guides ? FAQ_GUIDES : FAQ);
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // For readers without JavaScript (inside the text timetable, features.pages): the same features and questions the
 // app shows in its 關於 sheet. Website only; the single-file artifact keeps picks in a Claude account.
-export function staticAbout() {
+export function staticAbout(guides) {
   return `  <div class="static-about">
     <h3>特色</h3>
     <ul>
 ${FEATURES.map((f) => `      <li><b>${esc(f.title)}</b>：${esc(f.text)}</li>`).join('\n')}
     </ul>
     <h3>常見問題</h3>
-${FAQ.map((x) => `    <h4>${esc(x.q)}</h4>\n    <p>${esc(x.a)}</p>`).join('\n')}
+${faqFor(guides).map((x) => `    <h4>${esc(x.q)}</h4>\n    <p>${esc(x.a)}</p>`).join('\n')}
     <p><a href="${PRIVACY_PATH}">隱私說明</a></p>
   </div>`;
 }
 
 // What the app needs to show them in the 關於 sheet (the website build only).
-export const aboutForPage = () => ({ features: FEATURES.map(({ title, text }) => ({ title, text })), faq: FAQ.map(({ q, a }) => ({ q, a })), privacy: PRIVACY_PATH });
+export const aboutForPage = (guides) => ({ features: FEATURES.map(({ title, text }) => ({ title, text })), faq: faqFor(guides).map(({ q, a }) => ({ q, a })), privacy: PRIVACY_PATH });
 
-export const faqJsonLd = () => ({
+export const faqJsonLd = (guides) => ({
   '@type': 'FAQPage',
-  mainEntity: FAQ.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })),
+  mainEntity: faqFor(guides).map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })),
 });
 
 // The app as a free web application, for the event page and the homepage.

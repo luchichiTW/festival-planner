@@ -94,7 +94,7 @@ const a2hsName = (rel) => `a2hs/${path.basename(rel)}`;
 const a2hsFiles = (ev) => [...new Set([...(ev.iosInstallSteps || []), ...(ev.iosInstallStepsBefore27 || [])])];
 
 // What the page needs at run time: event.json minus the build-only parts, plus the build id.
-function clientConfig(ev, build, mode) {
+function clientConfig(ev, build, mode, guides) {
   return {
     slug: ev.slug, name: ev.name, nameEn: ev.nameEn, shortName: ev.shortName, lang: ev.lang, timezone: ev.timezone,
     languages: ev.languages || ['zh'], wordmark: ev.wordmark,
@@ -108,7 +108,7 @@ function clientConfig(ev, build, mode) {
     iosInstallStepsBefore27: mode === 'artifact' || !ev.iosInstallStepsBefore27 ? undefined : ev.iosInstallStepsBefore27.map(a2hsName),
     // Offline use, personal data and the questions, for the 關於 sheet, and the privacy page's text for the 隱私說明
     // sheet (so it opens inside the app, offline too): website only (scripts/lib/copy.mjs, site/privacy.html).
-    about: mode === 'artifact' ? null : { ...aboutForPage(), privacyHtml: privacyBody() },
+    about: mode === 'artifact' ? null : { ...aboutForPage(guides), privacyHtml: privacyBody() },
   };
 }
 
@@ -647,7 +647,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   };
   // The page needs the players, not the notes on why each song was picked (those are for review in the repo).
   const pageArtists = Object.fromEntries(Object.entries(artists).map(([n, { picks, ...a }]) => [n, a]));
-  const dataJS = (mode, venueSrc) => `window.FP_EVENT = ${inlineJSON({ ...clientConfig(ev, build, mode), wants: mode === 'artifact' ? undefined : wants })};\nwindow.FP_DATA = ${inlineJSON({ schedule, artists: pageArtists })};\n`
+  const dataJS = (mode, venueSrc) => `window.FP_EVENT = ${inlineJSON({ ...clientConfig(ev, build, mode, !!loaded.guides), wants: mode === 'artifact' ? undefined : wants })};\nwindow.FP_DATA = ${inlineJSON({ schedule, artists: pageArtists })};\n`
     + (venue ? `window.FP_VENUE = ${inlineJSON(venueFor(venueSrc, mode !== 'artifact'))};\n` : '');
   const eventCSS = ev.css ? '\n/* ---------- event.css ---------- */\n' + read(path.join(dir, ev.css)) : '';
   // A map button once there is a map, or a placeholder (venue.json "pending") while the official map isn't out yet.
@@ -709,7 +709,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   // features.pages: the timetable as text in the page, artist pages, the Claude page, metadata (scripts/lib/pages.mjs).
   const og = ev.features?.pages || ev.tryout ? copyOgImage(ev, dir, site) : null;
   const pg = ev.features?.pages
-    ? makePages({ ev, og, schedule, artists, site, out, pageCSS: themeCSS(ev, fontName) + '\n' + read(path.join(CORE, 'page.css')) })
+    ? makePages({ ev, og, schedule, artists, site, out, guides: !!loaded.guides, pageCSS: themeCSS(ev, fontName) + '\n' + read(path.join(CORE, 'page.css')) })
     : null;
   const page = pg
     ? { title: esc(pg.appTitle), description: esc(pg.appDesc), head: `${head}\n${pg.appHead}`, static: pg.staticBlock }

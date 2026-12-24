@@ -8,7 +8,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT, listEvents, loadEvent } from '../scripts/validate.mjs';
 import { build, buildSite } from '../scripts/build.mjs';
-import { FEATURES, FAQ, PRIVACY_UPDATED } from '../scripts/lib/copy.mjs';
+import { FEATURES, FAQ, FAQ_GUIDES, PRIVACY_UPDATED } from '../scripts/lib/copy.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const graphOf = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => { const j = JSON.parse(m[1]); return j['@graph'] || [j]; });
@@ -36,6 +36,15 @@ test('nothing under the timetable; the app gets the features and questions for i
   }
   // The single-file artifact keeps picks in a Claude account, so none of this is said there.
   assert.match(read(out + '-art', 'megaport2026', 'index.html'), /"about":null/);
+});
+
+test('an event with guides says their players load too; one without never names them', () => {
+  const faqOf = (slug) => JSON.parse(/window\.FP_EVENT = (\{[\s\S]*?\});\n/.exec(read(out, slug, 'data.js'))[1]).about.faq;
+  const about = (slug) => faqOf(slug).map((x) => x.a).join('\n');
+  assert.deepEqual(faqOf('megaport2027').map((x) => [x.q, x.a]), FAQ_GUIDES.map((x) => [x.q, x.a]));
+  assert.match(about('megaport2027'), /長按打開藝人卡片、打開入坑指南，或在第一次使用的導覽裡點「點一下試聽」時，才會載入/);
+  for (const slug of ['vagabond2026', 'megaport2026']) assert.doesNotMatch(about(slug), /指南/, slug);
+  assert.doesNotMatch(read(out, 'vagabond2026', 'index.html'), /入坑指南/);
 });
 
 test('readers without JavaScript get the same features and questions in the text timetable', () => {
@@ -68,7 +77,7 @@ test('every line has its English version in core/i18n.js', () => {
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'core', 'i18n.js'), 'utf8'), ctx);
   const en = ctx.window.FP_I18N.en;
   for (const f of FEATURES) { assert.equal(en[f.title], f.titleEn); assert.equal(en[f.text], f.textEn); }
-  for (const x of FAQ) { assert.equal(en[x.q], x.qEn); assert.equal(en[x.a], x.aEn); }
+  for (const x of [...FAQ, ...FAQ_GUIDES]) { assert.equal(en[x.q], x.qEn); assert.equal(en[x.a], x.aEn); }
   for (const k of ['特色', '常見問題', '隱私說明']) assert.ok(en[k], k);
 });
 
@@ -80,6 +89,8 @@ test('the privacy page says what is not collected, what stays on the device, the
   assert.match(html, /Cloudflare Web Analytics[\s\S]*不用 cookie/);
   for (const s of ['哪一頁', '從哪個網站來', '國家', '裝置類型', '載入速度']) assert.ok(html.includes(s), s);
   assert.match(html, /Cloudflare[\s\S]*惡意流量/);
+  assert.match(html, /長按打開藝人卡片、打開入坑指南，或在第一次使用的導覽裡點「點一下試聽」時，網站才會載入/);
+  assert.match(html, /load only when you open an artist card, open a guide to a performer, or tap play/);
   for (const u of ['https://policies.google.com/privacy', 'https://www.spotify.com/tw/legal/privacy-policy/', 'https://www.apple.com/tw/legal/privacy/', 'https://streetvoice.com/legal/privacy/']) assert.ok(html.includes(`href="${u}"`), u);
   assert.ok(html.includes('https://www.instagram.com/luchichitw/') && html.includes('chi@chiparashi.tw'), 'contact');
   assert.ok(html.includes(PRIVACY_UPDATED.replace(/-/g, '/')), 'last updated');
@@ -111,7 +122,7 @@ test('llms.txt leads with offline use and no personal data, and points to the pr
   assert.match(feats, /離線可用/);
   assert.match(feats, /不會上傳/);
   assert.match(feats, /Cloudflare Web Analytics/);
-  assert.match(feats, /打開藝人卡片、或在第一次使用的導覽裡點試聽時才會載入/, 'players load when an artist card opens or play is tapped in the walkthrough, as the code does');
+  assert.match(feats, /打開藝人卡片、打開入坑指南，或在第一次使用的導覽裡點試聽時才會載入/, 'players load when an artist card or a guide opens, or play is tapped in the walkthrough, as the code does');
   assert.ok(feats.includes('[隱私說明](https://chiparashi.tw/privacy/)'));
   assert.ok(listEvents().length > 0);
 });
