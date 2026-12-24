@@ -2923,6 +2923,7 @@ async function edgeOf(root) {
   const srv = await serve({ root, port: 0 });
   const edge = { stale: {}, log: [] };
   let n = 0;
+  let closing = false;
   const proxy = http.createServer((req, res) => {
     const file = new URL(req.url, 'http://x').pathname.replace('/megaport2027/', '');
     const up = http.request({ host: '127.0.0.1', port: srv.port, path: req.url, method: req.method, headers: { ...req.headers, 'if-none-match': '' } }, (r) => {
@@ -2937,11 +2938,13 @@ async function edgeOf(root) {
         res.writeHead(r.statusCode, headers).end(body);
       });
     });
+    // The service worker may still be downloading when a test closes the edge; before that, a broken connection is a 502.
+    up.on('error', (e) => { if (closing) return; if (res.headersSent) res.destroy(e); else res.writeHead(502).end(String(e)); });
     req.pipe(up);
   });
   await new Promise((r) => { proxy.listen(0, '127.0.0.1', r); });
   edge.url = `http://127.0.0.1:${proxy.address().port}/megaport2027/`;
-  edge.close = async () => { proxy.closeAllConnections(); proxy.close(); await srv.close(); };
+  edge.close = async () => { closing = true; proxy.closeAllConnections(); proxy.close(); await srv.close(); };
   return edge;
 }
 // 大港 2027 built as `id`; `mark` is this version's app.js saying which one it is (window.__app).
