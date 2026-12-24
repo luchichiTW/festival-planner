@@ -3253,6 +3253,36 @@ test('認識演出者: a guide that cannot be loaded says so and can be tried ag
   } finally { await edge.close(); }
 });
 
+test('認識演出者: 返回 from a guide still loading, or one that did not load, goes back to the list it was opened from', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-back');
+  release2027(root, 'e2e-gb', 'gb');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url);
+  try {
+    const click = (sel) => page.eval((q) => document.querySelector(q).click(), sel);
+    const inList = () => !document.getElementById('gd').hidden && !!document.querySelector('[data-gd="guide"]');
+    // The guide's file arrives when the test says so, or not at all.
+    await page.eval(() => { const real = window.fetch; window.fetch = (u, ...o) => (/guides\/tempalay/.test(String(u)) ? new Promise((ok, no) => { window.arrive = () => ok(real(u, ...o)); window.fail = () => no(new TypeError('no network')); }) : real(u, ...o)); });
+    await click('#tabActs');
+    await click('[data-guides]');
+    await click('[data-gd="guide"][data-id="tempalay"]');
+    await page.until(() => !!window.arrive && document.getElementById('gdTitle').textContent.startsWith('Tempalay'));
+    await click('[data-gd="back"]');
+    assert.equal(await page.eval(inList), true, 'still loading');
+    await page.eval(() => window.arrive());
+    await sleep(300);
+    assert.equal(await page.eval(inList), true, 'and arriving late does not open it');
+    await page.eval(() => { const real = window.fetch; window.fetch = (u, ...o) => (/guides\/sim/.test(String(u)) ? Promise.reject(new TypeError('no network')) : real(u, ...o)); });
+    await click('[data-gd="guide"][data-id="sim"]');
+    await page.until(() => document.querySelector('[data-gd="retry"]'));
+    await click('[data-gd="back"]');
+    assert.equal(await page.eval(inList), true, 'not loaded');
+    await click('[data-gd="back"]');
+    assert.equal(await page.eval(() => document.getElementById('gd').hidden), true, 'from the list, 返回 leaves');
+    await closePage(page);
+  } finally { await edge.close(); }
+});
+
 test('認識演出者: tapping 下一步 again and again never leaves the guide, from every way in; a new version, or a reload, comes back to the same step', { skip: SKIP }, async () => {
   const root = path.join(tmp, 'guide-stay');
   release2027(root, 'e2e-g1', 'g1');

@@ -171,7 +171,7 @@
   async function openGuide(id, to) {
     const g = entry(id);
     if (!g) { forget(); return; }
-    Object.assign(at, { id, i: 0 });
+    Object.assign(at, { id, i: 0, view: 'cover' }); // left before it has loaded, 返回 still knows it is not the list
     el.setAttribute('aria-labelledby', 'gdTitle');
     el.dataset.view = 'cover';
     side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">${esc(g.name)}</h2><p class="gd-one">${esc(g.oneLine)}</p></div>${nav([['back', '返回']])}`;
