@@ -19,7 +19,7 @@
 | 試聽 ID | `artists.js` 的 `ARTIST_EMBED` | `data/artists.json` 的 `embeds`、`members` |
 | 英文名稱與介面 | `lang-en.js` | 舞台 `en`、演出 `en`；介面字串在 `core/i18n.js` |
 | 地圖熱區、座標 | `schedule.js` 的 `STAGE_REGIONS`、`STAGE_LOCS` | `data/venue.json` |
-| 官方圖（地圖、兩天時間表、大樹下） | `img/` | `assets/img/`、`data/venue.json` 的 `images` |
+| 官方圖（地圖、兩天時間表、大樹下） | `img/` | 不存進來，`data/venue.json` 的 `images` 用官網上的網址（[地圖](https://megaportfest.com/map/)、[時間表](https://megaportfest.com/timetable/)，2026/12/24 核對）；熱區照官網那張地圖換算 |
 
 所有演出資料與介紹都取自大港開唱官方 Instagram（https://www.instagram.com/megaportfest/ ）。
 
@@ -34,7 +34,7 @@
 ## 已知限制
 
 - KIDS𨑨迌親子區沒有地圖熱區與座標（原始資料就沒有）。
-- 英文地圖的版面和中文不同，所以英文介面的地圖沒有可點的舞台熱區；要的話在 `venue.json` 加 `map.regionsEn`。
+- 官網只有中文版的圖，英文介面也用同一張。官網換成 2027 的圖後，2026 的網址可能會失效，這時畫面會改顯示官網連結和各舞台的導航。
 - 53 組演出沒有官方介紹，卡片會顯示「目前沒有找到可靠的介紹資料」。
 - 原始資料裡「黑狼人肉戰車 那卡西」的介紹鍵名多一個空格，搬過來時已改成跟時間表一致。
 - 網址轉到舊版之後，首頁照樣列出這個活動的票券，但根網域的 sitemap 不列它，llms.txt 改連到 `urls.archive`（見根目錄 [CLAUDE.md](../../CLAUDE.md)）。

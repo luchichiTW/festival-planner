@@ -7,6 +7,8 @@
    - Page (HTML): from this version's cache at once, whatever the network is doing. A version's page never changes,
      so the network has nothing newer to give it; a new deploy is a new sw.js, checked in the background on every
      open, downloaded whole, and switched in later (below). Not cached (the cache was cleared) → the network.
+   - The organizer's pictures (venue.json): they stay on the official site. A copy is answered only when the person
+     kept one on this phone (core/map.js); it outlives new versions, and goes when venue.json no longer lists it.
    - Everything else: from this version's cache. Other pages under the scope (artist pages, …) are left to the network.
    - A waiting new version takes over only when the page asks (core/offline.js sends SKIP_WAITING while nobody's
      using it). When the planner replaces the lineup page it is the same sw.js and cache prefix: it takes over the
@@ -15,6 +17,8 @@ const VERSION = '__VERSION__'; // a new build changes this file, which is how th
 const CACHE = '__CACHE__';
 const PREFIX = '__PREFIX__';
 const FILES = __FILES__; // file → sha256; null: the page itself
+const PICTURES = __PICTURES__; // on the official site
+const PICTURE_CACHE = '__PICTURE_CACHE__';
 const SHELL = new URL('./', self.location).href;
 const SCOPE_PATH = new URL('./', self.location).pathname;
 
@@ -61,6 +65,10 @@ self.addEventListener('activate', (e) => {
     // Only this event's old caches: other events on the same site keep theirs.
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)));
+    if (keys.includes(PICTURE_CACHE)) {
+      const kept = await caches.open(PICTURE_CACHE);
+      await Promise.all((await kept.keys()).filter((r) => !PICTURES.includes(r.url)).map((r) => kept.delete(r)));
+    }
     await self.clients.claim();
   })());
 });
@@ -73,6 +81,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (PICTURES.includes(url.href)) { e.respondWith(picture(req)); return; }
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
   if (req.mode === 'navigate') {
     // Only the app page itself. Other pages under the scope (artist pages, the Claude page) are separate
@@ -89,6 +98,11 @@ async function page(e) {
   // Is there a newer version? Asked while the page is already showing; the browser downloads it in the background.
   e.waitUntil(self.registration.update().catch((err) => console.warn('[fp] update check failed; checked again on the next open', err)));
   return cached;
+}
+
+async function picture(req) {
+  const kept = await caches.match(req, { cacheName: PICTURE_CACHE, ignoreVary: true });
+  return kept || fetch(req);
 }
 
 async function asset(req) {

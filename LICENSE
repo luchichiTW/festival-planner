@@ -31,5 +31,7 @@ event.json and build setup). It does not cover:
   their owners. This is an unofficial tool.
 - Fonts (events/*/assets/fonts/): SIL Open Font License 1.1, see the
   LICENSE.md next to them.
+- The festivals' own maps, timetable pictures and posters are not in this
+  repository; pages link to them or load them from the festival's own site.
 - Festival names, logos and artwork: trademarks of their owners. The icons in
   events/*/assets/ are original drawings and are covered by the MIT License.

@@ -181,10 +181,12 @@ function writeManifest(site, ev, icon, themeColor) {
 // lineup page takes over on the phone and clears the lineup page's cache. Each file goes in with its sha256, so a phone
 // never stores a file of another version (a deploy takes about a minute to reach every server); the page itself with
 // null: it is checked by its <meta name="fp-build">, since Cloudflare changes the HTML on the way.
-function writeServiceWorker(site, slug, build, files, { homePath = false } = {}) {
+function writeServiceWorker(site, slug, build, files, { homePath = false, pictures = [] } = {}) {
   let sw = read(path.join(CORE, 'sw.template.js'))
     .replace("'__VERSION__'", JSON.stringify(build))
     .replace("'__CACHE__'", JSON.stringify(`fp-${slug}-${build}`))
+    .replace("'__PICTURE_CACHE__'", JSON.stringify(`official-${slug}`)) // map.js: SAVED
+    .replace('__PICTURES__', () => JSON.stringify(pictures))
     .replace("'__PREFIX__'", JSON.stringify(`fp-${slug}-`))
     .replace('__FILES__', () => JSON.stringify(Object.fromEntries(files.map((f) => [f, f === './' ? null : crypto.createHash('sha256').update(fs.readFileSync(path.join(site, f))).digest('hex')]))));
   if (homePath) {
@@ -635,30 +637,32 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     actsView: ev.tryout ? `    <section class="acts" id="actsView" aria-label="陣容" data-i18n-attr="aria-label" hidden><div class="acts-in"><div id="actsIn"></div><footer class="acts-foot"><p id="actsDisclaimer">${UNOFFICIAL.zh}</p><p id="actsSource">${esc(ev.sourceNote)}</p><p>${tryoutFoot(ev)}</p></footer></div></section>\n` : '',
     actsTab: ev.tryout ? `\n        <button type="button" class="tab" id="tabActs" aria-pressed="false"><b data-i18n>陣容</b>${ev.features?.simple ? '' : `<span class="tab-sub">${schedule.length}</span>`}</button>` : '',
   };
-  // Venue images: on the website they're files next to the page (img/…); in the single file, data: URIs of the
-  // Chinese versions only (the English ones would double the size). The page shows the map from its images entry
-  // ("map": true), so map.image/imageEn stay out: in the single file they'd carry the same picture a second time.
-  // The info pictures ("info") are website-only: they'd push the single file past its size.
+  // Venue pictures of our own ("src") ship with the page (img/…); in the single file they are data: URIs of the Chinese
+  // versions only (the English ones would double the size). The organizer's ("url") stay on the official site: the page
+  // only gets the address, and the single file, which may not load from other sites, goes without them.
+  const pictures = venue?.images || [];
+  const theirs = pictures.filter((im) => im.url).map((im) => new URL(im.url).href);
   const venueFor = (src, website) => venue && {
     ...venue,
-    map: venue.map && (({ image, imageEn, ...spots }) => spots)(venue.map),
-    images: (venue.images || []).map((im) => ({ ...im, src: src(im.src), srcEn: website && im.srcEn ? src(im.srcEn) : undefined })),
-    info: website && venue.info ? venue.info.map((im) => ({ ...im, src: src(im.src) })) : undefined,
+    images: pictures.filter((im) => website || im.src).map(({ rights, url, ...im }) => (url
+      ? { ...im, src: new URL(url).href, remote: true }
+      : { ...im, src: src(im.src), srcEn: website && im.srcEn ? src(im.srcEn) : undefined })),
   };
   // The page needs the players, not the notes on why each song was picked (those are for review in the repo).
   const pageArtists = Object.fromEntries(Object.entries(artists).map(([n, { picks, ...a }]) => [n, a]));
   const dataJS = (mode, venueSrc) => `window.FP_EVENT = ${inlineJSON({ ...clientConfig(ev, build, mode, !!loaded.guides), wants: mode === 'artifact' ? undefined : wants })};\nwindow.FP_DATA = ${inlineJSON({ schedule, artists: pageArtists })};\n`
     + (venue ? `window.FP_VENUE = ${inlineJSON(venueFor(venueSrc, mode !== 'artifact'))};\n` : '');
   const eventCSS = ev.css ? '\n/* ---------- event.css ---------- */\n' + read(path.join(dir, ev.css)) : '';
-  // A map button once there is a map, or a placeholder (venue.json "pending") while the official map isn't out yet.
-  const hasMap = !!(venue && ((venue.images && venue.images.length) || venue.pending));
+  // A map button once there is a map, links to the official pages, or a placeholder (venue.json "pending") while the
+  // official map isn't out yet.
+  const hasMap = !!(pictures.length || venue?.links?.length || venue?.pending);
   const langBtn = (ev.languages || []).includes('en') ? '    <button type="button" class="hdr-btn hdr-lang" id="langBtn">EN</button>' : '';
   common.langBtn = langBtn;
-  // With info pictures the button opens more than a map, so it wears the info icon.
+  // Without pictures to show, the button opens links and directions, so it wears the info icon.
   const MAP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg>';
   const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><path d="M12 7.6v.2" stroke-width="2.4"/></svg>';
-  const mapBtn = (info) => (hasMap ? `      <button type="button" class="dock-btn" id="mapBtn" aria-label="${info ? '場地圖、官方時間表與資訊' : '場地圖與官方時間表'}" data-i18n-attr="aria-label">${info ? INFO_ICON : MAP_ICON}</button>` : '');
-  common.mapBtn = mapBtn(!!venue?.info?.length);
+  const mapBtn = (shown) => { const info = !shown.length && !venue?.pending; return hasMap ? `      <button type="button" class="dock-btn" id="mapBtn" aria-label="${info ? '場地和官方資訊' : '場地圖與官方時間表'}" data-i18n-attr="aria-label">${info ? INFO_ICON : MAP_ICON}</button>` : ''; };
+  common.mapBtn = mapBtn(pictures);
 
   /* ---------- website: dist/<slug>/ ---------- */
   const site = path.join(out, slug);
@@ -699,12 +703,9 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     ev.fonts?.display?.file && `<link rel="preload" href="${fontName(ev.fonts.display.file)}" as="font" type="font/woff2" crossorigin>`,
     '<link rel="stylesheet" href="styles.css">',
   ].filter(Boolean).join('\n');
-  // Venue images ship with the site and go into the offline cache.
+  // Venue pictures of our own ship with the site and go into the offline cache.
   const imgName = (rel) => `img/${path.basename(rel)}`;
-  if (venue) {
-    const rels = new Set([venue.map?.image, venue.map?.imageEn, ...[...(venue.images || []), ...(venue.info || [])].flatMap((im) => [im.src, im.srcEn])].filter(Boolean));
-    for (const rel of rels) copy(rel, imgName(rel));
-  }
+  for (const rel of new Set(pictures.flatMap((im) => [im.src, im.srcEn]).filter(Boolean))) copy(rel, imgName(rel));
   const scripts = ['data.js', ...CORE_JS].map((f) => `<script src="${f}"></script>`).join('\n');
   // features.pages: the timetable as text in the page, artist pages, the Claude page, metadata (scripts/lib/pages.mjs).
   const og = ev.features?.pages || ev.tryout ? copyOgImage(ev, dir, site) : null;
@@ -724,7 +725,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   // Not downloaded ahead: the big icon (only the phone's own installer reads it) and the add-to-Home-Screen pictures
   // (only shown in the browser, before that). They still ship with the site.
   const ahead = ev.features?.simple ? files.filter((f) => f !== 'icon-512.png' && !f.startsWith('a2hs/')) : files;
-  writeServiceWorker(site, slug, build, ahead, { homePath: ev.features?.homePath });
+  writeServiceWorker(site, slug, build, ahead, { homePath: ev.features?.homePath, pictures: theirs });
   writeHomePage(site, ev);
 
   writeRouting(out);
@@ -737,7 +738,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     if (!imgURIs.has(rel)) imgURIs.set(rel, `data:${MIME[path.extname(rel).toLowerCase()] || 'application/octet-stream'};base64,${fs.readFileSync(path.join(dir, rel)).toString('base64')}`);
     return imgURIs.get(rel);
   };
-  const body = /<!-- fp:body -->\n([\s\S]*?)<!-- \/fp:body -->/.exec(fill(template, { ...common, mapBtn: mapBtn(false), homePath: '', head: '', scripts: '', static: '' }))[1]
+  const body = /<!-- fp:body -->\n([\s\S]*?)<!-- \/fp:body -->/.exec(fill(template, { ...common, mapBtn: mapBtn(pictures.filter((im) => im.src)), homePath: '', head: '', scripts: '', static: '' }))[1]
     .replace(/ *<!-- fp:web -->[\s\S]*?<!-- \/fp:web -->\n/g, '');
   const single = [
     `<title>${esc(ev.name)}</title>`,

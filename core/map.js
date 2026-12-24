@@ -1,7 +1,9 @@
-/* Venue map and official images (data/venue.json): opened from the dock's map button. Pinch or double-tap to zoom,
+/* Venue map and official information (data/venue.json): opened from the dock's map button. Pinch or double-tap to zoom,
    drag to pan. On the map, tapping a stage shows what's on there and a walking-directions link (Apple Maps on
    iPhone, Google Maps elsewhere). Hotspots are percentages of the image, so they follow any zoom.
-   The info pictures ("info") share one tab, 資訊, and pick from a row of their own above the tab bar. */
+   The organizer's pictures are not kept on this site: the phone loads them from the official site, and only when the
+   person asks (存到手機離線看) keeps them on that phone, where sw.js answers with them when there is no network.
+   Without pictures, the button opens links to the official pages and the way to each stage. */
 (() => {
   const FP = window.FP;
   const V = window.FP_VENUE;
@@ -11,6 +13,22 @@
   const en = lang === 'en';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  const isApple = /iP(hone|od|ad)|Macintosh/.test(navigator.userAgent);
+  const directions = ({ lat, lng }) => isApple
+    ? `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=w`
+    : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
+  const official = V.links || [];
+  const officialLinks = () => (official.length ? `
+        <div class="mv-links">${official.map((l) => `<a class="pill-btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(en && l.en ? l.en : l.label)}</a>`).join('')}</div>` : '');
+  // Our own data, so it is there without a network (the directions open in the phone's map app).
+  const walk = () => {
+    const at = V.map?.locations || {};
+    const list = FP.stages().filter((s) => at[s.id]);
+    return list.length ? `
+        <h3>${t('走到舞台')}</h3>
+        <div class="mv-walk">${list.map((s) => `<a href="${directions(at[s.id])}" target="_blank" rel="noopener" style="--c:${esc(s.c)}"><i></i><b>${esc(s.name)}</b><span>${t('導航前往')}</span></a>`).join('')}</div>` : '';
+  };
+
   // Before the official map is out (venue.json "pending"): a note saying where it will be. With no other official
   // images, the button opens just the note; with some (the official timetables), the note is the first tab.
   const note = () => `
@@ -18,7 +36,11 @@
         <h2 id="mvWaitTitle">${t('場地圖')}</h2>
         <p>${t('官方還沒公布場地圖。公布後會放在這裡：點舞台就能看接下來的演出、一鍵導航。')}</p>
         ${V.pending.url ? `<a class="pill-btn" href="${esc(V.pending.url)}" target="_blank" rel="noopener">${t('官網的場地資訊')}</a>` : ''}`;
-  if (V.pending && !(V.images && V.images.length)) {
+  const linksOnly = () => `
+        <h2 id="mvWaitTitle">${t('場地和官方資訊')}</h2>
+        <p>${t('官方的地圖、時間表和入場資訊在官網，連上網路才看得到。')}</p>${officialLinks()}${walk()}`;
+  if (!(V.images && V.images.length)) {
+    if (!V.pending && !official.length) return;
     const wait = document.createElement('div');
     wait.className = 'mv mv-wait';
     wait.hidden = true;
@@ -26,7 +48,7 @@
     wait.setAttribute('aria-modal', 'true');
     wait.setAttribute('aria-labelledby', 'mvWaitTitle');
     wait.innerHTML = `
-      <div class="mv-wait-in">${note()}
+      <div class="mv-wait-in">${V.pending ? note() : linksOnly()}
       </div>
       <div class="mv-bar"><div class="mv-fill"></div><button type="button" class="dock-btn mv-done" data-mv-close>${t('完成')}</button></div>`;
     document.body.append(wait);
@@ -38,20 +60,14 @@
     window.FP_MAP = { open: () => btn.click(), close };
     return;
   }
-  if (!(V.images && V.images.length)) return;
   const fmt = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  const isApple = /iP(hone|od|ad)|Macintosh/.test(navigator.userAgent);
-  const directions = ({ lat, lng }) => isApple
-    ? `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=w`
-    : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
 
   const entry = (im) => ({ ...im, label: en && im.en ? im.en : im.label, file: en && im.srcEn ? im.srcEn : im.src });
-  const infos = (V.info || []).map(entry);
   const images = [
     ...(V.pending ? [{ pending: true, label: t('場地圖') }] : []),
     ...V.images.map(entry),
-    ...(infos.length ? [{ info: true, label: t('資訊') }] : []),
   ];
+  const theirs = images.filter((im) => im.remote).map((im) => im.file); // the pictures on the official site
   // Hotspots line up with the map they were measured on; an English map with a different layout gets none.
   const spotsFor = (im) => (im.map && (!en || !im.srcEn || im.srcEn === im.src || V.map?.regionsEn) ? (en && V.map?.regionsEn) || V.map?.regions || {} : {});
 
@@ -60,12 +76,17 @@
   ov.hidden = true;
   ov.setAttribute('role', 'dialog');
   ov.setAttribute('aria-modal', 'true');
-  ov.setAttribute('aria-label', t(infos.length ? '場地圖、官方時間表與資訊' : '場地圖與官方時間表'));
+  ov.setAttribute('aria-label', t('場地圖與官方時間表'));
   ov.innerHTML = `
-    <div class="mv-stage" id="mvStage"><div class="mv-pan" id="mvPan"><img id="mvImg" alt="" draggable="false"><div class="mv-spots" id="mvSpots"></div></div></div>
+    <div class="mv-stage" id="mvStage"><div class="mv-pan" id="mvPan"><img id="mvImg" alt="" draggable="false" referrerpolicy="no-referrer"><div class="mv-spots" id="mvSpots"></div></div></div>
     ${V.pending ? `<div class="mv-wait-in" id="mvWait" hidden>${note()}</div>` : ''}
+    ${theirs.length ? `<p class="mv-load" id="mvLoad" hidden>${t('從官網載入中…')}</p>
+    <div class="mv-wait-in" id="mvOff" hidden>
+        <h2>${t('這張圖現在載不到')}</h2>
+        <p>${t('圖片放在官網，連上網路後會再試一次。')}</p>${officialLinks()}${walk()}
+    </div>
+    <div class="tabbar mv-own" id="mvOwn" hidden><a class="tab" href="${esc(official[0].url)}" target="_blank" rel="noopener"><b>${t('圖片來自官網')}</b></a><button type="button" class="tab" id="mvSave" hidden><b aria-live="polite"></b></button></div>` : ''}
     <div class="mv-pop glass" id="mvPop" hidden></div>
-    ${infos.length ? `<div class="tabbar mv-info" id="mvInfo" role="tablist" hidden>${infos.map((im, i) => `<button type="button" class="tab" role="tab" data-info="${i}" aria-pressed="${i === 0}"><b>${esc(im.label)}</b></button>`).join('')}</div>` : ''}
     <div class="mv-bar">
       ${images.length > 1 ? `<div class="tabbar" role="tablist">${images.map((im, i) => `<button type="button" class="tab" role="tab" data-mv="${i}" aria-pressed="${i === 0}"><b>${esc(im.label)}</b></button>`).join('')}</div>` : '<div class="mv-fill"></div>'}
       <button type="button" class="dock-btn mv-done" data-mv-close>${t('完成')}</button>
@@ -77,7 +98,9 @@
   const spots = ov.querySelector('#mvSpots');
   const pop = ov.querySelector('#mvPop');
   const wait = ov.querySelector('#mvWait');
-  const infoRow = ov.querySelector('#mvInfo');
+  const loading = ov.querySelector('#mvLoad');
+  const off = ov.querySelector('#mvOff');
+  const own = ov.querySelector('#mvOwn');
 
   /* ---------- zoom & pan ---------- */
   const view = { s: 1, x: 0, y: 0, w: 0, h: 0, fitX: 0, fitY: 0, top: 0, bottom: 0 };
@@ -89,7 +112,7 @@
     const iw = img.naturalWidth || 1;
     const ih = img.naturalHeight || 1;
     view.top = (parseFloat(getComputedStyle(stage).paddingTop) || 0) + FREE_GAP; // the padding holds the status bar's height
-    view.bottom = (infoRow && !infoRow.hidden ? infoRow : ov.querySelector('.mv-bar')).getBoundingClientRect().top - r.top - FREE_GAP;
+    view.bottom = (own && !own.hidden ? own : ov.querySelector('.mv-bar')).getBoundingClientRect().top - r.top - FREE_GAP;
     const k = Math.min(r.width / iw, (view.bottom - view.top) / ih);
     view.w = iw * k;
     view.h = ih * k;
@@ -191,19 +214,68 @@
     if (go) { close(); FP.locateShow(go.dataset.go); }
   });
 
+  /* ---------- keeping the official pictures on this phone (sw.js reads the same cache) ---------- */
+  const SAVED = `official-${window.FP_EVENT.slug}`;
+  const saveBtn = ov.querySelector('#mvSave');
+  let saving = false;
+  const say = (text) => { saveBtn.firstElementChild.textContent = text; };
+  const isSaved = async () => {
+    const cache = await caches.open(SAVED);
+    return (await Promise.all(theirs.map((u) => cache.match(u, { ignoreVary: true })))).every(Boolean);
+  };
+  async function saveState() {
+    if (!saveBtn || saving) return;
+    // No service worker (a private window, the very first moments): nothing could show them again, so no button.
+    if (!navigator.serviceWorker?.controller || !window.caches) { saveBtn.hidden = true; return; }
+    const saved = await isSaved().catch((e) => { console.warn('[fp] saved pictures cannot be read', e); return null; });
+    saveBtn.hidden = saved === null;
+    saveBtn.dataset.saved = saved ? '1' : '';
+    say(t(saved ? '從手機移除' : '存到手機離線看'));
+  }
+  // Another site's answer cannot be looked into, so a picture is only kept once it has shown as a picture.
+  const shows = (url) => new Promise((resolve, reject) => {
+    const i = new Image();
+    i.referrerPolicy = 'no-referrer';
+    i.onload = resolve;
+    i.onerror = () => reject(new Error(`not a picture: ${url}`));
+    i.src = url;
+  });
+  async function save() {
+    saving = true;
+    let problem = null;
+    try {
+      const cache = await caches.open(SAVED);
+      for (const [i, url] of theirs.entries()) {
+        say(`${t('儲存中')} ${i + 1}/${theirs.length}`);
+        if (await cache.match(url, { ignoreVary: true })) continue;
+        await shows(url);
+        await cache.put(url, await fetch(url, { mode: 'no-cors', referrerPolicy: 'no-referrer' }));
+      }
+    } catch (e) {
+      console.warn('[fp] official pictures not saved', e);
+      problem = e;
+    }
+    saving = false;
+    if (problem) { say(t('沒存成，再試一次')); return; }
+    saveBtn.dataset.saved = '1';
+    say(t('已存到手機'));
+    setTimeout(saveState, 2500);
+  }
+  if (saveBtn) saveBtn.addEventListener('click', async () => {
+    if (saving) return;
+    if (!saveBtn.dataset.saved) { save(); return; }
+    await caches.delete(SAVED);
+    saveState();
+  });
+
   /* ---------- open / switch / close ---------- */
   let current = 0;
-  let infoAt = 0; // the info picture you were reading, still there when you come back from the map
   function show(i) {
     current = i;
     pop.hidden = true;
-    const tab = images[i];
-    const im = tab.info ? infos[infoAt] : tab;
+    const im = images[i];
     ov.querySelectorAll('[data-mv]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.mv) === i)));
-    if (infoRow) {
-      infoRow.hidden = !tab.info;
-      infoRow.querySelectorAll('[data-info]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.info) === infoAt)));
-    }
+    if (own) { own.hidden = !im.remote; off.hidden = true; loading.hidden = true; }
     stage.hidden = !!im.pending;
     if (wait) wait.hidden = !im.pending;
     if (im.pending) return;
@@ -214,8 +286,23 @@
       return `<button type="button" data-spot="${id}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%" aria-label="${esc(s ? s.name : id)}"></button>`;
     }).join('');
     img.alt = im.label;
-    if (img.getAttribute('src') !== im.file) { img.onload = fit; img.src = im.file; } else fit();
+    if (img.getAttribute('src') === im.file) { fit(); return; }
+    // From another site it takes a moment: no old picture under the new hotspots meanwhile.
+    pan.style.visibility = im.remote ? 'hidden' : '';
+    if (im.remote) loading.hidden = false;
+    img.onload = () => { pan.style.visibility = ''; if (loading) loading.hidden = true; fit(); };
+    img.onerror = () => {
+      console.warn('[fp] picture not loaded', im.file);
+      img.removeAttribute('src'); // asked for again when the tab is opened or the network is back
+      if (!im.remote) return;
+      loading.hidden = true;
+      stage.hidden = true;
+      own.hidden = true;
+      off.hidden = false;
+    };
+    img.src = im.file;
   }
+  addEventListener('online', () => { if (off && !off.hidden && !ov.hidden) show(current); });
   let opener = null;
   function open() {
     opener = document.activeElement;
@@ -223,6 +310,7 @@
     // An image for one day (venue.json "day"), e.g. that day's official timetable: open on the day the board shows.
     const forDay = images.findIndex((im) => im.day === FP.day());
     show(forDay >= 0 ? forDay : current);
+    saveState();
     ov.querySelector('[data-mv-close]').focus();
   }
   function close() {
@@ -235,8 +323,6 @@
     if (e.target.closest('[data-mv-close]')) close();
     const tab = e.target.closest('[data-mv]');
     if (tab) show(Number(tab.dataset.mv));
-    const pic = e.target.closest('[data-info]');
-    if (pic) { infoAt = Number(pic.dataset.info); show(current); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) { e.stopPropagation(); close(); } }, true);
   // iOS fires resize halfway through a rotation, with the old height still in place: fit once the stage has its final size.

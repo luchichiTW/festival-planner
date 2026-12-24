@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ROOT, loadEvent, lineupId, lineupOrder } from '../scripts/validate.mjs';
 import { build, buildEvent, buildSite, tryoutPlanner, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
-import { tbaEvent, plannerWithLineup, lineupEvent } from './helpers.mjs';
+import { tbaEvent, plannerWithLineup, lineupEvent, ownPictures, testPNG } from './helpers.mjs';
 import { guideName } from '../scripts/lib/guides.mjs';
 import { serve } from '../scripts/serve.mjs';
 import { launch, sleep } from '../scripts/lib/chrome.mjs';
@@ -41,6 +41,42 @@ function site(name, buildId) {
     fs.writeFileSync(path.join(root, dirName, 'index.html'), CLAUDE_FRAME(fs.readFileSync(src, 'utf8')));
   }
   return root;
+}
+// The same planner with pictures of our own behind the map button (the festival's are only linked).
+function pictureSite(name, buildId = 'e2e-pictures') {
+  const root = path.join(tmp, name);
+  process.env.FP_BUILD = buildId;
+  try { buildEvent(ownPictures(path.join(tmp, `${name}-img`)), { out: root, artifactOut: path.join(tmp, `${name}-art`) }); } finally { delete process.env.FP_BUILD; }
+  return root;
+}
+// Another site's picture server: every address is a picture, and no headers allow other sites to read it.
+// The tests never ask the festival's own site.
+async function pictureServer() {
+  const asked = [];
+  const server = http.createServer((q, r) => {
+    asked.push([q.url, q.headers.referer]);
+    r.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }).end(testPNG(900, 1200));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  let open = true;
+  const close = async () => { if (!open) return; open = false; server.closeAllConnections(); await new Promise((r) => server.close(r)); };
+  servers.push({ close });
+  return { asked, close, at: `http://127.0.0.1:${server.address().port}` };
+}
+// megaport2026 with its pictures on that server, built into `root`.
+function theirSite(root, buildId, at, names) {
+  const e = loadEvent(MP);
+  e.venue.images = names.map((n, i) => ({ label: n, url: `${at}/${n}.png`, ...(i ? {} : { map: true }) }));
+  process.env.FP_BUILD = buildId;
+  try { buildEvent(e, { out: root, artifactOut: `${root}-art` }); } finally { delete process.env.FP_BUILD; }
+}
+let picturesRoot;
+async function pictureOrigin() {
+  picturesRoot ||= pictureSite('pictures');
+  const s = await serve({ root: picturesRoot, port: 0 });
+  s.base = `http://127.0.0.1:${s.port}`;
+  servers.push(s);
+  return s;
 }
 const rebuild = (root, buildId) => {
   process.env.FP_BUILD = buildId;
@@ -377,13 +413,10 @@ test('P1-09 / AC-06 works offline after the first visit', { skip: SKIP }, async 
     build: FP_EVENT.build, picks: FP.snapshot().picks, fonts: document.fonts.check('900 20px "Chiron GoRound TC"'),
   }));
   assert.deepEqual(state, { build: 'e2e-offline', picks: ['d1-nell'], fonts: true });
-  // The venue map and the info pictures behind the button come from the cache too.
+  // Behind the i button: the way to each stage is our own data, so it is there too.
   await page.tap('#mapBtn');
-  await page.until(() => { const i = document.getElementById('mvImg'); return /_map\.webp$/.test(i.getAttribute('src')) && i.complete && i.naturalWidth > 0; });
-  await page.tap('.mv [data-mv="3"]');
-  await page.until(() => { const i = document.getElementById('mvImg'); return /_info_hours\.webp$/.test(i.getAttribute('src')) && i.complete && i.naturalWidth > 0; });
-  await page.tap('.mv [data-info="7"]');
-  await page.until(() => { const i = document.getElementById('mvImg'); return /_info_watch\.webp$/.test(i.getAttribute('src')) && i.complete && i.naturalWidth > 0; });
+  await page.until(() => !document.querySelector('.mv').hidden);
+  assert.equal(await page.eval(() => document.querySelectorAll('.mv-walk a').length), EV.stages.length);
   await page.tap('.mv [data-mv-close]');
   // A fresh open (as from the home screen, with a query) also comes from the cache.
   await page.goto(`${base}/${SLUG}/?source=homescreen`);
@@ -721,8 +754,8 @@ test('from the home screen and in the Claude artifact: the two how-to cards, no 
   await closePage(page);
 });
 
-test('the map button: the official venue map with a hotspot per stage (what is next, walking directions), then the official DAY 1 and DAY 2 timetables', { skip: SKIP }, async () => {
-  const srv = await origin();
+test('the map button: a map of our own with a hotspot per stage (what is next, walking directions), then the other pictures', { skip: SKIP }, async () => {
+  const srv = await pictureOrigin();
   const page = await open(`${srv.base}/${SLUG}/`, { time: '2026-11-07T15:00:00+08:00' });
   const look = () => {
     const ov = document.querySelector('.mv');
@@ -739,9 +772,9 @@ test('the map button: the official venue map with a hotspot per stage (what is n
   await page.tap('#mapBtn');
   await page.until(() => { const i = document.getElementById('mvImg'); return i.complete && i.naturalWidth > 0 && document.getElementById('mvPan').offsetWidth > 0; });
   assert.deepEqual(await page.eval(look), {
-    open: true, tabs: ['場地圖*', 'DAY 1', 'DAY 2', '資訊'], img: 'img/vagabond_festival_2026_map.webp', loaded: 2800,
+    open: true, tabs: ['場地圖*', 'DAY 1', 'DAY 2'], img: 'img/test_map.png', loaded: 1400,
     spots: EV.stages.map((s) => s.id).sort(), waiting: false,
-  }, 'opens on the official map, every stage tappable, no waiting note');
+  }, 'opens on the map, every stage tappable, no waiting note');
   // Festival day, 15:00: 鯤鯓 shows what is on and next there, and directions to the stage.
   await page.tap('[data-spot="K"]');
   await page.until(() => !document.getElementById('mvPop').hidden);
@@ -752,7 +785,7 @@ test('the map button: the official venue map with a hotspot per stage (what is n
   assert.match(pop.go, /22\.99494,120\.14588/);
   // The timetables are plain images, no hotspots.
   await page.tap('.mv [data-mv="2"]');
-  await page.until(() => document.getElementById('mvImg').getAttribute('src') === 'img/vagabond_festival_2026_day_2.webp');
+  await page.until(() => document.getElementById('mvImg').getAttribute('src') === 'img/test_day_2.png');
   assert.equal(await page.eval(`document.querySelectorAll('[data-spot]').length`), 0);
   await page.tap('.mv [data-mv-close]');
   await page.until(() => document.querySelector('.mv').hidden);
@@ -760,7 +793,7 @@ test('the map button: the official venue map with a hotspot per stage (what is n
 });
 
 test('the map viewer fits its picture again when the phone turns', { skip: SKIP }, async () => {
-  const srv = await origin();
+  const srv = await pictureOrigin();
   const page = await open(`${srv.base}/${SLUG}/`, { width: 402, height: 874 });
   await page.eval(() => window.FP_MAP.open());
   await page.until(() => { const i = document.getElementById('mvImg'); return i.complete && i.naturalWidth > 0; });
@@ -774,82 +807,115 @@ test('the map viewer fits its picture again when the phone turns', { skip: SKIP 
   await srv.close();
 });
 
-test('the info tab: the official pictures on a second row, same viewer as the map, and nothing clipped on small phones', { skip: SKIP }, async () => {
-  const INFO = ['營業時段', '入場規範', '活動手環', '違禁品', '加水站', '餐具租借', '行李寄放', '觀賞注意'];
-  const INFO_EN = ['Hours', 'Entry', 'Wristband', 'Prohibited', 'Water', 'Tableware', 'Luggage', 'Viewing'];
-  const look = () => {
-    const row = document.getElementById('mvInfo');
-    const img = document.getElementById('mvImg');
-    return {
-      row: !row.hidden,
-      infos: [...row.querySelectorAll('[data-info]')].map((b) => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`),
-      img: img.getAttribute('src'),
-      loaded: img.complete && img.naturalWidth,
-      spots: document.querySelectorAll('[data-spot]').length,
-    };
-  };
-  const ready = (name) => `(() => { const i = document.getElementById('mvImg'); return i.getAttribute('src') === 'img/vagabond_festival_2026_${name}.webp' && i.complete && i.naturalWidth > 0; })()`;
-  const srv = await origin();
-  const page = await open(`${srv.base}/${SLUG}/`, { width: 402, height: 874 });
-  assert.deepEqual(await page.eval(() => { const b = document.getElementById('mapBtn'); return [b.getAttribute('aria-label'), !!b.querySelector('svg circle')]; }), ['場地圖、官方時間表與資訊', true], 'the button wears the info icon');
-  await page.tap('#mapBtn');
-  await page.until(ready('map'));
-  assert.equal((await page.eval(look)).row, false, 'the row stays away until 資訊 is chosen');
-  await page.tap('.mv [data-mv="3"]');
-  await page.until(ready('info_hours'));
-  assert.deepEqual(await page.eval(look), { row: true, infos: INFO.map((l, i) => (i ? l : `${l}*`)), img: 'img/vagabond_festival_2026_info_hours.webp', loaded: 1800, spots: 0 });
-  const clear = () => {
-    const row = document.getElementById('mvInfo').getBoundingClientRect();
-    const bar = document.querySelector('.mv-bar').getBoundingClientRect();
-    const pan = document.getElementById('mvPan').getBoundingClientRect();
-    return pan.bottom <= row.top + 0.5 && row.bottom <= bar.top + 0.5 && pan.top >= 0 && pan.width > 100;
-  };
-  assert.equal(await page.eval(clear), true, 'picture, row and tab bar do not overlap');
-  await page.tap('.mv [data-info="7"]');
-  await page.until(ready('info_watch'));
-  assert.equal((await page.eval(look)).infos[7], '觀賞注意*');
-  // Back on the map: its hotspots return, the row goes, the picture gets the room back.
-  await page.tap('.mv [data-mv="0"]');
-  await page.until(ready('map'));
-  const map = await page.eval(look);
-  assert.equal(map.row, false);
-  assert.ok(map.spots > 0);
-  // 資訊 again: the picture you were reading.
-  await page.tap('.mv [data-mv="3"]');
-  await page.until(ready('info_watch'));
-  await page.tap('.mv [data-mv-close]');
-  await page.until(() => document.querySelector('.mv').hidden);
-  await closePage(page);
-  for (const [width, height, lang, labels] of [[320, 568, 'zh', INFO], [320, 568, 'en', INFO_EN], [375, 667, 'en', INFO_EN], [874, 402, 'zh', INFO]]) {
-    const s2 = await origin();
-    const p = await open(`${s2.base}/${SLUG}/`, { width, height, seed: { [`fp:${SLUG}:lang`]: lang } });
-    await p.eval('document.fonts.ready');
-    await p.tap('#mapBtn');
-    await p.tap('.mv [data-mv="3"]');
-    await p.until(ready('info_hours'));
-    const r = await p.eval(() => ({
-      labels: [...document.querySelectorAll('[data-info]')].map((b) => b.textContent),
-      clipped: [...document.querySelectorAll('.mv [data-info] b, .mv [data-mv] b')].filter((b) => { const a = b.getBoundingClientRect(); const t = b.closest('.tab').getBoundingClientRect(); return a.left < t.left - 0.5 || a.right > t.right + 0.5 || b.scrollWidth > b.clientWidth + 1; }).map((b) => b.textContent),
-      offscreen: [...document.querySelectorAll('#mvInfo, .mv-bar .tabbar, .mv-done')].filter((e) => { const a = e.getBoundingClientRect(); return a.left < 0 || a.right > innerWidth; }).length,
-    }));
-    assert.deepEqual(r.labels, labels, `${width}×${height} ${lang}`);
-    assert.deepEqual(r.clipped, [], `${width}×${height} ${lang}: no label runs out of its tab`);
-    assert.equal(r.offscreen, 0, `${width}×${height} ${lang}`);
-    assert.equal(await p.eval(clear), true, `${width}×${height} ${lang}: picture, row and tab bar do not overlap`);
-    await closePage(p);
+test('vagabond: the i button opens links to the official pages and directions to every stage; no official picture on our site', { skip: SKIP }, async () => {
+  for (const [width, height, lang] of [[393, 852, 'zh'], [320, 568, 'zh'], [320, 568, 'en'], [852, 393, 'zh']]) {
+    const at = `${width}×${height} ${lang}`;
+    const srv = await origin();
+    const page = await open(`${srv.base}/${SLUG}/`, { width, height, seed: { [`fp:${SLUG}:lang`]: lang } });
+    assert.deepEqual(await page.eval(() => { const b = document.getElementById('mapBtn'); return [b.getAttribute('aria-label'), !!b.querySelector('svg circle')]; }), [lang === 'en' ? 'Venue and official info' : '場地和官方資訊', true], at);
+    await page.tap('#mapBtn');
+    const r = await page.eval(() => {
+      const box = document.querySelector('.mv-wait-in');
+      const seen = (e) => { e.scrollIntoView({ block: 'nearest' }); const a = e.getBoundingClientRect(); const done = document.querySelector('.mv-done').getBoundingClientRect(); return a.left >= 0 && a.right <= innerWidth && a.top >= 0 && a.bottom <= done.top; };
+      return {
+        links: [...box.querySelectorAll('.mv-links a')].map((a) => a.href),
+        walk: [...box.querySelectorAll('.mv-walk a')].map((a) => a.querySelector('b').textContent),
+        go: box.querySelector('.mv-walk a').href,
+        wide: box.scrollWidth <= box.clientWidth,
+        clipped: [...box.querySelectorAll('h2, .pill-btn, .mv-walk b, .mv-walk span')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+        reach: [...box.querySelectorAll('h2, .mv-links a, .mv-walk a')].every(seen),
+        pictures: document.querySelectorAll('.mv img').length,
+      };
+    });
+    assert.deepEqual(r.links, ['https://www.vagabondfest.com/pages/map', 'https://www.vagabondfest.com/pages/timetable', 'https://www.vagabondfest.com/pages/qa'], at);
+    assert.deepEqual(r.walk, EV.stages.map((x) => (lang === 'en' ? x.en : x.name)), at);
+    assert.match(r.go, /22\.99494,120\.14588/, at);
+    assert.deepEqual([r.wide, r.clipped, r.reach, r.pictures], [true, [], true, 0], at);
+    await page.tap('.mv [data-mv-close]');
+    await page.until(() => document.querySelector('.mv').hidden);
+    await closePage(page);
   }
 });
 
-test('official pictures sit in the middle of the free space; zoomed in they fill the screen under floating tabs, and a drag stops with both edges in view', { skip: SKIP }, async () => {
-  const srv = await origin();
+test('the organizer\'s pictures load from their own address; only 存到手機離線看 keeps them on the phone, and then they open with their site and the network gone', { skip: SKIP }, async () => {
+  const { asked, close, at } = await pictureServer();
+  const root = path.join(tmp, 'theirs');
+  theirSite(root, 'e2e-theirs-1', at, ['map', 'day1']);
+  assert.ok(!fs.existsSync(path.join(root, MP, 'img')), 'no copy on our site');
+  assert.ok(!fs.readFileSync(path.join(`${root}-art`, MP, 'index.html'), 'utf8').includes(at), 'the single file does not load them');
+  const srv = await serve({ root, port: 0 });
+  const page = await open(`http://127.0.0.1:${srv.port}/${MP}/`, { width: 393, height: 852 });
+  await page.until(() => navigator.serviceWorker.controller !== null);
+  assert.equal(asked.length, 0, 'nothing asked of the other site before the map is opened');
+  const shown = (n) => `(() => { const i = document.getElementById('mvImg'); return i.src === '${at}/${n}.png' && i.complete && i.naturalWidth > 0 && document.getElementById('mvPan').style.visibility === '' && document.getElementById('mvLoad').hidden; })()`;
+  const saveText = () => page.eval(() => document.getElementById('mvSave').textContent);
+  const kept = () => page.eval(async () => (await caches.has('official-megaport2026') ? (await (await caches.open('official-megaport2026')).keys()).map((r) => new URL(r.url).pathname) : []));
+  await page.tap('#mapBtn');
+  await page.until(shown('map'));
+  assert.ok((await page.eval(`document.querySelectorAll('[data-spot]').length`)) > 0);
+  await page.until(() => !document.getElementById('mvSave').hidden);
+  assert.equal(await saveText(), '存到手機離線看');
+  assert.deepEqual(await kept(), [], 'looking keeps nothing');
+  assert.ok(asked.every(([, ref]) => !ref), 'the other site is not told which page asks');
+  // The row sits between the picture and the tabs.
+  assert.equal(await page.eval(() => { const [p, o, b] = ['#mvPan', '#mvOwn', '.mv-bar'].map((q) => document.querySelector(q).getBoundingClientRect()); return p.bottom <= o.top && o.bottom <= b.top; }), true);
+  await page.tap('#mvSave');
+  await page.until(() => document.getElementById('mvSave').textContent === '從手機移除');
+  assert.deepEqual(await kept(), ['/map.png', '/day1.png']);
+  // Their site is gone: what was kept still opens, also after a reload.
+  await close();
+  await srv.close();
+  await page.reload();
+  await page.until(() => document.querySelectorAll('#grid .block').length > 0);
+  await page.tap('#mapBtn');
+  await page.until(shown('map'));
+  await page.tap('.mv [data-mv="1"]');
+  await page.until(shown('day1'));
+  // Taken off the phone, the page says so, with the official link and the way to the stages; it asks again next time.
+  await page.until(() => document.getElementById('mvSave').textContent === '從手機移除');
+  await page.tap('#mvSave');
+  await page.until(() => document.getElementById('mvSave').textContent === '存到手機離線看');
+  assert.deepEqual(await kept(), []);
+  // Trying to keep them without a network says it did not work.
+  await page.tap('#mvSave');
+  await page.until(() => document.getElementById('mvSave').textContent === '沒存成，再試一次');
+  await page.tap('.mv [data-mv="0"]');
+  await page.until(() => !document.getElementById('mvOff').hidden);
+  assert.deepEqual(await page.eval(() => [document.getElementById('mvStage').hidden, document.getElementById('mvOwn').hidden, document.querySelector('#mvOff .mv-links a').href, document.querySelectorAll('#mvOff .mv-walk a').length]), [true, true, 'https://megaportfest.com/map/', 11]);
+  await closePage(page);
+});
+
+test('a kept picture outlives a new version of the site, and goes once venue.json no longer lists it', { skip: SKIP }, async () => {
+  const { at } = await pictureServer();
+  const root = path.join(tmp, 'theirs-new');
+  theirSite(root, 'e2e-new-1', at, ['a', 'b']);
+  const srv = await serve({ root, port: 0 });
+  const page = await open(`http://127.0.0.1:${srv.port}/${MP}/`);
+  await page.until(() => navigator.serviceWorker.controller !== null);
+  await page.tap('#mapBtn');
+  await page.until(() => !document.getElementById('mvSave').hidden);
+  await page.tap('#mvSave');
+  await page.until(() => document.getElementById('mvSave').textContent === '從手機移除');
+  theirSite(root, 'e2e-new-2', at, ['b', 'c']);
+  await page.eval(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
+  await page.until(async () => !!(await navigator.serviceWorker.getRegistration()).waiting);
+  await page.eval(async () => (await navigator.serviceWorker.getRegistration()).waiting.postMessage({ type: 'SKIP_WAITING' }));
+  await page.until(async () => (await caches.keys()).sort().join() === 'fp-megaport2026-e2e-new-2,official-megaport2026');
+  await page.until(async () => (await (await caches.open('official-megaport2026')).keys()).length === 1);
+  assert.deepEqual(await page.eval(async () => (await (await caches.open('official-megaport2026')).keys()).map((r) => new URL(r.url).pathname)), ['/b.png']);
+  await closePage(page);
+  await srv.close();
+});
+
+test('pictures sit in the middle of the free space; zoomed in they fill the screen under floating tabs, and a drag stops with both edges in view', { skip: SKIP }, async () => {
+  const srv = await pictureOrigin();
   const page = await open(`${srv.base}/${SLUG}/`, { width: 402, height: 874 });
   // A phone's status bar: headless Chrome has no safe area, so give the stage the padding an iPhone would.
   const BAR = 62;
   await page.eval((bar) => { const st = document.createElement('style'); st.textContent = `.mv-stage { padding-top: ${bar}px !important; }`; document.head.append(st); }, BAR);
   const gaps = (bar) => page.eval((b) => {
     const pan = document.getElementById('mvPan').getBoundingClientRect();
-    const row = document.getElementById('mvInfo');
-    const next = (row.hidden ? document.querySelector('.mv-bar') : row).getBoundingClientRect();
+    const next = document.querySelector('.mv-bar').getBoundingClientRect();
     return { above: pan.top - b, below: next.top - pan.bottom };
   }, bar);
   const check = async (name) => {
@@ -857,13 +923,13 @@ test('official pictures sit in the middle of the free space; zoomed in they fill
     assert.ok(g.above > 20, `${name}: clear of the status bar (${g.above})`);
     assert.ok(Math.abs(g.above - g.below) <= 1, `${name}: as much room above as below (${g.above} vs ${g.below})`);
   };
-  const ready = (name) => `(() => { const i = document.getElementById('mvImg'); return i.getAttribute('src') === 'img/vagabond_festival_2026_${name}.webp' && i.complete && i.naturalWidth > 0; })()`;
+  const ready = (name) => `(() => { const i = document.getElementById('mvImg'); return i.getAttribute('src') === 'img/test_${name}.png' && i.complete && i.naturalWidth > 0; })()`;
   await page.tap('#mapBtn');
   await page.until(ready('map'));
   await check('map');
-  await page.tap('.mv [data-mv="3"]');
-  await page.until(ready('info_hours'));
-  await check('info');
+  await page.tap('.mv [data-mv="1"]');
+  await page.until(ready('day_1'));
+  await check('day 1');
   // Zoom in with a double tap: the picture runs under the status bar and past the bottom, the tabs float on it.
   await page.tap('#mvStage');
   await page.tap('#mvStage');
@@ -877,8 +943,8 @@ test('official pictures sit in the middle of the free space; zoomed in they fill
   assert.ok(zoomed.top < 0 && zoomed.bottom > zoomed.height, `zoomed picture fills the screen: ${zoomed.top}–${zoomed.bottom}`);
   assert.equal(zoomed.tab, true, 'the tabs stay on top of the picture, tappable');
   // Labels stay readable over a bright picture: every floating bar has the page's colour behind it.
-  const tints = await page.eval(() => [...document.querySelectorAll('#mvInfo, .mv-bar .tabbar, .mv-done')].map((e) => Number(/\/\s*([\d.]+)\)$/.exec(getComputedStyle(e).backgroundColor)?.[1] ?? 1)));
-  assert.ok(tints.length === 3 && tints.every((a) => a >= 0.6), `bar tints ${tints}`);
+  const tints = await page.eval(() => [...document.querySelectorAll('.mv-bar .tabbar, .mv-done')].map((e) => Number(/\/\s*([\d.]+)\)$/.exec(getComputedStyle(e).backgroundColor)?.[1] ?? 1)));
+  assert.ok(tints.length === 2 && tints.every((a) => a >= 0.6), `bar tints ${tints}`);
   const drag = async (from, to) => {
     await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 200, y: from, button: 'left', buttons: 1, clickCount: 1 });
     for (let i = 1; i <= 4; i++) await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 200, y: from + ((to - from) * i) / 4, button: 'left', buttons: 1 });
@@ -1335,7 +1401,7 @@ test('the artist card on a wide, short screen sits side by side and does not scr
 });
 
 test('Liquid Glass: one lens per tab bar (dock and map page) follows the chosen tab and a dragging finger; the dock shrinks scrolling down, comes back scrolling up', { skip: SKIP }, async () => {
-  const main = await origin();
+  const main = await pictureOrigin();
   const page = await open(`${main.base}/${SLUG}/`, { width: 402, height: 874 });
   await page.eval('document.fonts.ready');
   const lensOn = (barSel) => page.eval((sel) => {
@@ -1595,14 +1661,17 @@ test('megaport: 12 stages, both days, and vagabond keeps no map or language butt
   assert.equal(await page.eval(`!!document.getElementById('mapBtn') && !!document.getElementById('langBtn')`), true);
   await closePage(page);
   const vb = await open(`${main.base}/${SLUG}/`);
-  assert.deepEqual(await vb.eval(`[!!document.getElementById('mapBtn'), !!document.getElementById('langBtn')]`), [true, true], 'vagabond: a map button (the official venue map), and EN／中 since its official English timetable is in');
+  assert.deepEqual(await vb.eval(`[!!document.getElementById('mapBtn'), !!document.getElementById('langBtn')]`), [true, true], 'vagabond: the i button (official links, directions), and EN／中 since its official English timetable is in');
   await closePage(vb);
   await main.close();
 });
 
 test('megaport map: official images, stage hotspots with what is on and walking directions', { skip: SKIP }, async () => {
-  const main = await origin();
-  const page = await open(`${main.base}/${MP}/`, { time: '2026-03-21T15:00:00+08:00' });
+  const { at } = await pictureServer();
+  const root = path.join(tmp, 'mp-map');
+  theirSite(root, 'e2e-mp-map', at, ['map', 'day_1']);
+  const main = await serve({ root, port: 0 });
+  const page = await open(`http://127.0.0.1:${main.port}/${MP}/`, { time: '2026-03-21T15:00:00+08:00' });
   await page.tap('#mapBtn');
   await page.until(() => { const i = document.getElementById('mvImg'); return i && i.complete && i.naturalWidth > 0 && document.getElementById('mvPan').offsetWidth > 0; });
   const spots = await page.eval(`[...document.querySelectorAll('[data-spot]')].map((b) => b.dataset.spot)`);

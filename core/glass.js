@@ -74,7 +74,7 @@
   }
 
   const dock = document.getElementById('dock');
-  for (const bar of document.querySelectorAll('.tabbar:not(.mv-info)')) {
+  for (const bar of document.querySelectorAll('.tabbar:not(.mv-own)')) {
     lens(bar, { onPress: dock && dock.contains(bar) ? () => dock.classList.remove('small') : null });
   }
 

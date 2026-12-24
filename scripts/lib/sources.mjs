@@ -30,6 +30,15 @@ export const NOT_ALLOWED = {
   'toysfactory.co.jp': '條款：私人使用以外要先取得同意',
   'newtalk.tw': 'robots.txt 不讓 AI 讀取',
 };
+// Whose pictures may not even be shown from their own address: the terms say no use without permission. Link to the page.
+export const NO_PICTURES = {
+  'vagabondfest.com': '官網條款：圖片未經授權不得使用',
+  'shoplineapp.com': '浪人祭官網的圖放在這裡，條款：未經授權不得使用',
+  'shoplineimg.com': '浪人祭官網的圖放在這裡，條款：未經授權不得使用',
+  'cdninstagram.com': 'Instagram 的圖片網址不能拿來放在別的網站',
+  'fbcdn.net': 'Instagram 和 Facebook 的圖片網址不能拿來放在別的網站',
+};
+export const notAPicture = (url) => { const s = Object.keys(NO_PICTURES).find((x) => under(hostOf(url), x)); return s ? NO_PICTURES[s] : ''; };
 // Fine to link to and to embed; their pages are not to be read by a program, so nothing is quoted from them either.
 const PLAYERS = { 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'open.spotify.com': 'Spotify' };
 

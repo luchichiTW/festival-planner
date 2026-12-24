@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkGuides } from './lib/guides.mjs';
-import { hostOf as host, notASource } from './lib/sources.mjs';
+import { hostOf as host, notAPicture, notASource } from './lib/sources.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -468,15 +468,22 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
   checkGuides({ guides, names: performers, err });
   if (ev.lottery?.favorite && !schedule.some((s) => s.name === ev.lottery.favorite)) err(`event.json: lottery.favorite "${ev.lottery.favorite}" 不是任何一場演出的名稱`);
 
-  /* ---------- venue.json (map hotspots, coordinates, official images) ---------- */
+  /* ---------- venue.json (map hotspots, coordinates, pictures, official links) ---------- */
   if (venue) {
-    const files = [venue.map?.image, venue.map?.imageEn, ...[...(venue.images || []), ...(venue.info || [])].flatMap((i) => [i.src, i.srcEn])].filter(Boolean);
-    for (const f of files) if (!fs.existsSync(path.join(dir, f))) err(`venue.json: 找不到圖片 ${f}`);
-    for (const im of venue.info || []) if (!im.label || !im.src) err('venue.json: info 每一張都要有 label 和 src');
+    // The organizer's pictures are never copied here: "url" is their own address, unless their site forbids using them.
+    // "src" is a file of ours, and says why we may use it.
     for (const im of venue.images || []) {
-      if (!im.label || !im.src) err('venue.json: images 每一張都要有 label 和 src');
+      const name = im.label || im.url || im.src;
+      if (!im.label || !im.src === !im.url) err(`venue.json: 圖片「${name}」要有 label，以及 url（官方網站上的圖）或 src（自己的圖）其中一個`);
+      for (const f of [im.src, im.srcEn].filter(Boolean)) if (!fs.existsSync(path.join(dir, f))) err(`venue.json: 找不到圖片 ${f}`);
+      if (im.src && !im.rights) err(`venue.json: 圖片「${name}」要在 rights 寫明為什麼可以放（自己畫的，或主辦哪一天書面同意）；官方圖不存進來，用 url`);
+      // http on this computer: the tests' own picture server.
+      if (im.url && !/^(https:\/\/|http:\/\/127\.0\.0\.1:)/.test(im.url)) err(`venue.json: 圖片「${name}」的 url 要是 https 網址`);
+      if (im.url && notAPicture(im.url)) err(`venue.json: 圖片「${name}」不能用：${notAPicture(im.url)}`);
       if (im.day !== undefined && !(Number.isInteger(im.day) && im.day >= 1 && im.day <= (ev.days || []).length)) err(`venue.json: 圖片「${im.label}」的 day 要是 1 到 ${(ev.days || []).length}`);
     }
+    for (const l of venue.links || []) if (!l.label || !/^https:\/\//.test(l.url || '')) err('venue.json: links 每一個都要有 label 和 https 的 url');
+    if ((venue.images || []).some((im) => im.url) && !venue.links?.length) err('venue.json: 用了官方網站的圖，links 要有官網那一頁（標明出處，圖載不到時也能去看）');
     for (const [id, r] of Object.entries(venue.map?.regions || {})) {
       if (!stageIds.has(id)) err(`venue.json: 熱區 "${id}" 不是 event.json 裡的舞台`);
       if (![r.x, r.y, r.w, r.h].every((v) => typeof v === 'number' && v >= 0 && v <= 100)) err(`venue.json: 熱區 ${id} 的 x／y／w／h 要是 0–100 的百分比`);
@@ -486,7 +493,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
       if (!(Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180)) err(`venue.json: 座標 ${id} 的 lat／lng 不對`);
     }
     const noSpot = [...stageIds].filter((id) => !venue.map?.regions?.[id]);
-    if (venue.map && noSpot.length) notes.push(`地圖上沒有熱區的舞台：${noSpot.join('、')}`);
+    if (venue.map?.regions && noSpot.length) notes.push(`地圖上沒有熱區的舞台：${noSpot.join('、')}`);
   }
   const missing = [...performers].filter((p) => !artists?.[p]?.bio && !artists?.[p]?.members);
   if (missing.length) notes.push(`沒有簡介（畫面會顯示「目前沒有找到可靠的介紹資料」）：${missing.join('、')}`);

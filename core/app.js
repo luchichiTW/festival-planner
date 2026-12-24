@@ -1341,7 +1341,7 @@
     id: 'mine',
     icon: '🗺️',
     title: () => t('行程、時刻表與地圖'),
-    body: () => `<p class="ob-desc">${t('切換「我的」看已選的演出和撞場，撞在一起可以抽籤決定。')}${$('mapBtn') ? t(window.FP_VENUE?.info?.length ? '下方的 i 按鈕可以看場地圖和入場資訊。' : '下方的地圖按鈕可以看場地圖。') : ''}${hasBigInt ? t('換手機前，到「我的」按「複製備份連結」就能搬過去。') : ''}</p>`,
+    body: () => `<p class="ob-desc">${t('切換「我的」看已選的演出和撞場，撞在一起可以抽籤決定。')}${$('mapBtn') ? t(window.FP_VENUE?.images?.length || window.FP_VENUE?.pending ? '下方的地圖按鈕可以看場地圖。' : '下方的 i 按鈕可以導航到舞台，也有官網的地圖和時間表連結。') : ''}${hasBigInt ? t('換手機前，到「我的」按「複製備份連結」就能搬過去。') : ''}</p>`,
   };
 
   function showStep(i, byKey) { // byKey: Enter or space pressed the button (a click without a pointer)

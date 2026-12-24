@@ -38,7 +38,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `core/glyph.js` | 藝人連結的單色圖示（IG、Facebook、X、官網、串流平台），排團工具的卡片（`features.simple` 時只放圖示，名稱給螢幕閱讀器）和陣容頁的卡片共用 |
 | `core/embed.js` | 卡片內試聽（Spotify、Apple Music、YouTube、Podcast、街聲），打開卡片才載入、離線不顯示 |
 | `core/guide.js`、`core/guide.css` | 認識演出者：一組一份、一步一步聽的指南，全螢幕（封面 → 一個畫面一首歌 → 「你現在認識〇〇了」）。活動有 `data/guides.json` 才會放進網站；單檔版和英文版沒有（內容只有中文） |
-| `core/map.js` | 場地圖與官方圖：縮放、拖曳、舞台熱區（接下來的演出、步行導航） |
+| `core/map.js` | 場地圖：縮放、拖曳、舞台熱區（接下來的演出、步行導航）；官方圖直接從官網載入，「存到手機離線看」才留在那支手機；沒有圖時是官網連結和各舞台的導航 |
 | `core/glass.js` | 液態玻璃的動作，所有分頁列共用：選中分頁的玻璃泡（滑動、按住放大、可拖曳），底部列往下捲時縮小 |
 | `core/pwa.js` | 只在網站版：導覽最後一步「加到主畫面」（依 iPhone、Android、電腦、App 內建瀏覽器顯示不同做法） |
 | `core/offline.js` | 只在網站版，排團工具和陣容頁共用：service worker 註冊、安靜更新（新版本背景下載，剛打開還沒碰畫面或切到背景時才換上） |
@@ -51,7 +51,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `events/<slug>/data/lineup.json` | `"status": "lineup"` 時的陣容：官方陣容頁上的順序，每組的官方英文名、官網上的頁面（`page`，網址最後一段是這組的 id）、官方頁列出的連結（`links`：facebook、instagram、youtube、x、official）。時間表公布後留著，排團工具用它把「想看」換成選好的團 |
 | `events/<slug>/data/guides.json` | 選用，認識演出者的指南（下面「認識演出者」）。檢查和轉成頁面資料在 `scripts/lib/guides.mjs` |
 | `events/<slug>/data/tryout.json` | 選用，`event.json` 有 `tryout` 時的示範排法：一筆一場，只寫哪天、哪個舞台、第幾個 |
-| `events/<slug>/data/venue.json` | 選用：地圖熱區（圖的百分比）、舞台座標、官方圖清單（`images`）、資訊圖清單（`info`：地圖頁第 4 個分頁「資訊」，按鈕換成 i 圖示；只進網站版，不進單一檔案） |
+| `events/<slug>/data/venue.json` | 選用：地圖熱區（圖的百分比）、舞台座標、圖片清單（`images`）、官網連結（`links`）。圖片怎麼放見下方「官方圖不存進來」 |
 | `events/<slug>/artifact/` | 單檔版本與發佈說明，跟著 git tag 走 |
 | `events/<slug>/CLAUDE.md` | 這個活動的來源、限制、資料規則、待辦 |
 | `site/index.html` | 首頁樣板：每個活動一張票券（配色、舞台色條、日期、舞台、還有幾天／今天／日期待公布），已結束的收成小票根；單一檔案、不載入其他網站的東西 |
@@ -94,6 +94,12 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 `event.json` 的選用設定：`languages`（`["zh", "en"]` 時出現 EN／中 切換，英文名放 `nameEn`、`subtitleEn`、`sourceNoteEn`、舞台 `en`、演出 `en`）、`features`（`embeds`、`map`、`pages`、`homePath`：從主畫面打開時網址顯示成 `/<slug>/home/`，一支手機第一次從主畫面打開是 `/<slug>/home/first/`（在背景載入的不算，例如切到背景時換新版），匿名流量統計就能把主畫面、瀏覽器和有幾支手機分開算；手機只在 localStorage 存 `fp:<slug>:home-counted`，不送出、不用 cookie、不產生識別碼；`/home/`、`/home/first/` 都是同一頁，canonical 照舊；`simple`：畫面只留必要的資訊，時間表一格只有開始時間和名稱，結束時間、連結點開卡片才看，陣容和「我的」是一列一組的清單，撞場在「我的」點一列就選，樣式放活動自己的 `css`）、`organizer`（主辦單位 `name`、`url`）、`venue`（場地 `name`、`locality`、`region`、`country`）、`ogImage`（分享預覽圖，PNG，1200×630 或同比例的整數倍；`scripts/og.mjs` 產生 `og.png`，也可以放自己做的圖，網站上沿用檔名；陣容頁有設就用它，沒設用圖示）、`urls.official`、`urls.tickets`、`lottery`（抽籤彩蛋：`favorite` 那一場一定抽中）、`rules`（`minBioSources`、`minBioChars`，預設 2 與 40；`picks: true` 時每個試聽都要有 `picks` 說明，而且同一組藝人每個平台放不同首）、`css`（活動專屬的少量樣式，例如字標漸層）。
 
 `validate.mjs` 會擋：ID／seq 重複、時間格式、同舞台時間重疊、超出當天時段、未知舞台、簡介少於兩個不同網站的來源（Last.fm 不算）、不是藝人頁格式的平台連結、活動代號開頭和別的活動相同、來源是標明不能用的網站。
+
+**官方圖不存進來**：主辦的地圖、時間表圖和宣傳圖都不放進 repo，也不放上我們的網站。`venue.json` 的 `images` 一張圖只有兩種寫法：
+- `url`：官網上那張圖的網址。打開地圖時由手機直接跟官網拿，使用者自己按「存到手機離線看」才會留在那支手機（service worker 的 `official-<slug>` 快取），不自動存。`links` 一定要有官網那一頁，標明出處。官方換圖或改網址時要跟著改 `url`，熱區重新核對。
+- `src`＋`rights`：自己畫的，或主辦書面同意的檔案；`rights` 寫是哪一種，同意的要寫日期。
+- 官網條款寫明圖片不能用的（`scripts/lib/sources.mjs` 的 `NO_PICTURES`，浪人祭是其中之一），連 `url` 也不能放，只放 `links`。新活動先讀官網條款再決定。
+- 活動網站第一次用 `url` 放圖時，隱私權頁（`site/privacy.html`）的「外部播放器與連結」要補一條：打開地圖會連到主辦的網站。
 
 **資料來源要合法**：網站的條款或 robots.txt 標明不能用（禁止引用、AI 使用或程式讀取）就不用，沒有標示的可以用。只拿事實，用自己的話寫，附來源連結。Spotify 和 YouTube 只用官方給程式用的查詢，不讀網頁。程式讀別人的網站一律走 `scripts/lib/sources.mjs`：先看清單和 robots.txt，老實說自己是程式，不假裝成瀏覽器。被擋就換來源，不繞過去。完整規則在 `.claude/skills/artist-guide` 的「來源」。
 
