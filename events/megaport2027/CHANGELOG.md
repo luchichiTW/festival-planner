@@ -2,6 +2,10 @@
 
 每個版本對應一個 git tag `megaport2027@<版本>`。
 
+## 0.20.0
+
+- 入坑指南新增五組，現在共 22 組：Xmoraz、Usay Panan、上山 Over The Top、SoulFa 靈魂沙發、甜約翰 Sweet John。
+
 ## 0.19.0
 
 - 入坑指南新增五組，現在共 17 組：阿跨面 × 馬克SAVAGE.M、我是機車少女 ft. 萬芳、宇宙人 ft. 蘇慧倫、美秀集團 ft. 王識賢、Pay money To my Pain。

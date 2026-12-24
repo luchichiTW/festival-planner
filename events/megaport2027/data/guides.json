@@ -3446,6 +3446,838 @@
           "url": "https://music.apple.com/tw/artist/263571696"
         }
       }
+    },
+    {
+      "id": "xmoraz",
+      "n": 18,
+      "date": "2026-12-24",
+      "name": "Xmoraz",
+      "origin": "台灣・高雄",
+      "kana": "",
+      "oneLine": "2019 年在高雄成立的樂團，曲風是 metalcore 和 post-hardcore",
+      "summary": [
+        "2019 年在高雄成立。團名的 X 代表跨越，Moraz 來自英文的 Morass（沼澤），指人生中難以掙脫的困境。",
+        "2026 年 8 月發行第一張專輯《After The Ashes》，由瑞典製作人 Henrik Udd 混音和母帶後製，他和 Bring Me The Horizon、Architects 合作過。",
+        "在日本、越南和香港演出過。2026 年第一次到日本巡演，在大阪、靜岡和東京演出四場。"
+      ],
+      "first": {
+        "title": "〈Minuteness〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=eIjdd87FwTc",
+        "by": "XMORAZ 官方頻道",
+        "why": "收錄在第一張專輯《After The Ashes》。"
+      },
+      "route": [
+        {
+          "step": "2022 年作品",
+          "title": "〈孤老 Soaked Soul〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=H6BolakSPK4",
+          "by": "XMORAZ",
+          "kind": "MV",
+          "listen": "2022 年 6 月發行的單曲。"
+        },
+        {
+          "step": "合作作品",
+          "title": "〈Defy〉（feat. EN from HEATHENS）官方 MV",
+          "url": "https://www.youtube.com/watch?v=RaVtn4Hy3ew",
+          "by": "XMORAZ",
+          "kind": "MV",
+          "listen": "第一張專輯之前的單曲，和 HEATHENS 的 EN 合作。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈Minuteness〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=eIjdd87FwTc",
+          "by": "XMORAZ",
+          "kind": "MV",
+          "listen": "2026 年 8 月發行的單曲，也收錄在同月的專輯《After The Ashes》。"
+        },
+        {
+          "step": "2026 年專輯",
+          "title": "專輯《After The Ashes》（2026）",
+          "url": "https://open.spotify.com/album/0ueuX0OqbtOTEI3yYBWBrf",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2026 年 8 月 31 日發行的第一張專輯，收錄 7 首歌，其中〈DISGRACE〉和山繆合作。大港官網的介紹說，專輯的核心是災後的心理與重建。"
+        }
+      ],
+      "more": [
+        {
+          "title": "〈Windowpain〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=xmgApvFRCEs",
+          "by": "XMORAZ",
+          "note": "收錄在專輯《After The Ashes》。"
+        },
+        {
+          "title": "〈Cross〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=1Glrq49bbMk",
+          "by": "XMORAZ",
+          "note": "2024 年 5 月發行。"
+        }
+      ],
+      "why": [
+        {
+          "h": "專輯主題",
+          "t": "Unite Asia 說，《After The Ashes》寫一切崩解之後留下的東西：失去、自我懷疑、療癒，以及學會帶著傷痕往前走。",
+          "src": [
+            "unite"
+          ]
+        },
+        {
+          "h": "海外製作",
+          "t": "專輯由瑞典製作人 Henrik Udd 混音和母帶後製，他和 Bring Me The Horizon、Architects、Imminence 合作過。",
+          "src": [
+            "unite",
+            "moshly"
+          ]
+        },
+        {
+          "h": "海外演出",
+          "t": "在日本、越南和香港演出過。2026 年 10 月在香港的專場，門票在演出前賣完。",
+          "src": [
+            "page",
+            "moshly",
+            "hk"
+          ]
+        }
+      ],
+      "love": [
+        {
+          "h": "編曲",
+          "t": "Unite Asia 說，《After The Ashes》混合 metalcore 和 post-hardcore，加上抒情的旋律和電影感的弦樂編曲，在激烈、脆弱和氛圍之間切換。",
+          "who": "Unite Asia（2026）",
+          "src": "unite",
+          "q": "blends Metalcore and Post-Hardcore with emotional melodies and cinematic string arrangements"
+        },
+        {
+          "h": "聲音",
+          "t": "Moshly 的 Vyara Zlatilova 說，他們的聲音結合了沉重的力道、有氛圍的旋律和強烈的情緒。",
+          "who": "Vyara Zlatilova，Moshly（2026）",
+          "src": "moshly",
+          "q": "crushing heaviness, atmospheric melodies and raw emotional intensity"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "metalcore",
+          "post-hardcore"
+        ],
+        "text": "大港官網的介紹說，他們用厚重的吉他聲、有張力的旋律和弦樂，呈現失去、掙扎和自我重建。",
+        "views": []
+      },
+      "srcs": {
+        "unite": {
+          "name": "Unite Asia：XMORAZ 發行首張專輯《After the Ashes》（2026/11/10）",
+          "url": "https://uniteasia.org/metalcore-act-xmoraz-taiwan-release-debut-album-after-the-ashes-taiwan/"
+        },
+        "moshly": {
+          "name": "Moshly・Vyara Zlatilova：5 New Bands（2026/11/28）",
+          "url": "https://www.wearemoshly.com/community/5-new-bands-to-disturb-your-playlist-this-november"
+        },
+        "site": {
+          "name": "Xmoraz 官方網站",
+          "url": "https://xmoraz-officialwebsite.base44.app/history"
+        },
+        "hk": {
+          "name": "INSTIN-OS：Xmoraz「After the Ashes」香港站（2026/12/1）",
+          "url": "https://www.instinctofsightstore.com/en/post/%E6%B8%AF%E6%BE%B3%E5%8F%B0%E4%B8%89%E5%9C%B0%E9%87%8D%E5%9E%8B%E9%9F%B3%E7%89%86%E4%BA%A4%E5%8C%AF%EF%BC%8C%E8%A8%98-xmoraz-after-the-ashes-%E9%A6%99%E6%B8%AF%E7%AB%99-%E4%BA%9E%E6%B4%B2%E9%87%8D%E5%9E%8B%E9%9F%B3%E6%A8%82-1"
+        },
+        "page": {
+          "name": "大港開唱官網：Xmoraz",
+          "url": "https://megaportfest.com/portfolio-item/xmoraz/"
+        },
+        "am": {
+          "name": "Apple Music：Xmoraz",
+          "url": "https://music.apple.com/tw/artist/1604153128"
+        }
+      }
+    },
+    {
+      "id": "usay-panan",
+      "n": 19,
+      "date": "2026-12-24",
+      "name": "Usay Panan",
+      "origin": "台灣・花蓮",
+      "kana": "",
+      "oneLine": "來自花蓮靜浦部落的阿美族創作歌手，用阿美族語寫歌",
+      "summary": [
+        "本名張詠綺，家鄉是花蓮縣豐濱鄉的靜浦部落。在城市長大，大學畢業後到澳洲打工度假，回台灣後在家裡的餐廳幫忙，也開始駐唱，並向部落長輩學古謠。",
+        "2026 年 4 月發行第一首單曲〈Cima Kiso〉，10 月發行第二首〈Aray ko Salikaka〉。",
+        "2026 年 8 月在台東的馬卡巴嗨藝術節演出過。"
+      ],
+      "first": {
+        "title": "〈Cima Kiso〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=judA3eK7tRA",
+        "by": "Usay Panan 官方頻道",
+        "why": "第一首單曲。"
+      },
+      "route": [
+        {
+          "step": "第一首單曲",
+          "title": "〈Cima Kiso〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=judA3eK7tRA",
+          "by": "Usay Panan",
+          "kind": "MV",
+          "listen": "2026 年 4 月 3 日發行。歌名是阿美族語，用來問對方是誰；靈感來自部落雜貨店的長輩，常問她是誰家的孩子。歌裡有阿美族古調、Afrobeat 節奏和薩克斯風，也放進她祖母和媽媽的聲音。"
+        },
+        {
+          "step": "第二首單曲",
+          "title": "〈Aray ko Salikaka〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=moTGwexnvdQ",
+          "by": "Usay Panan",
+          "kind": "MV",
+          "listen": "2026 年 10 月 2 日發行。PopDaily 的介紹說，這首歌把阿美族祭儀 Ilisin 的精神寫進當代音樂，以圍舞當作重要的意象，也加入電子元素。"
+        }
+      ],
+      "more": [],
+      "why": [
+        {
+          "h": "歌名的由來",
+          "t": "〈Cima Kiso〉來自部落雜貨店長輩常問她的一句話，問她是誰家的孩子。",
+          "src": [
+            "peopo"
+          ]
+        },
+        {
+          "h": "用阿美族語創作",
+          "t": "大港官網的介紹說，她從小接觸母語音樂，以阿美族語為核心，結合當代音樂和世界音樂。",
+          "src": [
+            "page"
+          ]
+        }
+      ],
+      "love": [
+        {
+          "h": "回到部落",
+          "t": "Usay 說，在部落裡少了別人的雜音，心裡的答案才會慢慢浮現。",
+          "who": "Usay Panan，PeoPo 公民新聞（王國鴻，2026）",
+          "src": "peopo",
+          "q": "在部落裡，少了他人的雜音，心裡的答案才會慢慢浮現"
+        },
+        {
+          "h": "歌曲結構",
+          "t": "Usay 說，〈Cima Kiso〉像一首沒有時間線的歌，在都市和部落之間來回。",
+          "who": "Usay Panan，LINE MUSIC（2026）",
+          "src": "line",
+          "q": "它像是一首沒有時間線的歌"
+        },
+        {
+          "h": "創作主題",
+          "t": "PopDaily 報導，Usay 用「自由、野性、柔軟」形容〈Cima Kiso〉；只能用一個詞形容自己的音樂時，她選「愛」。",
+          "who": "PopDaily 波波黛莉（2026）",
+          "src": "pop",
+          "q": "自由、野性、柔軟"
+        },
+        {
+          "h": "影響她的歌",
+          "t": "Usay 說，舒米恩（Suming）的〈不要放棄〉讓她第一次知道，不靠歌詞也能理解一首歌的情感和意義。",
+          "who": "Usay Panan，LINE MUSIC（2026）",
+          "src": "line"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "阿美族語",
+          "世界音樂",
+          "Afrobeat"
+        ],
+        "text": "大港官網的介紹說，她以阿美族語為核心，結合當代音樂和世界音樂，把部落的記憶和情感寫成歌。",
+        "views": []
+      },
+      "srcs": {
+        "pop": {
+          "name": "PopDaily・波波黛莉：Usay Panan 是誰？（2026/10/14）",
+          "url": "https://www.popdaily.com.tw/life/1680232"
+        },
+        "line": {
+          "name": "LINE MUSIC：#J個尚青 Usay Panan〈Cima Kiso〉（2026/5/22）",
+          "url": "https://music-tw.line.me/magazine/2064"
+        },
+        "peopo": {
+          "name": "PeoPo 公民新聞・王國鴻：Usay 詠綺推新作《Cima kiso》（2026/4/24）",
+          "url": "https://www.peopo.org/news/842729"
+        },
+        "page": {
+          "name": "大港開唱官網：Usay Panan",
+          "url": "https://megaportfest.com/portfolio-item/usay-panan/"
+        },
+        "am": {
+          "name": "Apple Music：Usay Panan",
+          "url": "https://music.apple.com/tw/artist/1888158083"
+        }
+      }
+    },
+    {
+      "id": "over-the-top",
+      "n": 20,
+      "date": "2026-12-24",
+      "name": "上山 Over The Top",
+      "origin": "台灣・台北",
+      "kana": "",
+      "oneLine": "2020 年在台北成立的四人樂團，曲風以 emo punk 和 post-rock 為主",
+      "summary": [
+        "2020 年在台北成立，成員是林皙（主唱）、秉良（主唱、貝斯）、曹野（吉他）和小皮（鼓）。一開始先在網路上發表 demo。",
+        "2024 年 7 月發行第一首單曲〈得到平靜〉，MV 上線一週的觀看次數超過 10 萬。",
+        "2026 年 8 月發行第一張 EP《如夢石》。"
+      ],
+      "first": {
+        "title": "〈得到平靜 Inner Peace〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=Z9IrTxDX458",
+        "by": "上山 Over The Top 官方頻道",
+        "why": "2024 年發行的第一首單曲。"
+      },
+      "route": [
+        {
+          "step": "2024 年作品",
+          "title": "〈得到平靜 Inner Peace〉官方 MV（2024）",
+          "url": "https://www.youtube.com/watch?v=Z9IrTxDX458",
+          "by": "上山 Over The Top",
+          "kind": "MV",
+          "listen": "2024 年 7 月發行的第一首單曲，MV 上線一週的觀看次數超過 10 萬。Turn! 報說，這首歌寫的是資訊爆炸的時代，現代人每天面對大量訊息，內心漸漸麻木。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈心臟〉、〈如夢石〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=DiBFcBWT3t8",
+          "by": "上山 Over The Top",
+          "kind": "MV",
+          "listen": "兩首歌都收錄在 EP《如夢石》，MV 在 2026 年 9 月 10 日上線。KISMETW 說，〈如夢石〉的畫面用黑白幾何圖案、光影和荒原，延伸歌曲對生命和時間的想像。"
+        },
+        {
+          "step": "2026 年作品",
+          "title": "〈水往上流〉官方 MV（2026）",
+          "url": "https://www.youtube.com/watch?v=u5Qzca0_6ks",
+          "by": "上山 Over The Top",
+          "kind": "MV",
+          "listen": "也收錄在 EP《如夢石》。KISMETW 說，這首歌提出一個問題：「自私是愛自己嗎？」"
+        },
+        {
+          "step": "2026 年 EP",
+          "title": "EP《如夢石》（2026）",
+          "url": "https://open.spotify.com/album/15Iko02y5zwQ1BsyNwtagh",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2026 年 8 月 21 日發行的第一張 EP，收錄 5 首歌，由張皓棠（Dennis）製作、混音和母帶後製，他也是魚條的主唱。封面是四位成員到深山裡，用樹枝、石頭和花草當畫筆畫的。"
+        }
+      ],
+      "more": [
+        {
+          "title": "〈無所謂的意思〉demo",
+          "url": "https://www.youtube.com/watch?v=coOgSqKqJ5E",
+          "by": "上山 Over The Top",
+          "note": "在官方頻道公開的 demo。"
+        }
+      ],
+      "why": [
+        {
+          "h": "單曲紀錄",
+          "t": "2024 年的單曲〈得到平靜〉，MV 上線一週的觀看次數超過 10 萬。",
+          "src": [
+            "kis",
+            "page"
+          ]
+        },
+        {
+          "h": "第一張 EP",
+          "t": "《如夢石》的五首歌寫失落、執著、愛和重新找回自己。",
+          "src": [
+            "kis"
+          ]
+        },
+        {
+          "h": "演出經歷",
+          "t": "在 The Next Big Thing 大團誕生演出過，也得到 CHOSEN 第一季的 MVP。",
+          "src": [
+            "kis"
+          ]
+        }
+      ],
+      "love": [
+        {
+          "h": "歌詞",
+          "t": "Turn! 報說，他們以 emo punk 為基底，把現代人內心的聲音清澈又深刻地傳遞出來。",
+          "who": "Turn! 報（2025）",
+          "src": "turn",
+          "q": "清澈又深刻的傳遞出來"
+        },
+        {
+          "h": "第一次發行 EP",
+          "t": "秉良說，像是把自己的生活日記重新整理後交給大家，心情有點緊張、赤裸。",
+          "who": "秉良，KISMETW（2026）",
+          "src": "kis",
+          "q": "像是把自己的生活日記重新整理後交給大家"
+        },
+        {
+          "h": "創作",
+          "t": "林皙說，藝術家因為自我表達而完整，內心有愛就夠了。",
+          "who": "林皙，KISMETW（2026）",
+          "src": "kis",
+          "q": "藝術家因自我表達而完整"
+        },
+        {
+          "h": "〈得到平靜〉",
+          "t": "他們說，只要還能選擇，就應該用心理解自己；聽見內心的聲音，才能得到平靜。",
+          "who": "上山，Turn! 報（2025）",
+          "src": "turn",
+          "q": "唯有聽見自己內心的聲音，才能夠得到平靜。"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "emo punk",
+          "post-rock"
+        ],
+        "text": "大港官網的介紹說，他們以 emo punk 和 post-rock 為基底，創作大多來自生活中的細微觀察。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "林皙",
+            "主唱"
+          ],
+          [
+            "秉良",
+            "主唱、貝斯"
+          ],
+          [
+            "曹野",
+            "吉他"
+          ],
+          [
+            "小皮",
+            "鼓"
+          ]
+        ],
+        "former": "",
+        "works": [
+          [
+            "2024",
+            "單曲 得到平靜"
+          ],
+          [
+            "2026",
+            "EP 如夢石"
+          ]
+        ]
+      },
+      "srcs": {
+        "kis": {
+          "name": "KISMETW・公主病三三：上山首張 EP《如夢石》上線（2026/9/11）",
+          "url": "https://kismetw.com/over-the-top-rumengshi-emo-punk-ep/"
+        },
+        "turn": {
+          "name": "Turn! 報：上山專訪（2025/4/25）",
+          "url": "https://vocus.cc/article/680a73a9fd89780001ac6fe8"
+        },
+        "page": {
+          "name": "大港開唱官網：上山 Over The Top",
+          "url": "https://megaportfest.com/portfolio-item/over-the-top/"
+        },
+        "am": {
+          "name": "Apple Music：上山",
+          "url": "https://music.apple.com/tw/artist/1761111035"
+        }
+      }
+    },
+    {
+      "id": "soulfa",
+      "n": 21,
+      "date": "2026-12-24",
+      "name": "SoulFa 靈魂沙發",
+      "origin": "台灣・台北",
+      "kana": "",
+      "oneLine": "2018 年在台北成立的三人樂團，受 90 年代英倫搖滾影響",
+      "summary": [
+        "2018 年在台北成立，成員是本山（主唱、吉他）、Poopoo（吉他）和亨利（貝斯），用中文和英文寫歌。",
+        "發行過三張專輯：《SoulFa》（2019）、《Slumber Days》（2021）和《失望的山》（2025）。",
+        "2023 年在大港開唱演出過。"
+      ],
+      "first": {
+        "title": "〈So Far〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=fyOhXjKWvbA",
+        "by": "SoulFa 靈魂沙發 官方頻道",
+        "why": "2023 年發行的單曲。"
+      },
+      "route": [
+        {
+          "step": "2019 年專輯",
+          "title": "專輯《SoulFa》（2019）",
+          "url": "https://open.spotify.com/album/7ingM7kfWG7btVL74j3jOf",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2019 年 12 月 1 日發行的第一張專輯，收錄 12 首歌，在集資平台 flyingV 募資發行。"
+        },
+        {
+          "step": "2021 年專輯",
+          "title": "專輯《Slumber Days》（2021）",
+          "url": "https://open.spotify.com/album/2mnD5h9xbjF5S9YYEMN0TQ",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2021 年 2 月 22 日發行的第二張專輯，收錄〈Nobody Else〉、〈留一盞燈給漫漫長夜〉等 9 首歌。"
+        },
+        {
+          "step": "2023 年作品",
+          "title": "〈So Far〉官方 MV（2023）",
+          "url": "https://www.youtube.com/watch?v=fyOhXjKWvbA",
+          "by": "SoulFa 靈魂沙發",
+          "kind": "MV",
+          "listen": "2023 年 2 月發行的單曲。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈失望的山 La Montagna Delusa〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=-_fzYbJcKTo",
+          "by": "SoulFa 靈魂沙發",
+          "kind": "MV",
+          "listen": "第三張專輯《失望的山》的同名歌曲。本山說，從小被教導要謙虛、刻苦、忍耐，這些觀念慢慢堆成一座山，把情緒壓在底下。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《失望的山》（2025）",
+          "url": "https://open.spotify.com/album/69vAcNdz9Kv8EhLdECqYSI",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2025 年 12 月 5 日發行的第三張專輯，收錄 10 首歌，寫從校園走進城市的心情，由鍾承洋和秦旭章（WiFi）製作。〈無聲〉是亨利加入七年來寫的第一首歌。"
+        }
+      ],
+      "more": [
+        {
+          "title": "〈Polydream〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=NDAdelnlrHQ",
+          "by": "SoulFa 靈魂沙發",
+          "note": "2018 年 10 月發行的單曲。"
+        }
+      ],
+      "why": [
+        {
+          "h": "第三張專輯",
+          "t": "《失望的山》用十首歌寫從校園走進城市、在生活的坡道上奔跑又停下的心情。",
+          "src": [
+            "ben"
+          ]
+        },
+        {
+          "h": "先發行的單曲",
+          "t": "〈We Talk To iPhone But Not Our Best Friend〉是《失望的山》最早公開的單曲，主題是 AI 時代人和人的真實連結。",
+          "src": [
+            "videoland"
+          ]
+        },
+        {
+          "h": "大港經歷",
+          "t": "2023 年在大港開唱演出過。",
+          "src": [
+            "mega"
+          ]
+        }
+      ],
+      "love": [
+        {
+          "h": "專輯主題",
+          "t": "《失望的山》的新聞稿說，與其勉強往前，不如誠實地回頭看看。",
+          "who": "放飛音樂新聞稿（2025）",
+          "src": "ben",
+          "q": "回頭、往後走，比往前、往上更勇敢"
+        },
+        {
+          "h": "〈Best Life〉",
+          "t": "本山說，長大後發現最好的生活不是開跑車、成家立業；現在沒車、沒錢，走在路上還是覺得很棒。",
+          "who": "本山，放飛音樂新聞稿（2025）",
+          "src": "ben",
+          "q": "我現在沒車、沒錢，可是走在路上覺得超棒。"
+        },
+        {
+          "h": "音樂和團名",
+          "t": "DailyView 網路溫度計的編輯說，他們的音樂像團名一樣，聽起來像躺在舒服的沙發上放鬆。",
+          "who": "DailyView 網路溫度計（2020）",
+          "src": "dv",
+          "q": "猶如躺在舒服的沙發上放鬆"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "英倫搖滾",
+          "草根搖滾",
+          "迷幻搖滾"
+        ],
+        "text": "他們的官方介紹說，音樂風格受 90 年代英倫搖滾啟蒙，加入草根搖滾和迷幻搖滾的元素。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "本山 Panson",
+            "主唱、吉他"
+          ],
+          [
+            "Poopoo",
+            "吉他"
+          ],
+          [
+            "亨利 Henry",
+            "貝斯"
+          ]
+        ],
+        "former": "",
+        "works": [
+          [
+            "2019",
+            "SoulFa"
+          ],
+          [
+            "2021",
+            "Slumber Days"
+          ],
+          [
+            "2025",
+            "失望的山"
+          ]
+        ]
+      },
+      "srcs": {
+        "bio": {
+          "name": "SoulFa 靈魂沙發官方介紹",
+          "url": "https://portaly.cc/soulfa/pages/about"
+        },
+        "ben": {
+          "name": "靈魂沙發推出第三張專輯《失望的山》新聞稿（2025/12/15）",
+          "url": "https://benlinmarketing.com/2025/12/15/soulfalmd/"
+        },
+        "videoland": {
+          "name": "緯來新聞網・蕭宇涵：SoulFa 靈魂沙發隔五年推新專輯（2025/10/28）",
+          "url": "https://tw.news.yahoo.com/%E9%85%8D%E5%90%88-2025%E8%87%BA%E5%8C%97%E7%99%BD%E6%99%9D%E4%B9%8B%E5%A4%9C-%E6%B7%A1%E6%B0%B4%E4%BF%A1%E7%BE%A9%E7%B7%9A%E9%80%992%E7%AB%99%E5%BB%B6%E9%95%B7%E7%87%9F%E9%81%8B%E8%87%B3%E5%87%8C%E6%99%A8-091800197.html"
+        },
+        "dv": {
+          "name": "DailyView・陳彥廷：金曲 31 三組遺珠樂團（2020/7/22）",
+          "url": "https://dailyview.tw/Popular/Detail/8751"
+        },
+        "mega": {
+          "name": "大港開唱官網：歷屆名單",
+          "url": "https://megaportfest.com/info/history/"
+        },
+        "page": {
+          "name": "大港開唱官網：SoulFa 靈魂沙發",
+          "url": "https://megaportfest.com/portfolio-item/soulfa/"
+        },
+        "am": {
+          "name": "Apple Music：SoulFa 靈魂沙發",
+          "url": "https://music.apple.com/tw/artist/1436682579"
+        }
+      }
+    },
+    {
+      "id": "sweet-john",
+      "n": 22,
+      "date": "2026-12-24",
+      "name": "甜約翰 Sweet John",
+      "origin": "台灣",
+      "kana": "",
+      "oneLine": "2016 年成立的四人樂團，有男女兩位主唱",
+      "summary": [
+        "2016 年成立，成員是浚瑋（主唱、吉他）、Mandark（主唱、鍵盤）、罐頭（吉他）和小J（鼓）。最早的成員在熱音社認識，後來把重心移到台北。",
+        "第一張專輯《Dear》和第四張專輯《GOOD AFTERNIGHT》，分別入圍第 29 屆和第 37 屆金曲獎最佳樂團獎。",
+        "2026 年是成軍十週年，12 月 25、26 日在 Legacy Taipei 舉辦演唱會，兩場門票都賣完。"
+      ],
+      "first": {
+        "title": "〈失蹤人口 Missing You〉官方 MV",
+        "url": "https://www.youtube.com/watch?v=djACkCHl3JA",
+        "by": "SweetJohn 官方頻道",
+        "why": "收錄在第一張專輯《Dear》，入圍金音創作獎最佳搖滾單曲獎。"
+      },
+      "route": [
+        {
+          "step": "2017 年作品",
+          "title": "〈失蹤人口 Missing You〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=djACkCHl3JA",
+          "by": "SweetJohn",
+          "kind": "MV",
+          "listen": "收錄在 2017 年 12 月的第一張專輯《Dear》，入圍金音創作獎最佳搖滾單曲獎。"
+        },
+        {
+          "step": "2019 年作品",
+          "title": "〈城市的浪漫運作 Daze of CityWalk〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=G67MUh_ljkY",
+          "by": "SweetJohn",
+          "kind": "MV",
+          "listen": "收錄在 2019 年 12 月的第二張專輯《城市小說選集》。官網的介紹說，這張專輯描繪在歸屬和游離之間的曖昧心情。"
+        },
+        {
+          "step": "2022 年作品",
+          "title": "〈容易厭倦的時刻 Spark Fades〉官方 MV",
+          "url": "https://www.youtube.com/watch?v=UuYiB4Inykc",
+          "by": "SweetJohn",
+          "kind": "MV",
+          "listen": "收錄在 2022 年 10 月的第三張專輯《In Mind》，也是 Netflix 影集《此時此刻》的片尾曲。"
+        },
+        {
+          "step": "2025 年作品",
+          "title": "〈愛人與被愛的姿態 To Love and Be Loved〉官方 MV（2025）",
+          "url": "https://www.youtube.com/watch?v=8dhpzY6WhUk",
+          "by": "SweetJohn",
+          "kind": "MV",
+          "listen": "第四張專輯《GOOD AFTERNIGHT》的主打歌，MV 在 2025 年 12 月 18 日公開。"
+        },
+        {
+          "step": "2025 年專輯",
+          "title": "專輯《GOOD AFTERNIGHT》（2025）",
+          "url": "https://open.spotify.com/album/1VUk2a1DJkLjRuUt5WaC27",
+          "by": "Spotify",
+          "kind": "專輯",
+          "listen": "2025 年 10 月 28 日發行的第四張專輯，收錄 9 首歌，入圍第 37 屆金曲獎最佳樂團獎。官網的介紹說，整張專輯從夜晚走到黎明，也第一次嘗試台語歌。"
+        }
+      ],
+      "more": [
+        {
+          "title": "〈不小心愛上你〉（ft. 魏如萱）官方 MV",
+          "url": "https://www.youtube.com/watch?v=r8n4OnlDVqE",
+          "by": "SweetJohn",
+          "note": "和魏如萱合作，收錄在 2022 年的專輯《In Mind》。"
+        },
+        {
+          "title": "專輯《Dear》（2017）",
+          "url": "https://open.spotify.com/album/78LD1WVrh7ssEv0n1AVXGF",
+          "by": "Spotify",
+          "note": "第一張專輯，入圍第 29 屆金曲獎最佳樂團獎。"
+        }
+      ],
+      "why": [
+        {
+          "h": "金曲獎",
+          "t": "兩次入圍金曲獎最佳樂團獎：第 29 屆的《Dear》和第 37 屆的《GOOD AFTERNIGHT》。",
+          "src": [
+            "gma29",
+            "gma37"
+          ]
+        },
+        {
+          "h": "戲劇片尾曲",
+          "t": "〈容易厭倦的時刻〉是 Netflix 影集《此時此刻》的片尾曲，〈追逐，然後跳舞〉是 2026 年台灣戲劇《動物園》的片尾曲。",
+          "src": [
+            "page"
+          ]
+        },
+        {
+          "h": "海外演出",
+          "t": "在日本、泰國、馬來西亞和新加坡的音樂節演出過。",
+          "src": [
+            "page"
+          ]
+        }
+      ],
+      "love": [
+        {
+          "h": "編曲",
+          "t": "官網的介紹說，他們的編曲融合數學搖滾、爵士、取樣和聲音設計。",
+          "who": "甜約翰官方網站",
+          "src": "site",
+          "q": "編曲融合數學搖滾、爵士、取樣與聲音設計"
+        },
+        {
+          "h": "歌曲風格",
+          "t": "FLiPER 說，他們的歌帶著微微的甜味，後面有淡淡的酸，像感情關係一樣，時而甜膩、時而酸澀。",
+          "who": "FLiPER（2019）",
+          "src": "fliper",
+          "q": "時而甜膩、時而酸澀"
+        },
+        {
+          "h": "吉他和編曲",
+          "t": "官網的介紹說，編曲常常從罐頭的吉他開始，再交給其他成員一層一層接下去。",
+          "who": "甜約翰官方網站",
+          "src": "profile",
+          "q": "先有一段清亮的旋律，再交給其他團員一層一層接下去。"
+        }
+      ],
+      "taiwan": [],
+      "music": {
+        "genres": [
+          "流行",
+          "數學搖滾",
+          "爵士"
+        ],
+        "text": "大港官網的介紹說，他們融合數學搖滾、爵士和取樣，發展出自己的「甜式流行」。",
+        "views": []
+      },
+      "facts": {
+        "members": [
+          [
+            "浚瑋",
+            "主唱、吉他"
+          ],
+          [
+            "Mandark",
+            "主唱、鍵盤"
+          ],
+          [
+            "罐頭",
+            "吉他"
+          ],
+          [
+            "小J",
+            "鼓、編程"
+          ]
+        ],
+        "former": "",
+        "works": [
+          [
+            "2017",
+            "Dear"
+          ],
+          [
+            "2019",
+            "城市小說選集"
+          ],
+          [
+            "2022",
+            "In Mind"
+          ],
+          [
+            "2025",
+            "EP A Plus"
+          ],
+          [
+            "2025",
+            "GOOD AFTERNIGHT"
+          ]
+        ]
+      },
+      "srcs": {
+        "site": {
+          "name": "甜約翰 Sweet John 官方網站",
+          "url": "https://sweetjohnband.com/"
+        },
+        "profile": {
+          "name": "甜約翰官方網站：團員介紹",
+          "url": "https://sweetjohnband.com/profile"
+        },
+        "disc": {
+          "name": "甜約翰官方網站：作品年表",
+          "url": "https://sweetjohnband.com/discography"
+        },
+        "fliper": {
+          "name": "FLiPER・棠：專訪甜約翰（2019/10/19）",
+          "url": "https://flipermag.com/2019/10/19/sweet-john-interview/"
+        },
+        "page": {
+          "name": "大港開唱官網：甜約翰",
+          "url": "https://megaportfest.com/portfolio-item/sweet-john/"
+        },
+        "am": {
+          "name": "Apple Music：甜約翰",
+          "url": "https://music.apple.com/tw/artist/1322196237"
+        },
+        "gma29": {
+          "name": "文化部影視及流行音樂產業局：第 29 屆金曲獎入圍名單",
+          "url": "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=124248"
+        },
+        "gma37": {
+          "name": "文化部影視及流行音樂產業局：第 37 屆金曲獎入圍名單",
+          "url": "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=255247"
+        }
+      }
     }
   ],
   "_add_new_lessons_above": true
