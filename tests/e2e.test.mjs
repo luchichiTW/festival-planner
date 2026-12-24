@@ -12,6 +12,7 @@ import path from 'node:path';
 import { ROOT, loadEvent, lineupId, lineupOrder } from '../scripts/validate.mjs';
 import { build, buildEvent, buildSite, tryoutPlanner, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
 import { tbaEvent, plannerWithLineup, lineupEvent } from './helpers.mjs';
+import { guideName } from '../scripts/lib/guides.mjs';
 import { serve } from '../scripts/serve.mjs';
 import { launch, sleep } from '../scripts/lib/chrome.mjs';
 
@@ -3044,15 +3045,17 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     const text = (sel) => page.eval((q) => document.querySelector(q)?.textContent.trim(), sel);
     const card = (name) => page.eval((n) => { [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === n).querySelector('.act-open').click(); }, name);
     const cardOpen = () => page.until(() => !document.getElementById('lpCard').hidden && document.querySelector('#lpBio p'));
-    const { lessons } = loadEvent('megaport2027').guides;
+    const { guides: { lessons }, lineup, tryout } = loadEvent('megaport2027');
     const newest = lessons.at(-1);
+    const nameOf = (l) => guideName(l.name, new Set([...lineup, ...tryout].map((a) => a.name))); // as the site writes it
     const g = lessons[0];
     await click('#tabActs');
     // At the top of 陣容: the newest guide.
     assert.equal(await text('.gd-in-acts h2'), '入坑指南');
-    assert.equal(await text('.gd-row b'), newest.name);
+    assert.equal(await text('.gd-row b'), nameOf(newest));
     // Only an act with a guide has the button, and it comes after the intro.
-    await card('SiM');
+    const without = (await page.eval(() => [...document.querySelectorAll('.act b')].map((b) => b.textContent))).find((n) => !lessons.some((l) => nameOf(l) === n));
+    await card(without);
     await cardOpen();
     assert.equal(await page.eval(() => document.querySelector('.lp-card .gd-open')), null);
     await page.eval(() => document.querySelector('[data-lp="close"]').click());
@@ -3115,6 +3118,22 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await click('[data-gd="start"]');
     assert.equal(await text('.gd-off'), '沒有網路，連上後就能聽');
     assert.equal(await text('.gd-listen p'), newest.route[0].listen);
+    // A name that ends in Chinese runs on into 了; one in Latin letters has a space there.
+    const zh = lessons.findLast((l) => /[\u4e00-\u9fff]$/.test(nameOf(l)));
+    await page.eval((id) => { sessionStorage.setItem('fp:megaport2027:guide-open', JSON.stringify({ id, view: 'done', i: 0, list: false })); }, zh.id);
+    await page.reload();
+    await page.until(() => document.querySelector('.gd-done h2'));
+    assert.equal(await text('.gd-done h2'), `你現在認識${nameOf(zh)}了`);
+    // Turned on its side, an album's player gets shorter and its name moves up with it.
+    assert.equal(await page.eval(() => {
+      const box = document.createElement('div');
+      document.body.append(box);
+      if (!window.FP_EMBED.render(box, { spotifyAlbum: '46yFYGF7mbFCnwQbMgetRp' }, { dry: true })) return 'no player';
+      const { minHeight } = box.style;
+      box.remove();
+      return minHeight;
+    }), '', 'one player: no height kept from the way the phone was held');
+    await page.eval(() => sessionStorage.removeItem('fp:megaport2027:guide-open'));
     // In English there is no guide to offer: they are written in Chinese.
     await page.eval(() => localStorage.setItem('fp:megaport2027:lang', 'en'));
     await page.reload();

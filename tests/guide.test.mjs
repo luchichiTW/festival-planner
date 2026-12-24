@@ -36,6 +36,9 @@ test('a guide is checked: act, steps that play in the page, sources, no 吹音�
     const { errors } = validate(e);
     assert.ok(errors.some((x) => expected.test(x)), `${name}: ${JSON.stringify(errors)}`);
   }
+  const said = (listen) => { const e = one(); e.guides.lessons[0].route[0].listen = listen; return validate(e).errors; };
+  assert.deepEqual(said('迷你專輯，收錄〈若是我回頭來牽你的手〉和《注意》。'), [], 'a mini album and the names of works are not talking to anyone');
+  assert.match(said('〈歌〉是給你的。').join(), /有「你」/);
   const twice = one();
   twice.guides.lessons.push(twice.guides.lessons[0]);
   assert.ok(validate(twice).errors.some((x) => /重複/.test(x)));
@@ -58,6 +61,9 @@ test('a guide’s file: only what is shown, shows in Taiwan only when there are 
   const f = make();
   assert.deepEqual(f.steps[0], { step: '2018 年作品', title: '〈どうしよう〉', kind: '官方 MV', year: '2018', by: 'SPACE SHOWER', url: g.route[0].url, play: { youtube: 'TRpAf1aqw3g' }, listen: g.route[0].listen });
   assert.deepEqual([f.steps[3].title, f.steps[3].kind, f.steps[3].year], ['〈とん〉@ 日本武道館', '現場影像', '2024']);
+  const audio = clone(g);
+  Object.assign(audio.route[0], { title: '〈一支小雨傘〉官方音訊（1982）', kind: '音訊' }); // a record company's upload with only the cover
+  assert.deepEqual((({ title, kind, year }) => [title, kind, year])(guideFiles({ guides: { lessons: [audio] }, names: NAMES }).files[0].steps[0]), ['〈一支小雨傘〉', '官方音訊', '1982']);
   assert.deepEqual([f.steps[4].title, f.steps[4].play], ['《((ika))》', { spotifyAlbum: '46yFYGF7mbFCnwQbMgetRp' }]);
   assert.deepEqual(f.shows.map((s) => s.d), ['2018/12/16', '2019/5/22']);
   assert.doesNotMatch(JSON.stringify(f), /目前查不到|かっこいいけれど/, 'no notes on what was not found, no quotes in Japanese');

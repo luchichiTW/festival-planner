@@ -98,7 +98,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 ### 認識演出者（`data/guides.json`）
 
-- 格式：`{ "queue": [公布順序的名稱], "lessons": [一組一份] }`，最新的放最後面，陣容最上面只放最新的一份，其他從「全部」進去。每份有 `id`、`name`、`oneLine`、`summary`、`route`（每一步的 `step`、`title`、`url`、`by`、`kind`：MV／現場／專輯、`listen`）、`more`、`love`、`taiwan`、`music`、`facts`、`srcs`。
+- 格式：`{ "queue": [公布順序的名稱], "lessons": [一組一份] }`，最新的放最後面，陣容最上面只放最新的一份，其他從「全部」進去。每份有 `id`、`name`、`oneLine`、`summary`、`route`（每一步的 `step`、`title`、`url`、`by`、`kind`：MV／音訊／現場／專輯、`listen`）、`more`、`love`、`taiwan`、`music`、`facts`、`srcs`。
 - 入口是「不認識？」：卡片的介紹後面（有指南的演出者才有），和陣容最上面。
 - 沒有的段落就不顯示。`taiwan` 只放有日期、在這次音樂祭之前的來台演出；`first`、`why`、`q`、`taiwanNote` 不顯示。
 - 每一步要能在頁面裡播放：YouTube 影片（官方頻道）或 Spotify 專輯。放之前跑 `node scripts/check-embeds.mjs <slug>`。
