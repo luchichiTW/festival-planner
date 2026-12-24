@@ -44,8 +44,6 @@ svg.gd-n circle { fill: var(--fg); stroke: var(--fg); }
 .gd dl > div { display: flex; gap: 12px; padding: 6px 0; }
 .gd dt { flex: none; min-width: 84px; font-weight: 600; }
 .gd dd { flex: 1; }
-.gd-chart dt { min-width: 38px; color: var(--muted); font-weight: 400; }
-.gd-chart dd:last-child { flex: none; font-weight: 600; }
 
 .gd-prog { display: flex; gap: 4px; }
 .gd-prog i { flex: 1; height: 4px; border-radius: 2px; background: var(--gray); }

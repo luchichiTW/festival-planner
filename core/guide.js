@@ -1,5 +1,5 @@
 /* 認識演出者: a step-by-step guide to one act, over the whole screen. Website only, for events with data/guides.json.
-   A cover (who they are, the steps), then one screen per song with its player and what to listen for, then an end
+   A cover (who they are, the steps), then one screen per song with its player and a few facts about it, then an end
    screen to add the act. app.js puts the buttons on the card and at the top of 陣容; they open here.
    A guide is a small file of its own (guides/<id>.json), loaded when opened and part of the offline copy; only its
    players need a network. How far someone has listened stays on the phone (localStorage fp:<slug>:guide).
@@ -55,11 +55,10 @@
   // What there is to say, and only that: a guide without a part has no row for it.
   function more(g) {
     const parts = [
-      ['為什麼大家喜歡', g.love.map((x) => `<h4>${esc(x.h)}</h4><p>${esc(x.t)}</p><small>${link(x.src, x.who)}</small>`)],
+      ['樂評和訪談', g.love.map((x) => `<h4>${esc(x.h)}</h4><p>${esc(x.t)}</p><small>${link(x.src, x.who)}</small>`)],
       ['來台演出', g.shows.map((x) => `<h4>${esc(x.d)}</h4><p>${esc(x.t)}</p>`)],
-      [g.chart.length ? '風格與名次' : '風格', g.genres.length || g.music ? [
-        g.genres.length ? `<h4>${g.genres.map(esc).join('、')}</h4>` : '', g.music ? `<p>${esc(g.music)}</p>` : '',
-        g.chart.length ? `<small>${esc(g.chartNote || '')}</small><dl class="gd-chart">${g.chart.map(([n, y, r]) => `<div><dt>${esc(y)}</dt><dd>${esc(n)}</dd><dd>第 ${esc(r)} 名</dd></div>`).join('')}</dl>` : ''] : []],
+      ['風格', g.genres.length || g.music ? [
+        g.genres.length ? `<h4>${g.genres.map(esc).join('、')}</h4>` : '', g.music ? `<p>${esc(g.music)}</p>` : ''] : []],
       ['成員', g.members.length ? [`<dl>${g.members.map(([n, r]) => `<div><dt>${esc(n)}</dt><dd>${esc(r)}</dd></div>`).join('')}</dl>`] : []],
     ].filter(([, rows]) => rows.length);
     return parts.length ? `<h3>更多</h3><div class="gd-more">${parts.map(([h, rows]) => `<details><summary>${h}</summary><div>${rows.join('')}</div></details>`).join('')}</div>` : '';
@@ -83,8 +82,8 @@
     main.innerHTML = `<div class="gd-in gd-step"><div class="gd-prog" role="img" aria-label="第 ${at.i + 1} 步，共 ${g.steps.length} 步">${g.steps.map((_, i) => `<i${i <= at.i ? ' class="on"' : ''}></i>`).join('')}</div>
       <div class="gd-head"><p>${esc(g.name)}，第 ${at.i + 1} 步</p><h2>${esc(s.step)}</h2></div>
       <div class="gd-song"><div class="gd-player"></div><h4>${esc(s.title)}</h4><small>${esc(about(s))}</small><small>${link(s.url, outside(s.url))}</small></div>
-      <div class="gd-listen"><h3>邊聽邊找</h3><p>${esc(s.listen)}</p></div></div>
-      ${nav([['cover', '全部步驟', 'gd-narrow'], ['prev', '上一步', at.i ? '' : 'gd-first']], ['next', last ? '聽完了' : '下一步'])}`;
+      <div class="gd-listen"><h3>作品介紹</h3><p>${esc(s.listen)}</p></div></div>
+      ${nav([['cover', '回介紹', 'gd-narrow'], ['prev', '上一步', at.i ? '' : 'gd-first']], ['next', last ? '聽完了' : '下一步'])}`;
     play();
   }
   function play() {
@@ -104,11 +103,11 @@
     main.innerHTML = `<div class="gd-in gd-done"><h2>你現在認識<br>${esc(g.name)}&nbsp;了</h2>
       ${show ? `<p class="gd-one">${on ? '已經在「我的」裡了。' : window.FP_EVENT.tryout ? '加入我的，時間公布後就知道有沒有撞場。' : '加入我的，就知道有沒有撞場。'}</p>
       <button type="button" class="gd-pick${on ? ' on' : ''}" data-gd="pick">${on ? '移除' : '加入我的'}</button>` : ''}
-      ${g.more.length ? `<h3>還想聽</h3><div class="gd-next">${g.more.map((m) => { const body = `<b>${esc(m.title)}</b><small>${esc([m.kind, m.note].filter(Boolean).join('，'))}</small>`; return m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${body}</a>` : `<div>${body}</div>`; }).join('')}</div>` : ''}
-      <div class="gd-narrow">${more(g)}</div></div>${nav([['cover', '全部步驟', 'gd-narrow']], ['home', HOME[app().view()] || '回到時間表'])}`;
+      ${g.more.length ? `<h3>其他作品</h3><div class="gd-next">${g.more.map((m) => { const body = `<b>${esc(m.title)}</b><small>${esc([m.kind, m.note].filter(Boolean).join('，'))}</small>`; return m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${body}</a>` : `<div>${body}</div>`; }).join('')}</div>` : ''}
+      <div class="gd-narrow">${more(g)}</div></div>${nav([['cover', '回介紹', 'gd-narrow']], ['home', HOME[app().view()] || '回到時間表'])}`;
   }
   function list() {
-    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">認識演出者</h2><p class="gd-one">一步一步聽，聽完就認識了。</p>
+    side.innerHTML = `<div class="gd-in"><h2 id="gdTitle">認識演出者</h2><p class="gd-one">每一組有介紹和幾首歌。</p>
       <h3>可以開始了</h3><div class="gd-list">${DATA.list.map((g) => { const n = heard(g); return `<button type="button" data-gd="guide" data-id="${g.id}"><span><b>${esc(g.name)}</b><small>${esc(g.oneLine)}</small></span><small>${!n ? '' : n < g.steps ? `聽到第 ${n} 步` : '聽完了'}</small></button>`; }).join('')}</div>
       ${DATA.next.length ? `<h3>接下來</h3><p class="gd-note">照公布順序陸續加入。</p><div class="gd-soon">${DATA.next.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}</div>${nav([['back', '返回']])}`;
     main.innerHTML = '';

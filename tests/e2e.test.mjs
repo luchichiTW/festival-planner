@@ -3066,7 +3066,7 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     assert.equal(await text('#gdTitle'), g.name);
     assert.equal(await page.eval(() => document.querySelectorAll('.gd-steps li').length), g.route.length);
     assert.equal(await page.eval(() => document.querySelector('.app').inert), true, 'the page behind is out of reach');
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.gd-side summary')].map((s) => s.textContent)), ['為什麼大家喜歡', '來台演出', '風格與名次', '成員']);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.gd-side summary')].map((s) => s.textContent)), ['樂評和訪談', '來台演出', '風格', '成員']);
     // 返回 goes back to the card.
     await click('[data-gd="back"]');
     await cardOpen();

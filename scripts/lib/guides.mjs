@@ -28,6 +28,11 @@ const KINDS = { MV: '官方 MV', 現場: '現場影像', 專輯: '專輯' };
 
 // Words the guides do not use (Chi, 2026-12-24).
 const NOT_SAID = ['入坑', '好入口'];
+// A guide introduces, with facts and who said what; what to feel or listen for is the visitor's own (Chi, 2026-12-24).
+const NOT_LED = ['聽聽看', '找找看', '試著', '注意', '邊聽', '邊看', '你'];
+// No rankings: awards and how often something was played may be on record, not who came before whom (Chi, 2026-12-24).
+const RANKED = /第\s*\d+\s*名|冠軍|亞軍|排行榜|名次|Oricon/i;
+const UNSHOWN = /^(first|why|taiwanNote)\b/;
 
 // Every sentence of a guide that a visitor can read, with where it is.
 function* texts(v, at) {
@@ -60,7 +65,9 @@ export function checkGuides({ guides, names, err }) {
     for (const [k, s] of srcs) if (!/^https:\/\//.test(s?.url || '')) err(`${at}: 來源 ${k} 要是 https 網址`);
     for (const x of [...(g.love || []), ...(g.taiwan || [])]) if (x.src && !g.srcs?.[x.src]) err(`${at}: 來源 "${x.src}" 不在 srcs 裡`);
     for (const u of [...srcs.map(([, s]) => s?.url), ...(g.route || []).map((r) => r.url), ...(g.more || []).map((m) => m.url)]) if (/(^|\.)streetvoice\.com$/.test(hostOf(u))) err(`${at}: 指南不引用吹音樂、街聲（${u}）`);
-    for (const [where, s] of texts(g, '')) for (const w of NOT_SAID) if (s.includes(w)) err(`${at}: ${where} 有「${w}」，換一個說法（「${s.slice(0, 24)}…」）`);
+    for (const [where, s] of texts(g, '')) for (const w of [...NOT_SAID, ...(UNSHOWN.test(where) ? [] : NOT_LED)]) if (s.includes(w)) err(`${at}: ${where} 有「${w}」，換一個說法（「${s.slice(0, 24)}…」）`);
+    for (const [where, s] of texts(g, '')) if (!UNSHOWN.test(where) && RANKED.test(s)) err(`${at}: ${where} 寫了排名（「${s.slice(0, 24)}…」），指南不寫排名`);
+    if (g.music?.chart?.length) err(`${at}: 指南不放名次圖表，把 music.chart 拿掉`);
   }
 }
 
@@ -70,8 +77,8 @@ export function guideFiles({ guides, names, day1 = '9999' }) {
   const files = guides.lessons.map((g) => {
     const src = (k) => g.srcs?.[k]?.url;
     const shows = (g.taiwan || []).flatMap((x) => {
-      const d = /^(\d{4})\/(\d{1,2})(?:\/(\d{1,2}))?/.exec(x.d || '');
-      return d && [d[1], d[2].padStart(2, '0'), (d[3] || '1').padStart(2, '0')].join('-') < day1 ? [{ d: x.d, t: x.t, src: src(x.src) }] : [];
+      const d = /^(\d{4})(?:\/(\d{1,2})(?:\/(\d{1,2}))?)?/.exec(x.d || ''); // the year alone will do
+      return d && [d[1], (d[2] || '1').padStart(2, '0'), (d[3] || '1').padStart(2, '0')].join('-') < day1 ? [{ d: x.d, t: x.t, src: src(x.src) }] : [];
     });
     return {
       id: g.id, name: guideName(g.name, names), oneLine: g.oneLine, summary: g.summary,
@@ -82,7 +89,7 @@ export function guideFiles({ guides, names, day1 = '9999' }) {
       more: (g.more || []).map((m) => { const w = work(m.title); return { title: w.title, kind: w.kind, note: m.note, url: m.url || undefined }; }),
       love: (g.love || []).map((x) => ({ h: x.h, t: x.t, who: x.who, src: src(x.src) })),
       shows,
-      genres: g.music?.genres || [], music: g.music?.text || '', chartNote: g.music?.chart?.length ? g.music.chartNote : undefined, chart: g.music?.chart || [],
+      genres: g.music?.genres || [], music: g.music?.text || '',
       members: g.facts?.members || [],
       sources: [...new Set(Object.values(g.srcs || {}).map((s) => s.url))],
     };

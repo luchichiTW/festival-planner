@@ -24,6 +24,9 @@ test('a guide is checked: act, steps that play in the page, sources, no 吹音�
     ['StreetVoice as a source', (g) => { g.srcs.x = { name: '吹音樂', url: 'https://blow.streetvoice.com/1/' }; }, /不引用吹音樂/],
     ['the word', (g) => { g.why[0].t = '很多人的入坑曲'; }, /why\.0\.t 有「入坑」/],
     ['the other word', (g) => { g.oneLine = '好入口的三人組'; }, /oneLine 有「好入口」/],
+    ['telling people what to listen for', (g) => { g.route[0].listen = '聽聽看鼓的節奏'; }, /route\.0\.listen 有「聽聽看」/],
+    ['a ranking', (g) => { g.summary[1] = '專輯拿到第 8 名'; }, /summary\.1 寫了排名/],
+    ['a chart', (g) => { g.music.chart = [['A', '2020', 1]]; }, /不放名次圖表/],
     ['a source nobody listed', (g) => { g.love[0].src = 'nope'; }, /來源 "nope" 不在 srcs 裡/],
     ['no sources', (g) => { g.srcs = {}; }, /沒有資料來源/],
   ];
@@ -53,15 +56,17 @@ test('a guide’s file: only what is shown, shows in Taiwan only when there are 
   const g = guides.lessons[0];
   const make = () => guideFiles({ guides, names: NAMES, day1: '2027-03-20' }).files[0];
   const f = make();
-  assert.deepEqual(f.steps[0], { step: '先記住他們', title: '〈どうしよう〉', kind: '官方 MV', year: '2018', by: 'SPACE SHOWER', url: g.route[0].url, play: { youtube: 'TRpAf1aqw3g' }, listen: g.route[0].listen });
+  assert.deepEqual(f.steps[0], { step: '2018 年作品', title: '〈どうしよう〉', kind: '官方 MV', year: '2018', by: 'SPACE SHOWER', url: g.route[0].url, play: { youtube: 'TRpAf1aqw3g' }, listen: g.route[0].listen });
   assert.deepEqual([f.steps[3].title, f.steps[3].kind, f.steps[3].year], ['〈とん〉@ 日本武道館', '現場影像', '2024']);
   assert.deepEqual([f.steps[4].title, f.steps[4].play], ['《((ika))》', { spotifyAlbum: '46yFYGF7mbFCnwQbMgetRp' }]);
   assert.deepEqual(f.shows.map((s) => s.d), ['2018/12/16', '2019/5/22']);
   assert.doesNotMatch(JSON.stringify(f), /目前查不到|かっこいいけれど/, 'no notes on what was not found, no quotes in Japanese');
+  g.taiwan = [{ d: '2015', t: '…', src: 'now' }];
+  assert.deepEqual(make().shows.map((s) => s.d), ['2015'], 'a year alone is a date');
   g.taiwan = [{ d: '日期未查到', t: '…', src: 'now' }, { d: '2027/3/20–21', t: '大港開唱', src: 'now' }];
   assert.deepEqual(make().shows, []);
   delete g.taiwan; delete g.love; delete g.music; delete g.facts; delete g.more;
-  assert.deepEqual([make().shows, make().love, make().chart, make().members, make().more], [[], [], [], [], []]);
+  assert.deepEqual([make().shows, make().love, make().genres, make().members, make().more], [[], [], [], [], []]);
 });
 
 test('the site: one file per guide in the offline copy, the newest first in the page; other events have none of it', () => {
