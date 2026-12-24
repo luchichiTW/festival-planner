@@ -60,7 +60,7 @@
   function label(id) {
     const g = entry(id);
     const n = window.FP ? heard(g) : 0;
-    return !n ? '不認識？' : n < total(g) ? '繼續聽' : songs(g) ? '再聽一次' : '再看一次';
+    return !n ? '不認識？' : n < total(g) ? '繼續認識' : songs(g) ? '再聽一次' : '再看一次';
   }
   const button = (g) => `<button type="button" class="gd-open" data-guide="${g.id}"><span data-guide-label="${g.id}">${label(g.id)}</span></button>`;
 
@@ -311,7 +311,7 @@
   const from = (o = {}) => Object.assign(at, { back: o.back || null, opener: o.opener || null, list: !!o.list });
   document.addEventListener('DOMContentLoaded', reopen); // app.js has run by then
   window.FP_GUIDE = {
-    of, label, button, featured, toToken, addToken, forget,
+    of, label, button, finished, featured, toToken, addToken, forget,
     count: DATA.list.length,
     open(id, o) { from(o); openGuide(id); },
     openList(o) { from({ ...o, list: true }); appear(); show('list'); },

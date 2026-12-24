@@ -580,7 +580,7 @@ test('first visit on an iPhone: the 大港撞團 cards — long-press, 我的 an
   await page.tap('#sheet .ob-later');
   await onStep(page, '不看了嗎🥹');
   s = await page.eval(readOnboard);
-  assert.match(s.text, /關掉後，這份教學不會再出現/);
+  assert.match(s.text, /之後想看，在「我的」最下面點「再看一次教學」/);
   assert.deepEqual(s.buttons, ['直接使用', '繼續看']);
   await page.eval(() => document.getElementById('scrim').click());
   assert.equal(await page.eval(() => document.getElementById('sheet').hidden), false);
@@ -1868,7 +1868,7 @@ test('megaport lottery: 巧虎 always wins, and drawing again earns a telling-of
     await page.tap('[data-act="spin"]');
     await page.until(() => document.querySelector('.lot-scold'));
     assert.equal(await page.eval(`document.querySelector('.lot-scold').textContent`), '小朋友就是要看巧虎！');
-    assert.deepEqual(await page.eval(`[...document.querySelectorAll('#lotActions button')].map((b) => b.textContent)`), ['接受結果 ✓']);
+    assert.deepEqual(await page.eval(`[...document.querySelectorAll('#lotActions button')].map((b) => b.textContent)`), ['好👌🏻']);
     await page.tap('[data-act="accept"]');
   }
   assert.equal(await page.eval(`document.querySelector('.go-tag') && document.querySelector('.go-tag').closest('.item').dataset.id`), 'd1-kd-1');
@@ -2718,7 +2718,7 @@ test('sample layout: hours, times, pick, clash, draw and 陣容 work as with the
     await page.until(() => !!document.querySelector('[data-act="accept"]') && !document.getElementById('lotResult').hidden, { ms: 9000 });
     assert.match(await page.eval(() => document.getElementById('lotResult').textContent), /示範抽籤，時間表公布後再抽一次/);
     await clean('draw');
-    assert.deepEqual(await says('#lotActions button'), ['再抽一次', '接受結果 ✓']);
+    assert.deepEqual(await says('#lotActions button'), ['再抽一次', '好👌🏻']);
     await page.tap('[data-act="accept"]');
     await page.until(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).prefs.length === 1, { ms: 5000 });
     assert.equal(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:picks')).tbc), true);
@@ -3368,6 +3368,39 @@ test('opening a backup link with a card on the way: what was restored is said af
   }
 });
 
+test('再看一次教學 on 我的 shows every card again, counts for nothing, and is left without a question', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-again');
+  release2027(root, 'e2e-ga', 'ga');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, onboard: false, seed: { 'fp:megaport2027:onboard-tbc': '1' } });
+  const hidden = () => document.getElementById('sheet').hidden;
+  const count = () => page.eval(() => localStorage.getItem('fp:megaport2027:install-hint'));
+  try {
+    assert.equal(await page.eval(hidden), true, 'everything was seen before');
+    const before = await count();
+    await page.tap('#tabMine');
+    await page.until(() => document.getElementById('guideAgainBtn'));
+    await page.tap('#guideAgainBtn');
+    for (const title of ['先玩玩看怎麼排', '長按查看表演者資訊']) {
+      await onStep(page, title);
+      await page.tap('#sheet [data-act="ob-next"]');
+    }
+    await onStep(page, IOS_INSTALL); // though today's three are used up
+    await page.tap('#sheet .ob-later');
+    await page.until(hidden);
+    assert.equal(await count(), before, 'not one of the day’s three');
+    assert.equal(await page.eval(() => document.activeElement.id), 'guideAgainBtn');
+    // Asked for, so a tap beside the card closes it, and it opens from the first card again.
+    await page.tap('#guideAgainBtn');
+    await onStep(page, '先玩玩看怎麼排');
+    await page.eval(() => document.getElementById('scrim').click());
+    await page.until(hidden);
+  } finally {
+    await closePage(page);
+    await edge.close();
+  }
+});
+
 // A keyboard as the page sees it: a shorter visual viewport, and with `pushed` iOS has also moved the page up by that much.
 const KEYBOARD = (kb, pushed) => {
   const vv = window.visualViewport;
@@ -3626,7 +3659,7 @@ test('入坑指南 at the top of 陣容: the guide being listened to, and one no
     await tab('tabMine');
     await tab('tabActs');
     let r = await rows();
-    assert.deepEqual(r[0], { id: b.id, note: '聽到第 2 步', button: '繼續聽' });
+    assert.deepEqual(r[0], { id: b.id, note: '聽到第 2 步', button: '繼續認識' });
     assert.equal(r.length, 2);
     assert.ok(![a.id, b.id, c.id].includes(r[1].id));
     // Listening on from the second row: back in 陣容 it has moved up, another one took its place, and focus is on it.
@@ -3729,6 +3762,19 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await click('[data-gd="home"]');
     assert.deepEqual(await page.eval(() => [document.getElementById('gd').hidden, document.querySelector('.app').inert]), [true, false]);
     await page.until(() => document.getElementById('lpCard').hidden); // the card went away for the guide, and stays away
+    // Gone through: the card no longer offers it (the list below still does); halfway, it says 繼續認識.
+    await card(g.name);
+    await cardOpen();
+    assert.equal(await page.eval(() => document.querySelector('.lp-card .gd-open')), null);
+    // The room under the last line is part of what scrolls (Safari leaves a card's own padding out of it).
+    assert.deepEqual(await page.eval(() => { const c = document.getElementById('lpCard'); const b = document.getElementById('lpBio'); return [getComputedStyle(c).paddingBottom, getComputedStyle(b).paddingBottom, Math.round(c.scrollHeight - (b.offsetTop + b.offsetHeight))]; }), ['0px', '20px', 0]);
+    await page.eval((id) => { document.querySelector('[data-lp="close"]').click(); localStorage.setItem('fp:megaport2027:guide', JSON.stringify({ [id]: 2 })); }, g.id);
+    await page.until(() => document.getElementById('lpCard').hidden);
+    await card(g.name);
+    await cardOpen();
+    assert.equal(await text('.lp-card .gd-open'), '繼續認識');
+    await page.eval((id, n) => { document.querySelector('[data-lp="close"]').click(); localStorage.setItem('fp:megaport2027:guide', JSON.stringify({ [id]: n })); }, g.id, g.route.length);
+    await page.until(() => document.getElementById('lpCard').hidden);
     // Every guide, with how far; one opened from there goes back there.
     await click('[data-guides]');
     assert.equal(await text('[data-gd="guide"][data-id="tempalay"] > small'), '聽過');

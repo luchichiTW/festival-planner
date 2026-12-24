@@ -619,7 +619,7 @@
     if (picks.size) actions.push(`<button type="button" class="pill-btn quiet" id="clearBtn">${t('清除所有選取')}</button>`);
     out.push(`<div class="keep">${SIMPLE ? `<h2>${t('備份')}</h2>` : ''}<p class="sync" id="syncNote" data-state="${sync.state}">${esc(sync.text)}</p>${actions.length ? `<div class="keep-actions">${actions.join('')}</div>` : ''}</div>`);
     out.push(`<p class="src">${esc(sourceNote)}</p>`);
-    out.push(`<p class="src src-links"><button type="button" class="about-link" id="aboutBtn">${t('關於・自己做一個')}</button>${EVT.about ? `<button type="button" class="about-link" id="privacyBtn">${t('隱私說明')}</button>` : ''}</p>`);
+    out.push(`<p class="src src-links"><button type="button" class="about-link" id="guideAgainBtn">${t('再看一次教學')}</button><button type="button" class="about-link" id="aboutBtn">${t('關於・自己做一個')}</button>${EVT.about ? `<button type="button" class="about-link" id="privacyBtn">${t('隱私說明')}</button>` : ''}</p>`);
     mineIn.innerHTML = out.join('');
     refreshStatus();
   }
@@ -695,6 +695,8 @@
     if (ab) { openAboutSheet(ab); return; }
     const pv = e.target.closest('#privacyBtn');
     if (pv) { openPrivacySheet(pv); return; }
+    const gb = e.target.closest('#guideAgainBtn');
+    if (gb) { startOnboard(gb); return; }
     const cb = e.target.closest('#clearBtn');
     if (cb) {
       if (cb.classList.contains('armed')) {
@@ -1045,7 +1047,7 @@
     setTimeout(sayWaiting, 0); // after what the button that closed it says
   }
   // A walkthrough card with more to come is left by the line under its buttons only (askLeave), not by a tap beside it.
-  const midway = () => !!ob && (!!ob.leaving || !!sheet.querySelector('.ob-later'));
+  const midway = () => !!ob && !ob.again && (!!ob.leaving || !!sheet.querySelector('.ob-later'));
   scrim.addEventListener('click', () => { if (!midway()) closeSheet(); });
   // Pull a sheet down to close it, as on iPhone: from its grab bar, or anywhere while it is scrolled to the top.
   // (Not the walkthrough card, and not while typing.)
@@ -1143,7 +1145,7 @@
     r.innerHTML = `<span>${esc(caption || t('就決定是你了！'))}</span><b>${esc(s.label)}</b><small>${esc(s.stage.short)} · ${span(s)}${TBC ? `<br>${t('示範抽籤，時間表公布後再抽一次')}` : ''}</small>`
       + (lot.rigged && L.emoji && !reduceMotion() ? `<div class="lot-burst" aria-hidden="true">${Array.from({ length: 12 }, (_, k) => `<i style="--a:${k * 30}deg">${esc(L.emoji)}</i>`).join('')}</div>` : '');
     r.hidden = false;
-    $('lotActions').innerHTML = `<button type="button" class="ghost" data-act="spin">${t('再抽一次')}</button><button type="button" class="primary" data-act="accept">${t('接受結果 ✓')}</button>`;
+    $('lotActions').innerHTML = `<button type="button" class="ghost" data-act="spin">${t('再抽一次')}</button><button type="button" class="primary" data-act="accept">${t('好👌🏻')}</button>`;
     sheet.querySelector('.primary').focus({ preventScroll: true });
   }
 
@@ -1152,7 +1154,7 @@
     const L = EVT.lottery || {};
     const r = $('lotResult');
     if (!r.querySelector('.lot-scold')) r.insertAdjacentHTML('beforeend', `<div class="lot-scold">${esc((lang === 'en' && L.scoldEn) || L.scold || '')}</div>`);
-    $('lotActions').innerHTML = `<button type="button" class="primary" data-act="accept">${t('接受結果 ✓')}</button>`;
+    $('lotActions').innerHTML = `<button type="button" class="primary" data-act="accept">${t('好👌🏻')}</button>`;
     sheet.querySelector('.primary').focus({ preventScroll: true });
   }
 
@@ -1421,15 +1423,15 @@
         <div class="ob-body">${step.body()}</div>
       </div>
       ${steps.length > 1 && !pics ? `<div class="ob-dots" role="img" aria-label="${esc(t('第 {i} 步，共 {n} 步', { i: i + 1, n: steps.length }))}">${steps.map((_, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
-      <div class="sheet-actions">${left ? `<button type="button" class="ghost" data-act="${left[0]}"${i ? '' : ' disabled'}>${esc(left[1])}</button>` : ''}<button type="button" class="primary" data-act="${esc(right[0])}"${right[2] ? ` aria-label="${esc(right[2])}"` : ''}>${esc(right[1])}</button>${later ? `<button type="button" class="ob-later" data-act="ob-leave">${later}</button>` : ''}</div>`;
+      <div class="sheet-actions">${left ? `<button type="button" class="ghost" data-act="${left[0]}"${i ? '' : ' disabled'}>${esc(left[1])}</button>` : ''}<button type="button" class="primary" data-act="${esc(right[0])}"${right[2] ? ` aria-label="${esc(right[2])}"` : ''}>${esc(right[1])}</button>${later ? `<button type="button" class="ob-later" data-act="${ob.again ? 'ob-done' : 'ob-leave'}">${later}</button>` : ''}</div>`;
     sheet.scrollTop = 0;
     if (!sheet.hidden) (byKey ? sheet.querySelector('.primary') : sheet).focus({ preventScroll: true }); // after a tap, no button wears a focus ring
   }
 
-  // The line under the buttons asks first: once closed, these cards do not come back. A step may say something else
-  // (leave: the Home Screen one does come back).
+  // The line under the buttons asks first: these cards do not come back by themselves. A step may say something else
+  // (leave: the Home Screen one).
   function askLeave(byKey) {
-    const say = ob.steps[ob.i].leave?.() || { title: t('不看了嗎🥹'), body: t('關掉後，這份教學不會再出現。') };
+    const say = ob.steps[ob.i].leave?.() || { title: t('不看了嗎🥹'), body: t('之後想看，在「我的」最下面點「再看一次教學」。') };
     ob.leaving = { at: sheet.querySelector('.a2hs-track')?.scrollLeft || 0 };
     sheet.innerHTML = `<div class="ob" data-step="leave">
         <h2 id="sheetTitle">${esc(say.title)}</h2>
@@ -1453,16 +1455,18 @@
     next.textContent = e.detail.last ? t('知道了') : t('下一步');
   });
 
-  function startOnboard() {
+  // again: 再看一次教學 on 我的 was pressed. Then every card, whatever was seen before; it counts for nothing, and is left
+  // without a question.
+  function startOnboard(again) {
     if (!sheet.hidden) return; // a backup link's question is open: next time
     const returning = !!(store.get(KEY_ONBOARD) || store.get(KEY_HINT) || picks.size);
-    const steps = [...(TBC && !store.get(KEY_OB_TBC) ? [OB_TBC] : []), ...(returning ? [] : [OB_PRESS, ...(TBC ? [] : [OB_MINE])]), ...obAddOns.filter((st) => !st.due || st.due())];
+    const steps = [...(TBC && (again || !store.get(KEY_OB_TBC)) ? [OB_TBC] : []), ...(returning && !again ? [] : [OB_PRESS, ...(TBC ? [] : [OB_MINE])]), ...obAddOns.filter((st) => again || !st.due || st.due())];
     if (!steps.length) return;
-    ob = { steps, i: 0, shown: new Set() };
+    ob = { steps, i: 0, shown: new Set(), again: !!again };
     sheet.classList.add('ob-card');
     scrim.classList.add('ob-scrim');
     showStep(0);
-    openSheet();
+    openSheet(again);
     // Nobody has touched the page yet: focus the card itself, so no button wears a focus ring on arrival.
     sheet.focus({ preventScroll: true });
   }
@@ -1475,7 +1479,7 @@
     scrim.classList.remove('ob-scrim');
     store.set(KEY_ONBOARD, '1');
     store.set(KEY_HINT, '1');
-    o.steps.forEach((st, j) => { if (o.shown.has(j) && st.seen) st.seen(); });
+    if (!o.again) o.steps.forEach((st, j) => { if (o.shown.has(j) && st.seen) st.seen(); });
   }
 
   /* ---------- copy (used by the backup link) ---------- */
@@ -1629,9 +1633,10 @@
     if (!box) return;
     const a = ARTISTS[name] && ARTISTS[name].bio ? ARTISTS[name] : ARTISTS[lpBillName];
     box.hidden = false;
-    // 不認識？: the step-by-step guide to this act, where there is one (core/guide.js; in Chinese only).
+    // 不認識？: the step-by-step guide to this act, where there is one (core/guide.js; in Chinese only). Once gone through
+    // it is no longer offered here; 入坑指南 in 陣容 still has it.
     const guide = GUIDE && (GUIDE.of(name) || GUIDE.of(lpBillName));
-    const more = guide ? GUIDE.button(guide) : '';
+    const more = guide && !GUIDE.finished(guide) ? GUIDE.button(guide) : '';
     if (!a || !a.bio) { box.innerHTML = `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>${more}`; return; }
     const srcs = sourceLinks(a.sources || []);
     box.innerHTML = `${a.bio.split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}${srcs ? `<div class="lp-src">${t('資料來源：')}${srcs}</div>` : ''}${more}`;

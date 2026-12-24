@@ -131,7 +131,7 @@ window.FP_I18N = {
     '抽籤中…': 'Drawing…',
     '就決定是你了！': 'It’s decided!',
     '再抽一次': 'Draw again',
-    '接受結果 ✓': 'Accept ✓',
+    '好👌🏻': 'OK 👌🏻',
     '就決定去 {name}，撞到的改成備選': 'Going to {name}; clashing sets moved to backups',
     // backup links
     '{day} {n} 組': '{day} {n}',
@@ -210,7 +210,8 @@ window.FP_I18N = {
     '先不加，直接使用': 'Not now, just use it here',
     '先不看，直接使用': 'Skip this, start using it',
     '不看了嗎🥹': 'Leaving already? 🥹',
-    '關掉後，這份教學不會再出現。': 'Once closed, it won’t be shown again.',
+    '之後想看，在「我的」最下面點「再看一次教學」。': 'To see it later, tap “Show the guide again” at the bottom of Picks.',
+    '再看一次教學': 'Show the guide again',
     '直接使用': 'Skip',
     '繼續看': 'Keep reading',
     '先不加到主畫面？': 'Not adding it now?',
