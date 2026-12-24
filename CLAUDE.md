@@ -106,7 +106,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 **資料來源要合法**：網站的條款或 robots.txt 標明不能用（禁止引用、AI 使用或程式讀取）就不用，沒有標示的可以用。只拿事實，用自己的話寫，附來源連結。Spotify 和 YouTube 只用官方給程式用的查詢，不讀網頁。程式讀別人的網站一律走 `scripts/lib/sources.mjs`：先看清單和 robots.txt，老實說自己是程式，不假裝成瀏覽器。被擋就換來源，不繞過去。完整規則在 `.claude/skills/artist-guide` 的「來源」。
 
-每個活動的 `CLAUDE.md` 都要寫進資料規則（時間表轉檔、簡介兩個來源、沒有就留空、平台連結只放驗證過的藝人頁、不寫的內容、要記錄的事），範例見 `events/vagabond2026/CLAUDE.md`。
+共用的資料規則在「每個活動都適用的規則」。
 
 ### 備份連結的編號（`data/codes.json`）
 
@@ -129,11 +129,35 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - build 把每份寫成 `guides/<id>.json`，打開才載入，也在離線檔案裡；播放器要有網路。聽到第幾步存在手機的 `fp:<slug>:guide`（最後聽的排最後，「陣容」最上面第一列用它）；第二列隨機挑一組還沒聽過的，上次挑的存在 `fp:<slug>:guide-drawn`，不連續挑同一組；開著的那一步存在 `sessionStorage`，頁面重新載入（例如換新版）會回到同一步。
 - 結尾畫面的右下角不放按鈕：「下一步」一直在那裡，連點會直接離開。
 
+## 每個活動都適用的規則
+
+所有活動照這裡做，fork 去做別的音樂祭也一樣。活動自己的 `CLAUDE.md` 只寫這個活動才有的事，不重抄；兩邊不一樣時，以這裡為準，除非活動那份寫明例外和原因。
+
+**資料**
+- 時間表、陣容、社群和官網連結只放官方公布的。沒公布、查不到、不確定就留空，不推測。
+- 簡介用自己的話寫事實，附來源，不整段抄，也不逐句換字。寫法、來源順序和試聽怎麼核對，照 `.claude/skills/stream-preview`。
+- 作品名照官方寫法，放在《》或〈〉裡；有台灣通用譯名就用譯名。日期寫法有歧義時只寫年份。
+- **不放圖**：藝人照片、「演出確認」這類宣傳圖都不放（權利在攝影師、唱片公司和主辦）。真的要放，先拿到書面同意，做成 WebP。地圖和時間表圖照上面「官方圖不存進來」。
+- 標明不能用的網站不用（上面「資料來源要合法」）。
+- 指南照 `.claude/skills/artist-guide`：客觀介紹，不引導，不讓人覺得要全部看完。
+- 寫明演出異動以主辦方公告為準。不用主辦的品牌色當介面主色，免得被當成官方網站；字標例外。（「非官方」只寫在陣容頁頁尾和 README，`tests/site.test.mjs` 會檢查。）
+
+**畫面**（細節見「畫面相關的修改」）
+- 簡單清楚：淺色、深色各一個背景色，不自己發明舞台圖案或旗子，舞台顏色只用在小面積。
+- 說明卡一張最多兩句短句，只在標點後換行（`clauses()`）。只用大家本來就懂的詞，不自創。
+- 教學的大按鈕只往下一步走。離開的入口是按鈕下面有底線的小字，點了先問一次；「我的」最下面可以再看一次。
+- 會跳出鍵盤的欄位用 `core/keyboard.js` 的值定位，字級至少 16px。
+- 訊息不蓋在卡片的按鈕上：頁面自己要說的話用 `toastAfterCard()`，等卡片關掉再出現。
+
+**誰會擋**：hook（`.claude/settings.json`，用 Claude Code 打開這個 repo 並信任資料夾就會跑）、`node scripts/validate.mjs`、`npm test`。後兩個不用 Claude 也能跑，部署前 GitHub Actions 會再跑一次。規則有新增時寫在這裡或對應的 skill；能自動檢查的，同時加進 validate 或測試。
+
 ## 新增一個活動
 
 1. 選代號：小寫英數與連字號，例如 `megaport2026`。不能是其他活動代號的開頭（網址是 `<slug>*`）。
-2. 照 `events/vagabond2026/` 的結構建資料夾：`event.json`、`data/`、`assets/`、`artifact/README.md`、`CLAUDE.md`、`CHANGELOG.md`。
-3. 照活動 `CLAUDE.md` 的資料規則轉時間表與藝人資料。
+2. 建資料夾 `events/<slug>/`：`event.json`、`data/`、`assets/`、`CLAUDE.md`、`CHANGELOG.md`。時間表已公布的照 `events/vagabond2026/` 的檔案結構，只有陣容的照 `events/megaport2027/`。
+   - **`CLAUDE.md` 不要整份複製別的活動**（那裡有只屬於它的決定）。只寫：日期地點、資料來源表、這個活動才有的規則或例外、已知限制，並連回這一份（`[CLAUDE.md](../../CLAUDE.md)`，`tests/rules.test.mjs` 會檢查）。
+   - 新活動要音樂 App 那種清單畫面時，開 `features.simple`，樣式從 `events/megaport2027/assets/event.css` 開始，換成自己的字標和舞台顏色。
+3. 照「每個活動都適用的規則」轉時間表與藝人資料。
 4. `node scripts/fonts.mjs <slug>`、`node scripts/icons.mjs <slug>`、`node scripts/og.mjs <slug>`，再跑 `node scripts/og.mjs site` 讓首頁的分享預覽圖也列出這個活動。
 5. `node scripts/validate.mjs <slug>`、`node scripts/build.mjs <slug>`、`node scripts/serve.mjs` 實際看過、`npm test`。
 6. 加一份 `events/<slug>/wrangler.jsonc`（照 vagabond2026 的改名稱與路徑），並在 `.github/workflows/deploy.yml` 的選單加上這個活動，再部署。
@@ -230,7 +254,9 @@ service worker 只把工具頁本身當 App；其他頁面直接走網路，不�
 
 改到畫面（`core/`、主題、文案）時，除了 `npm test`，還要用 `node scripts/serve.mjs` 在手機寬度實際操作過受影響的流程，正反兩種情境都要看。
 
-- 看得出能點的東西（卡片、列表項、按鈕）不加「前往」、箭頭或「點這裡」之類的提示；文字只說會發生什麼（例如「選這場」）。
+- 看得出能點的東西（卡片、列表項、按鈕）不加「前往」、箭頭或「點這裡」之類的提示；文字只說會發生什麼（例如「選這場」）。只有文字、沒有底色的入口要加底線，不然看不出能點。
+- 卡片和面板加 `touch-action: manipulation`：連點「下一步」時 iPhone 才不會放大整頁。會捲動的卡片，底部留白放在最後一塊內容裡，不放在卡片自己的 padding（內容只多一點點時 Safari 不會捲）。
+- 斷行、鍵盤、連點、橫放都要在 iOS 模擬器看過；電腦的瀏覽器看不出來。
 - 畫面文字不把表演者叫成「團」（可能是一個人）：用「這場」「演出」「組」，時間重疊叫「撞場」。「排團」和「撞團抽籤」照舊（`tests/wording.test.mjs` 會檢查）。
 - 不顯示捲軸。
 - iPhone 主畫面版的頁面畫到狀態列底下（`black-translucent`），不要在狀態列下方墊單色條：頁首從螢幕最上緣開始、用頁面底色（iOS 依頁面底色畫狀態列底下那一區，兩者才接得起來），自己加 `safe-area-inset-top`；頁首不要用 sticky／fixed（iOS 26 會在上面疊一層模糊，字標會糊掉）；不要在整頁外圍加內距。

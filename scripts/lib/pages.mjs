@@ -31,9 +31,10 @@ export function claudePrompt(ev, guide = `${ev.urls.site}claude/`) {
   const repo = ev.urls.repo || 'https://github.com/luchichiTW/festival-planner';
   const raw = `${repo.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/events/${ev.slug}/artifact/index.html`;
   return `請讀 ${guide} ，照上面的做法，幫我做一個音樂祭排團工具的 artifact：
-1. 用那頁連到的單檔（${raw}）當起點，保留時間表、「我的」（選好的團）、撞團抽籤、搜尋與藝人介紹這些功能。
+1. 用那頁連到的單檔（${raw}）當起點，保留時間表、「我的」（選好的演出）、撞團抽籤、搜尋與藝人介紹這些功能。
 2. 把活動換成「（活動名稱）」，時間表照我附上的官方時間表圖片逐格轉，格式跟 ${base}data/schedule.json 一樣。
-3. 發佈成 artifact，開 db 和 user 能力，讓每個人選的團存在自己的帳號裡。`;
+3. 發佈成 artifact，開 db 和 user 能力，讓每個人選的演出存在自己的帳號裡。
+4. 資料照那頁的「規則」：只放官方公布的，簡介用自己的話寫並附來源，不放藝人照片，查不到就留空。`;
 }
 
 export function claudePromptEn(ev, guide = `${ev.urls.site}claude/`) {
@@ -43,7 +44,8 @@ export function claudePromptEn(ev, guide = `${ev.urls.site}claude/`) {
   return `Read ${guide} and follow it to build a festival planner artifact for me:
 1. Start from the single file it links (${raw}) and keep the timetable, my schedule, the clash draw, search and the artist intros.
 2. Switch the festival to "(festival name)" and convert the official timetable image I attach, cell by cell, into the same format as ${base}data/schedule.json.
-3. Publish it as an artifact with the db and user capabilities, so each person's picks are saved to their own account.`;
+3. Publish it as an artifact with the db and user capabilities, so each person's picks are saved to their own account.
+4. Follow the "Rules" on that page: only what the festival has announced, intros in your own words with sources, no artist photos, and leave blank what you cannot find.`;
 }
 
 // What a Claude page links to, with the example event `ev`: [url, label, 中文說明, English].
@@ -56,16 +58,28 @@ export function claudeFiles(ev) {
     [rawArtifact, 'artifact 單檔（index.html）', '整個工具在一個 HTML 裡，Claude 可以直接發成 artifact。', 'The whole planner in one HTML file; Claude can publish it as an artifact.'],
     [`${base}data/schedule.json`, `${base}data/schedule.json`, '時間表：一筆一場演出（id、day、stage、start、end、name、en、note）。', 'Timetable: one entry per show (id, day, stage, start, end, name, en, note).'],
     [`${base}data/artists.json`, `${base}data/artists.json`, '藝人：以名稱為鍵，簡介、來源、平台連結與試聽 ID。', 'Artists, keyed by name: intro, sources, platform links and player IDs.'],
+    [`${repo}/blob/main/CLAUDE.md`, '共用的 CLAUDE.md', '每個活動都適用的規則和資料格式。', 'The rules every event follows, and the data format.'],
+    [`${repo}/tree/main/.claude/skills`, 'Claude skills', '怎麼查證簡介和試聽、怎麼寫演出者指南。', 'How intros and players are checked, and how an artist guide is written.'],
     [claudeMd, '這個活動的 CLAUDE.md', '資料怎麼轉、簡介和連結怎麼查證，照著做資料品質會一樣。', 'How the data was converted and checked, so yours can match.'],
     [repo, `GitHub：${repo.replace('https://', '')}`, '想做成網站：fork 之後複製一個活動資料夾，改資料再部署。', 'For a website: fork, copy an event folder, change the data, deploy.'],
   ];
 }
+// The rules for whoever makes one of their own, on a Claude page: [中文, English]. The short form of CLAUDE.md
+// 「每個活動都適用的規則」; change both together.
+export const CLAUDE_RULES = [
+  ['時間表、陣容和連結只放官方公布的。查不到、不確定就留空，不推測。', 'Timetable, line-up and links: only what the festival has announced. Leave blank what you cannot confirm; do not guess.'],
+  ['簡介用自己的話寫事實，附上來源，不整段抄。', 'Write intros in your own words, facts only, with sources. Do not copy passages.'],
+  ['不放藝人照片、宣傳圖和歌詞。地圖和時間表原圖放官網連結。', 'No artist photos, promotional pictures or lyrics. Link to the official map and timetable pictures.'],
+  ['條款或 robots.txt 標明不能用的網站，不拿來當來源。', 'Do not use a site whose terms or robots.txt say it may not be used.'],
+  ['表演者可能是一個人，寫「這場」「這組」，不叫「團」。', 'A performer may be one person: say “act” or “set”, not “band”.'],
+  ['寫明演出異動以主辦方公告為準，畫面不要讓人以為是官方網站。', 'Say that the festival’s own announcements come first, and do not make it look like the official site.'],
+];
 // What the planner does, on a Claude page: [中文, English].
 export const CLAUDE_FEATURES = [
   ['舞台 × 時間的時間表，點一下加入「我的」。', 'A stage-by-time timetable; tap a show to add it to your schedule.'],
-  ['撞團時分組，選一團去、其他留作備選；也可以抽籤決定。', 'Clashing shows are grouped: pick one and keep the rest as back-ups, or let a draw decide.'],
+  ['撞場時分組，選一場去、其他留作備選；也可以抽籤決定。', 'Clashing shows are grouped: pick one and keep the rest as back-ups, or let a draw decide.'],
   ['長按看藝人介紹與資料來源、試聽與平台連結；中英文名稱都搜得到。', 'Long-press for the artist intro, sources, players and links; search works in Chinese and English.'],
-  ['活動當天標出現在時間和下一團。', 'On festival days it marks the current time and what is next.'],
+  ['活動當天標出現在時間和下一場。', 'On festival days it marks the current time and what is next.'],
 ];
 
 export function hasPage(a) { return !!(a && a.slug && (a.bio || Object.keys(a.links || {}).length)); }
@@ -286,6 +300,9 @@ ${en('Replace “(festival name)” with your festival. If Claude cannot open th
 <section><h2>會用到的檔案 <span lang="en">· Files</span></h2><ul class="pg-files">
 ${files.map(([u, label, zh, e]) => `<li><a href="${esc(u)}">${esc(label)}</a><span>${esc(zh)}</span><span lang="en">${esc(e)}</span></li>`).join('\n')}
 </ul></section>
+<section><h2>規則 <span lang="en">· Rules</span></h2><ul class="pg-feats">
+${CLAUDE_RULES.map(([zh, e]) => `<li><span>${esc(zh)}</span><span lang="en">${esc(e)}</span></li>`).join('\n')}
+</ul></section>
 <section><h2>做出來會有什麼 <span lang="en">· What you get</span></h2><ul class="pg-feats">
 ${features.map(([zh, e]) => `<li><span>${esc(zh)}</span><span lang="en">${esc(e)}</span></li>`).join('\n')}
 </ul></section>
@@ -313,6 +330,8 @@ for (const [id, label, done] of [['prompt', '複製', '已複製'], ['promptEn',
       '```', promptEn, '```', '',
       '## 會用到的檔案 · Files', '',
       ...files.map(([u, label, zh, e]) => `- ${label}：${u} —— ${zh} / ${e}`), '',
+      '## 規則 · Rules', '',
+      ...CLAUDE_RULES.map(([zh, e]) => `- ${zh} / ${e}`), '',
       '## 做出來會有什麼 · What you get', '',
       ...features.map(([zh, e]) => `- ${zh} / ${e}`), '',
       sourceLine,

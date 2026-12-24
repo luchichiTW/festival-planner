@@ -11,7 +11,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, lineupOrder, splitArtists, tryoutRows, tryoutTimes, LINEUP_LINKS, host, pngSize } from './validate.mjs';
-import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES, mdEsc } from './lib/pages.mjs';
+import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES, CLAUDE_RULES, mdEsc } from './lib/pages.mjs';
 import { guideFiles } from './lib/guides.mjs';
 import { aboutForPage, webAppJsonLd, PRIVACY_PATH, PRIVACY_UPDATED } from './lib/copy.mjs';
 
@@ -922,6 +922,7 @@ export function buildSite({ out = path.join(ROOT, 'dist-site'), config = readSit
       prompt: esc(prompt),
       promptEn: esc(promptEn),
       files: files.map(([u, label, zh, en]) => `      <li><a href="${esc(u)}">${esc(label)}</a><span>${esc(zh)}</span><span lang="en">${esc(en)}</span></li>`).join('\n'),
+      rules: CLAUDE_RULES.map(([zh, en]) => `      <li><span>${esc(zh)}</span><span lang="en">${esc(en)}</span></li>`).join('\n'),
       features: CLAUDE_FEATURES.map(([zh, en]) => `      <li><span>${esc(zh)}</span><span lang="en">${esc(en)}</span></li>`).join('\n'),
     }));
     fs.writeFileSync(path.join(out, 'claude', 'index.md'), [
@@ -933,6 +934,8 @@ export function buildSite({ out = path.join(ROOT, 'dist-site'), config = readSit
       '```', promptEn, '```', '',
       '## 會用到的檔案 · Files', '',
       ...files.map(([u, label, zh, en]) => `- ${label}：${u} —— ${zh} / ${en}`), '',
+      '## 規則 · Rules', '',
+      ...CLAUDE_RULES.map(([zh, en]) => `- ${zh} / ${en}`), '',
       '## 做出來會有什麼 · What you get', '',
       ...CLAUDE_FEATURES.map(([zh, en]) => `- ${zh} / ${en}`), '',
       '演出異動以主辦方現場公告為準。',
