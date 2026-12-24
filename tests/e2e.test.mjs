@@ -3395,6 +3395,16 @@ test('再看一次教學 on 我的 shows every card again, counts for nothing, a
     await onStep(page, '先玩玩看怎麼排');
     await page.eval(() => document.getElementById('scrim').click());
     await page.until(hidden);
+    // On a computer the install card comes by itself only once, but is there again when asked for.
+    const desk = await open(edge.url.replace('127.0.0.1', 'localhost'), { mobile: false, width: 1200, height: 800, seed: { 'fp:megaport2027:onboard-tbc': '1', 'fp:megaport2027:install-hint': '1' } });
+    assert.equal(await desk.eval(hidden), true);
+    await desk.eval(() => { document.getElementById('tabMine').click(); document.getElementById('guideAgainBtn').click(); });
+    for (const title of ['先玩玩看怎麼排', '長按查看表演者資訊']) {
+      await onStep(desk, title);
+      await desk.eval(() => document.querySelector('#sheet [data-act="ob-next"]').click());
+    }
+    await onStep(desk, '安裝到電腦，沒網路也能開');
+    await closePage(desk);
   } finally {
     await closePage(page);
     await edge.close();

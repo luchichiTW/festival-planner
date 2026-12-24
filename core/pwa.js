@@ -71,9 +71,10 @@
   const shownToday = () => A2HS.shownToday(store.get(KEY_INSTALL));
   const due = () => (phone ? shownToday() < PER_DAY : !store.get(KEY_INSTALL));
 
-  // On a phone the step stays registered even when today's three are used up: the page may stay open past midnight.
+  // The step is there even when it is not due: the page may stay open past midnight on a phone, and 再看一次教學 on 我的
+  // shows every card. Whether it comes up by itself is `due`.
   // Not while trying out a past event (?try): that visit is to see how it works, not to install it.
-  if (!standalone && !FP.trying && (phone || due())) {
+  if (!standalone && !FP.trying) {
     // Keep Chrome's own banner away while our step is still to come; the step offers the same prompt.
     // (iPhone and in-app browsers never offer one; their steps say what to tap instead.)
     if (!isIOS && !inApp && due()) addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; FP.onboardRefresh('install'); });
