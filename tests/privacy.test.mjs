@@ -92,7 +92,7 @@ test('the privacy page says what is not collected, what stays on the device, the
   assert.match(html, /長按打開藝人卡片、打開入坑指南，或在第一次使用的導覽裡點「點一下試聽」時，網站才會載入/);
   assert.match(html, /load only when you open an artist card, open a guide to a performer, or tap play/);
   for (const u of ['https://policies.google.com/privacy', 'https://www.spotify.com/tw/legal/privacy-policy/', 'https://www.apple.com/tw/legal/privacy/', 'https://streetvoice.com/legal/privacy/']) assert.ok(html.includes(`href="${u}"`), u);
-  assert.ok(html.includes('https://www.instagram.com/luchichitw/') && html.includes('chi@chiparashi.tw'), 'contact');
+  assert.ok(html.includes('href="https://www.instagram.com/luchichitw/"') && html.includes('chi@chiparashi.tw'), 'contact');
   assert.ok(html.includes(PRIVACY_UPDATED.replace(/-/g, '/')), 'last updated');
   assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+rel="stylesheet"[^>]+href="(https?:)?\/\//, 'nothing loaded from other sites');
 });

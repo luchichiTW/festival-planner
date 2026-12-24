@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { loadEvent, validate } from '../scripts/validate.mjs';
 import { build, readSiteConfig, SITE_GUIDE } from '../scripts/build.mjs';
+import { strip, unescapeHtml } from '../scripts/lib/html.mjs';
 import { claudePrompt } from '../scripts/lib/pages.mjs';
 import { ROOT } from '../scripts/validate.mjs';
 
@@ -54,7 +55,7 @@ test('the timetable page carries both days as text, every show with time, stage 
   const block = /<section class="static"[\s\S]*?<\/section>\s*<!-- \/static -->/.exec(html)?.[0] || '';
   assert.ok(block, 'a text timetable inside the page');
   for (const d of EV.days) assert.ok(block.includes(d.label), d.label);
-  const text = block.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'); // names in a billing are separate links
+  const text = unescapeHtml(strip(block)); // names in a billing are separate links
   for (const s of schedule) {
     assert.ok(text.includes(`${s.start}–${s.end}`), `${s.id} time`);
     assert.ok(text.includes(s.name), `${s.id} name`);
@@ -140,7 +141,7 @@ test('sitemap lists every page with the data date; headers point each page to it
   assert.ok([...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every((m) => m[1] === EV.dataDate));
   const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
   for (const rule of [`/${SLUG}/`, `/${SLUG}/claude/`, `/${SLUG}/artists/*`]) {
-    assert.match(headers, new RegExp(`^${rule.replace(/[*]/g, '\\*')}\\n  Link: <index\\.md>; rel="alternate"; type="text/markdown"$`, 'm'), rule);
+    assert.match(headers, new RegExp(`^${rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n  Link: <index\\.md>; rel="alternate"; type="text/markdown"$`, 'm'), rule);
   }
 });
 

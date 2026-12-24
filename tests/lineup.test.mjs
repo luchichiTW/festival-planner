@@ -10,12 +10,12 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT, loadEvent, validate, lineupId, lineupSets, lineupOrder, host } from '../scripts/validate.mjs';
 import { buildEvent, buildSite, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
+import { SCRIPTS, strip, unescapeHtml } from '../scripts/lib/html.mjs';
 import { plannerWithLineup, lineupEvent } from './helpers.mjs';
 
 const SLUG = 'megaport2027';
 const HOST = 'https://chiparashi.tw';
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const slash = (iso) => iso.split('-').map(Number).join('/');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -90,8 +90,8 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   // Readable without JavaScript: the names are in the page itself, in order, with the English name where there is one.
   // (<wbr>: where a name may break, see the test after this one.)
   const tiles = [...html.matchAll(/<li class="lu-tile" data-i="(\d+)"><button type="button" class="lu-open"[^>]*><b>((?:[^<]|<wbr>)*)<\/b>(?:<i>([^<]*)<\/i>)?<\/button>(<button type="button" class="lu-want"[^>]*>[\s\S]*?<\/button>)<\/li>/g)];
-  assert.deepEqual(tiles.map((m) => unesc(m[2].replace(/<wbr>/g, ''))), lineup.map((a) => a.name));
-  assert.deepEqual(tiles.map((m) => (m[3] ? unesc(m[3]) : '')), lineup.map((a) => a.en || ''));
+  assert.deepEqual(tiles.map((m) => unescapeHtml(m[2].replace(/<wbr>/g, ''))), lineup.map((a) => a.name));
+  assert.deepEqual(tiles.map((m) => (m[3] ? unescapeHtml(m[3]) : '')), lineup.map((a) => a.en || ''));
   // 想看: one button per act, shown by the script (without JavaScript there is nothing to mark), off to start with.
   for (const m of tiles) {
     assert.match(m[4], /aria-pressed="false"/);
@@ -118,12 +118,12 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   assert.match(html, /<div class="lu-dock" id="luDock"><p class="lu-bar" id="luBar" role="status" hidden><\/p>/, 'the 想看 count sits at the bottom');
   assert.equal(html.includes('id="luSearch"'), lineup.length >= LINEUP_SEARCH_MIN, `search under it once the lineup is long (${lineup.length} acts)`);
   // Title and description: the lineup, how many acts, as of when.
-  const title = unesc(/<title>([^<]*)<\/title>/.exec(html)[1]);
+  const title = unescapeHtml(/<title>([^<]*)<\/title>/.exec(html)[1]);
   assert.ok(title.includes(ev.name) && title.includes('陣容'), title);
-  const desc = unesc(/<meta name="description" content="([^"]*)">/.exec(html)[1]);
+  const desc = unescapeHtml(/<meta name="description" content="([^"]*)">/.exec(html)[1]);
   // Chinese beside Latin letters or digits gets a space: 大港開唱 2027 已公布.
   assert.ok(desc.startsWith(`${ev.name}${/[A-Za-z0-9]$/.test(ev.name) ? ' ' : ''}已公布 ${lineup.length} 組`), desc);
-  assert.equal(unesc(/<meta property="og:description" content="([^"]*)">/.exec(html)[1]), desc, 'the link preview says the same');
+  assert.equal(unescapeHtml(/<meta property="og:description" content="([^"]*)">/.exec(html)[1]), desc, 'the link preview says the same');
   // A shared link shows event.json's ogImage: a wide picture, by its full address and under its own file name.
   const tags = Object.fromEntries([...html.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)"/g)].map((m) => [m[1], m[2]]));
   assert.equal(tags['og:image'], `${ev.urls.site}og-image.png`);
@@ -166,7 +166,7 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
   // Readable without JavaScript: after the acts, each act's intro in our own words (or a line saying there is none
   // yet), its sources, and the links the festival lists, in its order. The card shows this same copy (core/lineup.js
   // reads it from the page), so the page's data carries only what the list needs.
-  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '');
+  const text = strip(html, SCRIPTS);
   const about = /<section class="lu-about" id="luAbout"[\s\S]*?<\/section>/.exec(text)?.[0] || '';
   assert.ok(html.indexOf('id="luGrid"') < html.indexOf('id="luAbout"') && html.indexOf('id="luAbout"') < html.indexOf('class="lu-foot"'), 'after the acts, before the footer');
   const entries = [...about.matchAll(/<article class="lu-act" data-i="(\d+)">([\s\S]*?)<\/article>/g)];
@@ -178,18 +178,18 @@ test('a lineup event builds one page: every act in the HTML in the festival’s 
     if (bio) {
       assert.ok(m.includes(`<p class="lu-bio" lang="zh-Hant">${esc(bio)}</p>`), `${a.name} intro`);
       const src = /<div class="lp-src"><span data-i18n>資料來源：<\/span>([\s\S]*?)<\/div>/.exec(m);
-      assert.deepEqual([...(src?.[1] || '').matchAll(/href="([^"]*)"/g)].map((x) => unesc(x[1])), artists[a.name].sources, `${a.name} sources`);
+      assert.deepEqual([...(src?.[1] || '').matchAll(/href="([^"]*)"/g)].map((x) => unescapeHtml(x[1])), artists[a.name].sources, `${a.name} sources`);
       // Each link reads differently: a site's name alone when it is the only page from it; several pages of one
       // site show the site's name once, then 頁面 1, 頁面 2…
       const hosts = artists[a.name].sources.map(host);
       const label = (h, j) => (hosts.filter((x) => x === h).length === 1 ? h : `頁面 ${hosts.slice(0, j + 1).filter((x) => x === h).length}`);
-      assert.deepEqual([...src[1].matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((x) => x[1].replace(/<[^>]+>/g, '')), hosts.map(label), `${a.name}: source links`);
-      for (const h of new Set(hosts)) assert.equal(src[1].replace(/<[^>]+>/g, '').split(h).length - 1, 1, `${a.name}: ${h} named once`);
+      assert.deepEqual([...src[1].matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((x) => strip(x[1])), hosts.map(label), `${a.name}: source links`);
+      for (const h of new Set(hosts)) assert.equal(strip(src[1]).split(h).length - 1, 1, `${a.name}: ${h} named once`);
     } else {
       assert.match(m, /<p class="lp-none" data-i18n>目前沒有找到可靠的介紹資料。<\/p>/, `${a.name}: no intro yet`);
     }
     const links = [...m.matchAll(/<a href="([^"]*)" data-k="(\w+)"[^>]*>([^<]*)<\/a>/g)];
-    assert.deepEqual(links.map((l) => [l[2], unesc(l[1])]), Object.entries(a.links), `${a.name} links, in the festival’s order`);
+    assert.deepEqual(links.map((l) => [l[2], unescapeHtml(l[1])]), Object.entries(a.links), `${a.name} links, in the festival’s order`);
     for (const l of links) if (l[2] === 'official') assert.match(l[0], / data-i18n>官方網站<\/a>$/);
   });
   const data = JSON.parse(/window\.FP_LINEUP = (.*);\n/.exec(html)[1]);
@@ -244,10 +244,10 @@ test('the lineup page lists the newest announcement first, each announcement in 
   const { lineup } = lineupEvent();
   const names = lineupOrder(lineup).map((a) => a.name);
   const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
-  assert.deepEqual([...html.matchAll(/<button type="button" class="lu-open"[^>]*><b>(.*?)<\/b>/g)].map((m) => unesc(m[1].replace(/<wbr>/g, ''))), names);
+  assert.deepEqual([...html.matchAll(/<button type="button" class="lu-open"[^>]*><b>(.*?)<\/b>/g)].map((m) => unescapeHtml(m[1].replace(/<wbr>/g, ''))), names);
   const md = fs.readFileSync(path.join(out, SLUG, 'index.md'), 'utf8');
   assert.deepEqual([...md.matchAll(/^### (.*?)(?:（.*）)?$/gm)].map((m) => m[1].replace(/\\(.)/g, '$1')), names);
-  assert.ok(unesc(/<meta name="description" content="([^"]*)">/.exec(html)[1]).includes(`：${names[0]}、`), 'the description names the newest first');
+  assert.ok(unescapeHtml(/<meta name="description" content="([^"]*)">/.exec(html)[1]).includes(`：${names[0]}、`), 'the description names the newest first');
   fs.rmSync(out, { recursive: true, force: true });
   fs.rmSync(out + '-art', { recursive: true, force: true });
 });
@@ -295,7 +295,7 @@ test('the homepage, llms.txt and the sitemap say how many acts are out, and as o
   const { event: ev, tryout: lineup } = loadEvent(SLUG); // one row per set announced
   const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   const t = new RegExp(`<a class="ticket"[^>]* href="${SLUG}/"[\\s\\S]*?</a>`).exec(html)?.[0] || '';
-  assert.ok(t.includes("data-days='[]'"), 'no dates yet');
+  assert.ok(t.includes('data-days="[]"'), 'no dates yet');
   assert.match(t, new RegExp(`<p class="t-where">已公布 ${lineup.length} 組陣容・每年更新</p>`));
   const line = fs.readFileSync(path.join(out, 'llms.txt'), 'utf8').split('\n').find((l) => l.includes(`(${HOST}/${SLUG}/)`));
   assert.ok(line.includes(`已公布 ${lineup.length} 組陣容（${slash(ev.dataDate)}）`), line);
@@ -319,7 +319,7 @@ test('every line of the lineup page has its English version in core/i18n.js', ()
   e.lineup = [...e.lineup, { name: 'Test Act', page: 'https://megaportfest.com/portfolio-item/test-act/', links: {}, added: e.event.dataDate }];
   buildEvent(e, { out, artifactOut: out + '-art' });
   const html = fs.readFileSync(path.join(out, SLUG, 'index.html'), 'utf8');
-  const marked = [...new Set([...html.matchAll(/ data-i18n>([^<]+)</g)].map((m) => unesc(m[1])))];
+  const marked = [...new Set([...html.matchAll(/ data-i18n>([^<]+)</g)].map((m) => unescapeHtml(m[1])))];
   for (const k of ['資料來源：', '頁面', '目前沒有找到可靠的介紹資料。', '官方網站', '用 Claude 做你自己的排團工具']) assert.ok(marked.includes(k), k);
   assert.deepEqual(marked.filter((k) => !en[k]), []);
   fs.rmSync(out, { recursive: true, force: true });

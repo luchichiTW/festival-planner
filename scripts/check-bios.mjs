@@ -5,13 +5,10 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEvent } from './validate.mjs';
+import { SCRIPTS, strip, unescapeHtml } from './lib/html.mjs';
 import { page as read } from './lib/sources.mjs';
 
-const ENTITIES = { amp: '&', nbsp: ' ', quot: '"', lt: '<', gt: '>', rsquo: "'", lsquo: "'" };
-export const plain = (html) => html
-  .replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, '')
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&(\w+);/g, (m, n) => ENTITIES[n] ?? m)
-  .replace(/\s+/g, ' ').trim();
+export const plain = (html) => unescapeHtml(strip(strip(html, SCRIPTS, ' '))).replace(/\s+/g, ' ').trim();
 // How two spellings of the same words are compared: no spaces or apostrophes, 臺 as 台, full-width as half-width.
 const flat = (s) => s.normalize('NFKC').toLowerCase().replace(/臺/g, '台').replace(/[\s'’‘]/g, '');
 

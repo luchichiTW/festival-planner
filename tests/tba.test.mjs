@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { loadEvent, validate } from '../scripts/validate.mjs';
 import { buildEvent, ticket } from '../scripts/build.mjs';
+import { unescapeHtml } from '../scripts/lib/html.mjs';
 import { tbaEvent } from './helpers.mjs';
 
 const SLUG = 'megaport2027';
@@ -58,7 +59,14 @@ test('a tba event builds one page with the notice, no planner, no service worker
 test('the homepage ticket of a tba event has no dates and says the details are on the way', () => {
   const { event: ev } = tbaEvent();
   const t = ticket(ev);
-  assert.ok(t.includes("data-days='[]'"), 'a ticket without dates');
+  assert.ok(t.includes('data-days="[]"'), 'a ticket without dates');
   assert.ok(t.includes(`<p class="t-where">${ev.ticketNote}</p>`), 'saying the details are on the way');
   assert.doesNotMatch(t, /class="t-days"|class="t-stages"/);
+});
+
+test('a day label with quotes stays inside the ticket’s attribute', () => {
+  const { event } = tbaEvent();
+  const days = [{ date: '2027-01-01', label: `New Year's "Day" <1>`, start: '13:00', end: '22:00' }];
+  const attr = /data-days=(["'])(.*?)\1/.exec(ticket({ ...event, days }))[2];
+  assert.deepEqual(JSON.parse(unescapeHtml(attr)), [{ date: '2027-01-01', label: days[0].label }]);
 });

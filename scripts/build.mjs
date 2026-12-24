@@ -826,7 +826,7 @@ export function ticket(ev) {
   const chip = (st) => (st.short && /[㐀-鿿\u{20000}-\u{2ffff}]/u.test(st.name) && [...st.name].length > 4 ? st.short : st.name);
   const days = (ev.days || []).map((day) => `          <div><dt>${esc(day.label)}</dt><dd>${mmdd(day.date)}（${dowOf(day.date)}）</dd><dd class="t-time">${day.start}–${day.end}</dd></div>`);
   return `    <a class="ticket" href="${ev.slug}/" data-name="${esc(ev.name)}" data-tz="${esc(ev.timezone || 'Asia/Taipei')}"${ev.last ? ' data-last' : ''}
-       data-days='${esc(JSON.stringify((ev.days || []).map((x) => ({ date: x.date, label: x.label }))))}'
+       data-days="${esc(JSON.stringify((ev.days || []).map((x) => ({ date: x.date, label: x.label }))))}"
        style="${Object.entries(vars).map(([k, v]) => `${k}:${esc(v)}`).join(';')}">
       <div class="t-main">
         <div class="t-stripe" aria-hidden="true">${tba ? `<b style="flex:1;background:${own.stripe ? `linear-gradient(90deg,${own.stripe.map(esc).join(',')})` : 'var(--t-accent)'}"></b>` : stages.map((st, i) => `<i style="--s:${esc(st.color.dark)};--n:${i}"></i>`).join('')}</div>

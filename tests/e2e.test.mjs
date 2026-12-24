@@ -1249,7 +1249,7 @@ test('iPhone layout: glass header under the status bar, floating tab bar, conten
   const l = await light.eval(layout);
   assert.equal(l.strip, 'none');
   assert.ok(l.header.pageColour && l.bar.blur);
-  assert.doesNotMatch(l.wordmarkShadow, /^(none|(rgba\(0, 0, 0, 0\)[^,]*,?\s*)+)$/, `light wordmark has a colour underneath (${l.wordmarkShadow})`);
+  assert.match(l.wordmarkShadow.replaceAll('rgba(0, 0, 0, 0)', ''), /[a-z]\(/, `light wordmark has a colour underneath (${l.wordmarkShadow})`);
 
   // More stages to the right → fade on the right edge, gone once scrolled to the end. (This origin reopens on
   // 我的 from the dark run; switching to 排團 must recompute the fade.)

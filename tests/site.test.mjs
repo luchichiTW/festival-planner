@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ROOT, loadEvent, listEvents, validate, HOME_PATHS } from '../scripts/validate.mjs';
 import { build, buildSite, readSiteConfig, SITE_GUIDE, MAP_TEST } from '../scripts/build.mjs';
+import { unescapeHtml } from '../scripts/lib/html.mjs';
 import { claudePrompt, claudePromptEn, claudeFiles } from '../scripts/lib/pages.mjs';
 
 const HOST = 'https://chiparashi.tw';
@@ -76,7 +77,7 @@ test('one ticket per event, painted from its event.json: wordmark, place, days, 
     assert.ok(t.includes(`--t-accent:${d['accent-text'] || d.gold}`) && t.includes(`--t-fg:${d.fg}`), `${ev.slug}: text and accent colours`);
     assert.ok(t.includes(`${ev.wordmark?.text || ev.shortName}<small>${ev.wordmark?.sub || ''}</small>`), `${ev.slug}: wordmark`);
     if (ev.status) {
-      assert.ok(t.includes("data-days='[]'"), `${ev.slug}: no dates yet`);
+      assert.ok(t.includes('data-days="[]"'), `${ev.slug}: no dates yet`);
       assert.doesNotMatch(t, /class="t-days"|class="t-stages"/, `${ev.slug}: no days or stages`);
       continue;
     }
@@ -220,11 +221,10 @@ test('/claude/: make a planner for any festival, the example event from site/sit
   const example = events.find((ev) => ev.slug === claudeExample);
   assert.ok(example?.features?.pages, 'the example is an event with pages');
   const html = read('claude/index.html');
-  const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-  const prompt = unesc(/<pre class="prompt" id="prompt">([\s\S]*?)<\/pre>/.exec(html)[1]);
+  const prompt = unescapeHtml(/<pre class="prompt" id="prompt">([\s\S]*?)<\/pre>/.exec(html)[1]);
   assert.equal(prompt, claudePrompt(example, SITE_GUIDE));
   assert.match(prompt, /^請讀 https:\/\/chiparashi\.tw\/claude\/ ，/);
-  assert.equal(unesc(/<pre class="prompt" id="promptEn" lang="en">([\s\S]*?)<\/pre>/.exec(html)[1]), claudePromptEn(example, SITE_GUIDE));
+  assert.equal(unescapeHtml(/<pre class="prompt" id="promptEn" lang="en">([\s\S]*?)<\/pre>/.exec(html)[1]), claudePromptEn(example, SITE_GUIDE));
   // The single file, the data and CLAUDE.md come from the example event.
   for (const [url] of claudeFiles(example)) assert.ok(html.includes(`href="${url}"`), url);
   assert.ok(html.includes(`https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/${claudeExample}/artifact/index.html`));

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT } from '../scripts/validate.mjs';
+import { COMMENTS, strip } from '../scripts/lib/html.mjs';
 import { FEATURES, FAQ, FAQ_GUIDES } from '../scripts/lib/copy.mjs';
 
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -20,7 +21,7 @@ test('no wording calls a performer 「團」', () => {
   assert.ok(said.length > 100, 'the t() calls are found');
   assert.deepEqual(said.filter(([, s]) => bad(s)), []);
   assert.deepEqual(Object.keys(en).filter(bad), []);
-  const page = read('core/index.html').replace(/<!--[\s\S]*?-->/g, '');
+  const page = strip(read('core/index.html'), COMMENTS);
   assert.deepEqual(page.match(/[^<>"]*團[^<>"]*/g)?.filter(bad) || [], []);
   assert.deepEqual([...FEATURES, ...FAQ, ...FAQ_GUIDES].flatMap((x) => Object.values(x)).filter((s) => typeof s === 'string' && bad(s)), []);
 });

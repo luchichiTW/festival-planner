@@ -13,11 +13,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, loadEvent, validate, lineupId, tryoutTimes, splitArtists } from './validate.mjs';
 import { seqFor } from './lib/codes.mjs';
+import { strip, unescapeHtml } from './lib/html.mjs';
 import { writeCodes } from './codes.mjs';
 
 const UA = 'chiparashi-festival-planner/1.0 (+https://chiparashi.tw/)';
 const LABELS = { FACEBOOK: 'facebook', INSTAGRAM: 'instagram', YOUTUBE: 'youtube', X: 'x', TWITTER: 'x', OFFICIAL: 'official' };
-const unesc = (s) => s.replace(/&#0*38;|&amp;/g, '&').replace(/&quot;|&#0*34;/g, '"').replace(/&#0*39;|&#8217;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
+const unesc = (s) => unescapeHtml(s.replace(/&#8217;/g, "'")); // the site's curly apostrophe, typed straight here
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The acts on the lineup page, in its order: the masonry grid's links (Enfold theme), each with the act's name.
@@ -40,7 +41,7 @@ export function parseAct(html) {
   const body = start >= 0 ? html.slice(start, end > start ? end : undefined) : '';
   const links = {};
   for (const m of body.matchAll(/<a href=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>/g)) {
-    const label = unesc(m[2].replace(/<[^>]+>/g, '')).trim().toUpperCase();
+    const label = unesc(strip(m[2])).trim().toUpperCase();
     const k = LABELS[label];
     if (k && !links[k]) links[k] = unesc(m[1]);
   }
