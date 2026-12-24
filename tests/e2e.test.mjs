@@ -837,7 +837,7 @@ test('vagabond: the i button opens links to the official pages and directions to
   }
 });
 
-test('the organizer\'s pictures load from their own address; only 存到手機離線看 keeps them on the phone, and then they open with their site and the network gone', { skip: SKIP }, async () => {
+test('the organizer\'s pictures load from their own address when the map is opened, stay on the phone, and open with their site and the network gone', { skip: SKIP }, async () => {
   const { asked, close, at } = await pictureServer();
   const root = path.join(tmp, 'theirs');
   theirSite(root, 'e2e-theirs-1', at, ['map', 'day1']);
@@ -847,21 +847,20 @@ test('the organizer\'s pictures load from their own address; only 存到手機�
   const page = await open(`http://127.0.0.1:${srv.port}/${MP}/`, { width: 393, height: 852 });
   await page.until(() => navigator.serviceWorker.controller !== null);
   assert.equal(asked.length, 0, 'nothing asked of the other site before the map is opened');
+  assert.equal(await page.eval(() => caches.has('official-megaport2026')), false, 'nor kept');
   const shown = (n) => `(() => { const i = document.getElementById('mvImg'); return i.src === '${at}/${n}.png' && i.complete && i.naturalWidth > 0 && document.getElementById('mvPan').style.visibility === '' && document.getElementById('mvLoad').hidden; })()`;
-  const saveText = () => page.eval(() => document.getElementById('mvSave').textContent);
   const kept = () => page.eval(async () => (await caches.has('official-megaport2026') ? (await (await caches.open('official-megaport2026')).keys()).map((r) => new URL(r.url).pathname) : []));
   await page.tap('#mapBtn');
   await page.until(shown('map'));
   assert.ok((await page.eval(`document.querySelectorAll('[data-spot]').length`)) > 0);
-  await page.until(() => !document.getElementById('mvSave').hidden);
-  assert.equal(await saveText(), '存到手機離線看');
-  assert.deepEqual(await kept(), [], 'looking keeps nothing');
+  // Opening the map keeps every picture, the ones not looked at too, and says so; nothing to press.
+  const row = () => page.eval(() => [...document.querySelectorAll('#mvOwn > *')].filter((e) => e.offsetWidth).map((e) => `${e.tagName}:${e.textContent}`));
+  await page.until(() => document.getElementById('mvSaved').textContent === '已存到手機，沒網路也能看');
+  assert.deepEqual(await row(), ['P:已存到手機，沒網路也能看']);
+  assert.deepEqual(await kept(), ['/map.png', '/day1.png']);
   assert.ok(asked.every(([, ref]) => !ref), 'the other site is not told which page asks');
   // The row sits between the picture and the tabs.
   assert.equal(await page.eval(() => { const [p, o, b] = ['#mvPan', '#mvOwn', '.mv-bar'].map((q) => document.querySelector(q).getBoundingClientRect()); return p.bottom <= o.top && o.bottom <= b.top; }), true);
-  await page.tap('#mvSave');
-  await page.until(() => document.getElementById('mvSave').textContent === '從手機移除');
-  assert.deepEqual(await kept(), ['/map.png', '/day1.png']);
   // Their site is gone: what was kept still opens, also after a reload.
   await close();
   await srv.close();
@@ -871,14 +870,13 @@ test('the organizer\'s pictures load from their own address; only 存到手機�
   await page.until(shown('map'));
   await page.tap('.mv [data-mv="1"]');
   await page.until(shown('day1'));
-  // Taken off the phone, the page says so, with the official link and the way to the stages; it asks again next time.
-  await page.until(() => document.getElementById('mvSave').textContent === '從手機移除');
-  await page.tap('#mvSave');
-  await page.until(() => document.getElementById('mvSave').textContent === '存到手機離線看');
+  // Gone from the phone (its owner cleared the site's data): opening the map tries again, and says when it did not work.
+  await page.eval(() => caches.delete('official-megaport2026'));
+  await page.tap('.mv [data-mv-close]');
+  await page.eval(() => document.getElementById('mapBtn').click());
+  await page.until(() => !document.getElementById('mvSave').hidden);
+  assert.equal(await page.eval(() => document.getElementById('mvSave').textContent), '沒存成，再按一次');
   assert.deepEqual(await kept(), []);
-  // Trying to keep them without a network says it did not work.
-  await page.tap('#mvSave');
-  await page.until(() => document.getElementById('mvSave').textContent === '沒存成，再試一次');
   await page.tap('.mv [data-mv="0"]');
   await page.until(() => !document.getElementById('mvOff').hidden);
   assert.deepEqual(await page.eval(() => [document.getElementById('mvStage').hidden, document.getElementById('mvOwn').hidden, document.querySelector('#mvOff .mv-links a').href, document.querySelectorAll('#mvOff .mv-walk a').length]), [true, true, 'https://megaportfest.com/map/', 11]);
@@ -893,9 +891,7 @@ test('a kept picture outlives a new version of the site, and goes once venue.jso
   const page = await open(`http://127.0.0.1:${srv.port}/${MP}/`);
   await page.until(() => navigator.serviceWorker.controller !== null);
   await page.tap('#mapBtn');
-  await page.until(() => !document.getElementById('mvSave').hidden);
-  await page.tap('#mvSave');
-  await page.until(() => document.getElementById('mvSave').textContent === '從手機移除');
+  await page.until(() => document.getElementById('mvSaved').textContent === '已存到手機，沒網路也能看');
   theirSite(root, 'e2e-new-2', at, ['b', 'c']);
   await page.eval(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
   await page.until(async () => !!(await navigator.serviceWorker.getRegistration()).waiting);

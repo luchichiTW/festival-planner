@@ -7,8 +7,8 @@
    - Page (HTML): from this version's cache at once, whatever the network is doing. A version's page never changes,
      so the network has nothing newer to give it; a new deploy is a new sw.js, checked in the background on every
      open, downloaded whole, and switched in later (below). Not cached (the cache was cleared) → the network.
-   - The organizer's pictures (venue.json): they stay on the official site. A copy is answered only when the person
-     kept one on this phone (core/map.js); it outlives new versions, and goes when venue.json no longer lists it.
+   - The organizer's pictures (venue.json): they stay on the official site. The map page keeps a copy on
+     this phone once it is opened (core/map.js); it outlives new versions, and goes when venue.json no longer lists it.
    - Everything else: from this version's cache. Other pages under the scope (artist pages, …) are left to the network.
    - A waiting new version takes over only when the page asks (core/offline.js sends SKIP_WAITING while nobody's
      using it). When the planner replaces the lineup page it is the same sw.js and cache prefix: it takes over the

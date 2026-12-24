@@ -267,6 +267,6 @@ body:has(.lp-card:not([hidden])) .toast { z-index: 45; bottom: max(calc(env(safe
 .sp-item mark { background: color-mix(in srgb, var(--fg) 12%, transparent); }
 .sp-sec, .sp-hint { margin: 12px 0 4px; font: 400 13px/18px var(--sys); letter-spacing: 0; }
 
-/* The tab bar is taller here: keep the row above it (圖片來自官網、存到手機離線看) clear of it. */
-.tabbar.mv-own { bottom: calc(var(--dock-gap) + 66px); }
-.mv:has(.mv-own:not([hidden])) .mv-pop { bottom: calc(var(--dock-gap) + 124px); }
+/* The tab bar is taller here: keep the row above it (what is kept on the phone) clear of it. */
+.mv-own { bottom: calc(var(--dock-gap) + 68px); }
+.mv:has(.mv-own:not([hidden])) .mv-pop { bottom: calc(var(--dock-gap) + 126px); }

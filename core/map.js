@@ -1,8 +1,9 @@
 /* Venue map and official information (data/venue.json): opened from the dock's map button. Pinch or double-tap to zoom,
    drag to pan. On the map, tapping a stage shows what's on there and a walking-directions link (Apple Maps on
    iPhone, Google Maps elsewhere). Hotspots are percentages of the image, so they follow any zoom.
-   The organizer's pictures are not kept on this site: the phone loads them from the official site, and only when the
-   person asks (存到手機離線看) keeps them on that phone, where sw.js answers with them when there is no network.
+   The organizer's pictures are not kept on this site: the phone loads them from the official site when the map is
+   opened, and then keeps them on that phone, where sw.js answers with them when there is no network. Someone who never
+   opens the map gets none of them.
    Without pictures, the button opens links to the official pages and the way to each stage. */
 (() => {
   const FP = window.FP;
@@ -50,7 +51,7 @@
     wait.innerHTML = `
       <div class="mv-wait-in">${V.pending ? note() : linksOnly()}
       </div>
-      <div class="mv-bar"><div class="mv-fill"></div><button type="button" class="dock-btn mv-done" data-mv-close>${t('完成')}</button></div>`;
+      <div class="mv-bar"><div class="mv-fill"></div><button type="button" class="dock-btn mv-done" data-mv-close>${t('返回')}</button></div>`;
     document.body.append(wait);
     let back = null;
     const close = () => { wait.hidden = true; if (back && document.contains(back)) back.focus(); };
@@ -85,11 +86,11 @@
         <h2>${t('這張圖現在載不到')}</h2>
         <p>${t('圖片放在官網，連上網路後會再試一次。')}</p>${officialLinks()}${walk()}
     </div>
-    <div class="tabbar mv-own" id="mvOwn" hidden><a class="tab" href="${esc(official[0].url)}" target="_blank" rel="noopener"><b>${t('圖片來自官網')}</b></a><button type="button" class="tab" id="mvSave" hidden><b aria-live="polite"></b></button></div>` : ''}
+    <div class="mv-own" id="mvOwn" hidden><p id="mvSaved" role="status"></p><button type="button" id="mvSave" hidden>${t('沒存成，再按一次')}</button></div>` : ''}
     <div class="mv-pop glass" id="mvPop" hidden></div>
     <div class="mv-bar">
       ${images.length > 1 ? `<div class="tabbar" role="tablist">${images.map((im, i) => `<button type="button" class="tab" role="tab" data-mv="${i}" aria-pressed="${i === 0}"><b>${esc(im.label)}</b></button>`).join('')}</div>` : '<div class="mv-fill"></div>'}
-      <button type="button" class="dock-btn mv-done" data-mv-close>${t('完成')}</button>
+      <button type="button" class="dock-btn mv-done" data-mv-close>${t('返回')}</button>
     </div>`;
   document.body.append(ov);
   const stage = ov.querySelector('#mvStage');
@@ -217,20 +218,25 @@
   /* ---------- keeping the official pictures on this phone (sw.js reads the same cache) ---------- */
   const SAVED = `official-${window.FP_EVENT.slug}`;
   const saveBtn = ov.querySelector('#mvSave');
+  const savedText = ov.querySelector('#mvSaved');
+  let canSave = false;
   let saving = false;
-  const say = (text) => { saveBtn.firstElementChild.textContent = text; };
   const isSaved = async () => {
     const cache = await caches.open(SAVED);
     return (await Promise.all(theirs.map((u) => cache.match(u, { ignoreVary: true })))).every(Boolean);
   };
-  async function saveState() {
+  const say = (text) => { savedText.textContent = text; savedText.hidden = !text; saveBtn.hidden = !!text; };
+  // Asked whenever the map is opened: kept already, or keep them now. Only a failure leaves something to press.
+  async function keep() {
     if (!saveBtn || saving) return;
-    // No service worker (a private window, the very first moments): nothing could show them again, so no button.
-    if (!navigator.serviceWorker?.controller || !window.caches) { saveBtn.hidden = true; return; }
-    const saved = await isSaved().catch((e) => { console.warn('[fp] saved pictures cannot be read', e); return null; });
-    saveBtn.hidden = saved === null;
-    saveBtn.dataset.saved = saved ? '1' : '';
-    say(t(saved ? '從手機移除' : '存到手機離線看'));
+    // No service worker (a private window, the very first moments): nothing could show them again, so nothing is kept.
+    const saved = navigator.serviceWorker?.controller && window.caches
+      ? await isSaved().catch((e) => { console.warn('[fp] saved pictures cannot be read', e); return null; }) : null;
+    const was = canSave;
+    canSave = saved !== null;
+    if (saved) say(t('已存到手機，沒網路也能看'));
+    if (was !== canSave && !ov.hidden) show(current); // the picture makes room for the row
+    if (saved === false) save();
   }
   // Another site's answer cannot be looked into, so a picture is only kept once it has shown as a picture.
   const shows = (url) => new Promise((resolve, reject) => {
@@ -241,12 +247,13 @@
     i.src = url;
   });
   async function save() {
+    if (saving) return;
     saving = true;
     let problem = null;
     try {
       const cache = await caches.open(SAVED);
       for (const [i, url] of theirs.entries()) {
-        say(`${t('儲存中')} ${i + 1}/${theirs.length}`);
+        say(`${t('正在存到手機')} ${i + 1}/${theirs.length}`);
         if (await cache.match(url, { ignoreVary: true })) continue;
         await shows(url);
         await cache.put(url, await fetch(url, { mode: 'no-cors', referrerPolicy: 'no-referrer' }));
@@ -256,17 +263,10 @@
       problem = e;
     }
     saving = false;
-    if (problem) { say(t('沒存成，再試一次')); return; }
-    saveBtn.dataset.saved = '1';
-    say(t('已存到手機'));
-    setTimeout(saveState, 2500);
+    say(problem ? '' : t('已存到手機，沒網路也能看'));
   }
-  if (saveBtn) saveBtn.addEventListener('click', async () => {
-    if (saving) return;
-    if (!saveBtn.dataset.saved) { save(); return; }
-    await caches.delete(SAVED);
-    saveState();
-  });
+  if (saveBtn) saveBtn.addEventListener('click', save);
+  if (saveBtn && navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!ov.hidden) keep(); });
 
   /* ---------- open / switch / close ---------- */
   let current = 0;
@@ -275,7 +275,7 @@
     pop.hidden = true;
     const im = images[i];
     ov.querySelectorAll('[data-mv]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.mv) === i)));
-    if (own) { own.hidden = !im.remote; off.hidden = true; loading.hidden = true; }
+    if (own) { own.hidden = !im.remote || !canSave; off.hidden = true; loading.hidden = true; }
     stage.hidden = !!im.pending;
     if (wait) wait.hidden = !im.pending;
     if (im.pending) return;
@@ -302,7 +302,7 @@
     };
     img.src = im.file;
   }
-  addEventListener('online', () => { if (off && !off.hidden && !ov.hidden) show(current); });
+  addEventListener('online', () => { if (off && !ov.hidden) { if (!off.hidden) show(current); keep(); } });
   let opener = null;
   function open() {
     opener = document.activeElement;
@@ -310,7 +310,7 @@
     // An image for one day (venue.json "day"), e.g. that day's official timetable: open on the day the board shows.
     const forDay = images.findIndex((im) => im.day === FP.day());
     show(forDay >= 0 ? forDay : current);
-    saveState();
+    keep();
     ov.querySelector('[data-mv-close]').focus();
   }
   function close() {
