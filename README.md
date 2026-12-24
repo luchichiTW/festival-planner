@@ -1,14 +1,14 @@
 # festival-planner
 
-音樂祭排團工具。看時間表、選想看的團、撞團時抽籤決定，活動當天會標出現在時間和下一團。加到手機主畫面之後，現場沒有訊號也能開。
+音樂祭排團工具。看時間表、選想看的演出、時間撞到時抽籤決定，活動當天會標出現在時間和下一場。加到手機主畫面之後，現場沒有訊號也能開。
 
 所有活動列在 https://chiparashi.tw/ 。
 
 | 活動 | 網址 |
 | --- | --- |
-| 浪人祭 2026（11/7–8，臺南） | https://chiparashi.tw/vagabond2026/ |
-| 大港開唱 2026（3/21–22，高雄，已結束） | https://luchichitw.github.io/megaport2026/index.html （舊版） |
 | 大港開唱 2027（陣容陸續公布，時間表待公布） | https://chiparashi.tw/megaport2027/ |
+| 浪人祭 2026（11/7–8，臺南，已結束） | https://chiparashi.tw/vagabond2026/ |
+| 大港開唱 2026（3/21–22，高雄，已結束） | https://luchichitw.github.io/megaport2026/index.html （舊版） |
 
 非官方工具。演出異動以主辦方現場公告為準。
 
