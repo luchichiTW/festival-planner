@@ -1,0 +1,28 @@
+{
+  "map": {
+    "regions": {
+      "SO": { "x": 6, "y": 30, "w": 22, "h": 26 },
+      "DK": { "x": 68, "y": 70, "w": 24, "h": 16 },
+      "DG": { "x": 36, "y": 70, "w": 26, "h": 16 },
+      "HB": { "x": 58, "y": 40, "w": 34, "h": 9 },
+      "KM": { "x": 6, "y": 14, "w": 22, "h": 10 },
+      "BS": { "x": 58, "y": 27, "w": 34, "h": 9 }
+    },
+    "locations": {
+      "SO": { "lat": 22.61653, "lng": 120.28367 },
+      "DK": { "lat": 22.61833, "lng": 120.28913 },
+      "DG": { "lat": 22.61725, "lng": 120.28829 },
+      "HB": { "lat": 22.61853, "lng": 120.2858 },
+      "KM": { "lat": 22.6173, "lng": 120.28167 },
+      "BS": { "lat": 22.61816, "lng": 120.28553 }
+    }
+  },
+  "images": [
+    { "label": "地圖", "en": "Map", "url": "https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/megaport2027/maptest/map.png", "map": true },
+    { "label": "DAY 1", "en": "DAY 1", "url": "https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/megaport2027/maptest/day-1.png" },
+    { "label": "DAY 2", "en": "DAY 2", "url": "https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/megaport2027/maptest/day-2.png" }
+  ],
+  "links": [
+    { "label": "大港官網", "en": "Official site", "url": "https://megaportfest.com/" }
+  ]
+}

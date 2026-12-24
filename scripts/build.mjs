@@ -6,6 +6,7 @@
 // The build stops if scripts/validate.mjs finds an error.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -598,7 +599,37 @@ function tryoutPage({ event: ev, artists, tryout }, site, og) {
 }
 
 export function build(slug, opts = {}) {
-  return buildEvent(loadEvent(slug), opts);
+  const loaded = loadEvent(slug);
+  const built = buildEvent(loaded, opts);
+  const venue = path.join(loaded.dir, 'maptest', 'venue.json');
+  if (built.site && fs.existsSync(venue)) buildMapTest(loaded, JSON.parse(read(venue)), built.site);
+  return built;
+}
+
+// A page to try the map on a real phone before the official one is out: the same planner at /<slug>/maptest/ with the
+// pictures of events/<slug>/maptest/, which load from another site (GitHub) as the official ones will. Nothing links to
+// it, search engines leave it out, and it keeps its own picks and offline copy. Delete the folder and it is gone.
+export const MAP_TEST = 'maptest';
+function buildMapTest(loaded, venue, site) {
+  const e = structuredClone(loaded);
+  e.slug = MAP_TEST;
+  e.venue = venue;
+  e.guides = null;
+  e.event = {
+    ...e.event, slug: MAP_TEST, name: `${e.event.name} 地圖測試`, nameEn: `${e.event.nameEn} map test`, shortName: '地圖測試',
+    subtitle: '測試用', subtitleEn: 'Test page', features: { ...e.event.features, homePath: false },
+    urls: { ...e.event.urls, site: `${loaded.event.urls.site}${MAP_TEST}/` },
+  };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-maptest-'));
+  try {
+    const r = buildEvent(e, { out: tmp, artifactOut: path.join(tmp, 'artifact') });
+    const page = path.join(r.site, 'index.html');
+    // Not in the service worker's list by hash (Cloudflare changes the page anyway), so it can still be edited here.
+    // No 陣容 tab: it goes when the timetable comes, so the bar is as wide as it will be with the map button.
+    fs.writeFileSync(page, read(page).replace('<title>', '<meta name="robots" content="noindex">\n<style>#tabActs { display: none; }</style>\n<title>').replace(/<link rel="alternate" type="text\/markdown"[^>]*>\n?/, ''));
+    fs.rmSync(path.join(r.site, 'index.md'), { force: true });
+    fs.cpSync(r.site, path.join(site, MAP_TEST), { recursive: true });
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
 // The same from data already loaded (tests build variants of an event this way).

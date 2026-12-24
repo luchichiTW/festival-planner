@@ -51,6 +51,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `events/<slug>/data/lineup.json` | `"status": "lineup"` 時的陣容：官方陣容頁上的順序，每組的官方英文名、官網上的頁面（`page`，網址最後一段是這組的 id）、官方頁列出的連結（`links`：facebook、instagram、youtube、x、official）。時間表公布後留著，排團工具用它把「想看」換成選好的團 |
 | `events/<slug>/data/guides.json` | 選用，認識演出者的指南（下面「認識演出者」）。檢查和轉成頁面資料在 `scripts/lib/guides.mjs` |
 | `events/<slug>/data/tryout.json` | 選用，`event.json` 有 `tryout` 時的示範排法：一筆一場，只寫哪天、哪個舞台、第幾個 |
+| `events/<slug>/maptest/` | 選用：地圖的測試頁，部署後在 `/<slug>/maptest/`。`venue.json` 和自己畫的測試圖放這裡，圖從 GitHub（raw.githubusercontent.com）載入，用來在手機上試「存到手機離線看」。正式頁面不會連過去，也不給搜尋引擎收錄；官方地圖公布後整個資料夾刪掉 |
 | `events/<slug>/data/venue.json` | 選用：地圖熱區（圖的百分比）、舞台座標、圖片清單（`images`）、官網連結（`links`）。圖片怎麼放見下方「官方圖不存進來」 |
 | `events/<slug>/artifact/` | 單檔版本與發佈說明，跟著 git tag 走 |
 | `events/<slug>/CLAUDE.md` | 這個活動的來源、限制、資料規則、待辦 |

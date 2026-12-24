@@ -259,3 +259,25 @@ test('the page gets the players but not the pick notes (they are for review, not
   fs.rmSync(out, { recursive: true, force: true });
   fs.rmSync(out + '-art', { recursive: true, force: true });
 });
+
+test('the map test page: its own page beside the planner, hidden from search, and the planner knows nothing of it', () => {
+  const dir = path.join(ROOT, 'events', 'megaport2027', 'maptest');
+  if (!fs.existsSync(dir)) return; // the folder goes once the official map is out
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-maptest-'));
+  try {
+    const r = build('megaport2027', { out, artifactOut: out + '-art' });
+    const page = (f) => fs.readFileSync(path.join(r.site, f), 'utf8');
+    assert.match(page('maptest/index.html'), /<meta name="robots" content="noindex">/);
+    assert.match(page('maptest/index.html'), /id="mapBtn"/);
+    assert.ok(!fs.existsSync(path.join(r.site, 'maptest', 'index.md')));
+    // Its own cache and saved picks: the planner's clean-up (everything named fp-megaport2027-…) does not reach it.
+    assert.match(page('maptest/sw.js'), /const PREFIX = "fp-maptest-"/);
+    assert.match(page('maptest/data.js'), /"slug":"maptest"/);
+    for (const u of JSON.parse(fs.readFileSync(path.join(dir, 'venue.json'), 'utf8')).images.map((im) => im.url)) {
+      assert.ok(fs.existsSync(path.join(dir, path.basename(u))), `${u} is a picture in this folder`);
+      assert.ok(page('maptest/sw.js').includes(u));
+    }
+    for (const f of ['index.html', 'sw.js', 'data.js', 'index.md']) assert.doesNotMatch(page(f), /maptest/, f);
+    assert.doesNotMatch(page('index.html'), /id="mapBtn"/);
+  } finally { fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(out + '-art', { recursive: true, force: true }); }
+});
