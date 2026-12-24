@@ -9,7 +9,8 @@ import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { ROOT, loadEvent, lineupId, lineupOrder } from '../scripts/validate.mjs';
+import { ROOT, loadEvent, lineupId, lineupOrder, tryoutRows, tryoutTimes } from '../scripts/validate.mjs';
+import { brokenCodes, withCodes } from '../scripts/lib/codes.mjs';
 import { build, buildEvent, buildSite, tryoutPlanner, LINEUP_SEARCH_MIN } from '../scripts/build.mjs';
 import { tbaEvent, plannerWithLineup, lineupEvent, ownPictures, testPNG } from './helpers.mjs';
 import { guideName } from '../scripts/lib/guides.mjs';
@@ -3170,6 +3171,223 @@ test('認識演出者: every guide listed with the ones being listened to first,
   } finally {
     await closePage(page);
     await edge.close();
+  }
+});
+
+// A keyboard as the page sees it: a shorter visual viewport, and with `pushed` iOS has also moved the page up by that much.
+const KEYBOARD = (kb, pushed) => {
+  const vv = window.visualViewport;
+  Object.defineProperty(vv, 'height', { configurable: true, get: () => innerHeight - kb });
+  Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => (pushed ? kb : 0) });
+  vv.dispatchEvent(new Event('resize'));
+};
+
+test('the restore card and the search panel stay in what the keyboard leaves: the box, the message and the buttons can be reached', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'restore-keyboard');
+  release2027(root, 'e2e-rk', 'rk');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  const box = (q) => page.eval((x) => { const r = document.querySelector(x).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, high: innerHeight }; }, q);
+  const PARTS = ['#importText', '#importErr', '[data-act="close"]', '[data-act="import"]'];
+  try {
+    await page.eval(() => {
+      document.querySelector('#sheet:not([hidden]) .ghost, #sheet:not([hidden]) .primary')?.click();
+      document.getElementById('tabMine').click();
+      document.getElementById('importBtn').click();
+      document.getElementById('importText').value = 'https://example.test/#p2-1-0-xxx';
+      document.querySelector('[data-act="import"]').click(); // the message is shown too
+    });
+    await page.until(() => document.getElementById('sheet').getAnimations().length === 0);
+    const { high, bottom } = await box('#sheet');
+    assert.equal(Math.round(bottom), high, 'without a keyboard it stays at the bottom');
+    for (const pushed of [false, true]) {
+      await page.eval(KEYBOARD, 330, pushed);
+      const [from, to] = pushed ? [330, high] : [0, high - 330];
+      for (const q of ['#sheet', ...PARTS]) {
+        const b = await box(q);
+        assert.ok(b.top >= from && b.bottom <= to + 1, `${q} ${b.top}-${b.bottom} is in ${from}-${to}, pushed: ${pushed}`);
+      }
+      // A phone on its side leaves about 130px: only the box and the buttons, whole.
+      await page.eval(() => { document.getElementById('importErr').hidden = true; });
+      await page.eval(KEYBOARD, high - 130, pushed);
+      const [low, end] = pushed ? [high - 130, high] : [0, 130];
+      for (const q of ['#sheet', '#importText', '[data-act="close"]', '[data-act="import"]']) {
+        const b = await box(q);
+        assert.ok(b.top >= low && b.bottom <= end + 1, `${q} ${b.top}-${b.bottom} is in ${low}-${end}, pushed: ${pushed}`);
+      }
+      await page.eval(() => { document.getElementById('importErr').hidden = false; });
+    }
+    await page.eval(KEYBOARD, 0, false);
+    assert.equal(await page.eval(() => document.documentElement.classList.contains('kb-low')), false);
+    // Search: a long list of results stays on the screen as well, one whole result at the least.
+    await page.eval(() => { document.querySelector('[data-act="close"]').click(); document.getElementById('searchBtn').click(); const i = document.getElementById('spInput'); i.value = 'a'; i.dispatchEvent(new Event('input')); });
+    await page.until(() => document.getElementById('sp').getAnimations().length === 0 && document.querySelectorAll('.sp-item').length > 4);
+    for (const pushed of [false, true]) {
+      for (const seen of [high - 330, 126]) {
+        await page.eval(KEYBOARD, high - seen, pushed);
+        const [low, end] = pushed ? [high - seen, high] : [0, seen];
+        const [panel, list, first, field] = [await box('#sp'), await box('#spRes'), await box('.sp-item'), await box('#spInput')];
+        assert.ok(panel.top >= low && field.bottom <= end + 1, `${panel.top}-${field.bottom} is in ${low}-${end}`);
+        assert.ok(first.top >= list.top - 1 && first.bottom <= list.bottom + 1, `one whole result: ${first.top}-${first.bottom} in ${list.top}-${list.bottom}`);
+      }
+    }
+    // Under 16px iOS zooms the page when a field is focused, and everything ends up in the wrong place.
+    const css = fs.readFileSync(path.join(root, 'megaport2027', 'styles.css'), 'utf8');
+    for (const m of css.matchAll(/([^{}]*(?:textarea|input|#copyText)[^{}]*)\{([^}]*font: [^}]*)\}/g)) {
+      const px = Number(/font:[^;]*?(\d+)px/.exec(m[2])[1]);
+      assert.ok(px >= 16, `${m[1].trim()}: ${px}px`);
+    }
+  } finally {
+    await closePage(page);
+    await edge.close();
+  }
+});
+
+test('the backup link also carries how far each guide was listened to: restored whole, or added to what is there', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'guide-backup');
+  release2027(root, 'e2e-gb', 'gb');
+  const edge = await edgeOf(root);
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  const heard = () => page.eval(() => Object.entries(JSON.parse(localStorage.getItem('fp:megaport2027:guide') || '{}')));
+  const set = (guide, picks) => page.eval((g, p) => { localStorage.setItem('fp:megaport2027:guide', JSON.stringify(g)); FP.snapshot().picks.forEach((id) => FP.pick(id, false)); p.forEach((id) => FP.pick(id, true)); }, guide, picks);
+  const mine = async () => { await page.eval(() => { document.getElementById('tabActs').click(); document.getElementById('tabMine').click(); }); };
+  const copy = async () => {
+    await mine();
+    await page.eval(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => { window.copied = x; } } }); document.getElementById('backupBtn').click(); });
+    return page.until(() => window.copied);
+  };
+  const paste = async (link) => {
+    await mine();
+    await page.eval((x) => { document.getElementById('importBtn').click(); document.getElementById('importText').value = x; document.querySelector('[data-act="import"]').click(); }, link);
+  };
+  const toast = () => page.eval(() => document.getElementById('toast').textContent);
+  try {
+    const [a, b, c] = await page.eval(() => window.FP_GUIDES.list.filter((g) => (g.steps.length ?? g.steps) > 2).slice(0, 3).map((g) => g.id));
+    const [x, y] = await page.eval(() => [...document.querySelectorAll('#grid .block')].slice(0, 2).map((e) => e.dataset.id));
+    // 可以離線用了 is said once, after the welcome is closed, and would take the place of the messages looked for here.
+    await page.until(() => { document.querySelector('#sheet:not([hidden]) .ghost, #sheet:not([hidden]) .primary')?.click(); return /可以離線用了/.test(document.getElementById('toast').textContent); }, { every: 300 });
+    // Picks only.
+    await set({}, [x]);
+    const plain = await copy();
+    assert.match(plain, /#p2-[0-9a-z]+-0-[0-9A-Za-z]{3}$/);
+    // Guides only, nothing picked: there is something to back up all the same.
+    await set({ [b]: 2, [a]: 1 }, []);
+    await page.eval(() => { window.copied = ''; });
+    const guidesOnly = await copy();
+    assert.match(guidesOnly, /#p2-0-[0-9A-Za-z]{4}-[0-9A-Za-z]{3}$/, 'two characters per guide');
+    await set({ [b]: 2, [a]: 1 }, [x]);
+    await page.eval(() => { window.copied = ''; });
+    const both = await copy();
+    // A new phone: everything comes back, the last one listened to still last.
+    await page.eval(() => ['guide', 'picks', 'seen-link'].forEach((k) => localStorage.removeItem(`fp:megaport2027:${k}`)));
+    await page.goto(`${edge.url}?new${new URL(both).hash}`);
+    await page.until(() => window.FP && FP.snapshot().picks.length === 1);
+    assert.deepEqual(await heard(), [[b, 2], [a, 1]]);
+    assert.match(await toast(), /已從連結還原 1 組和入坑指南的紀錄/);
+    // Pasted where some was heard since: never less than what is there, and the one listened to here stays the latest.
+    await set({ [a]: 2, [c]: 1 }, []);
+    await paste(guidesOnly);
+    assert.deepEqual(await heard(), [[b, 2], [a, 2], [c, 1]]);
+    assert.match(await toast(), /已還原入坑指南的紀錄/);
+    await paste(guidesOnly);
+    assert.match(await toast(), /跟目前的一樣，不用還原/);
+    // Other picks here: it asks, and 保留目前的 leaves the guides alone too (the link may be a friend's).
+    await set({ [c]: 1 }, [y]);
+    await paste(both);
+    await page.until(() => document.querySelector('[data-act="use-link"]'));
+    assert.match(await page.eval(() => document.getElementById('sheet').textContent), /入坑指南聽到哪裡也會一起帶過來/);
+    await page.eval(() => document.querySelector('#sheet [data-act="close"]').click());
+    assert.deepEqual(await heard(), [[c, 1]]);
+    await paste(both);
+    await page.until(() => document.querySelector('[data-act="use-link"]'));
+    await page.eval(() => document.querySelector('[data-act="use-link"]').click());
+    assert.deepEqual(await heard(), [[b, 2], [a, 1], [c, 1]]);
+    assert.deepEqual(await page.eval(() => FP.snapshot().picks), [x]);
+    // A link from before (#p1-…, picks only) still works and touches no guide.
+    await set({ [c]: 1 }, []);
+    await paste(plain.replace(/#p2-([0-9a-z]+)-.*/, '#p1-$1'));
+    assert.deepEqual([await heard(), await page.eval(() => FP.snapshot().picks)], [[[c, 1]], [x]]);
+    // Anything wrong with a link: nothing is restored, nothing here changes, and it says so.
+    const [head, tok] = both.split('#');
+    const flip = (q, k) => q.slice(0, k) + (q[k] === '1' ? '2' : '1') + q.slice(k + 1);
+    const bad = [tok.slice(0, -1), tok.slice(0, -4), tok.slice(0, -6), tok.slice(3), `${tok}x`, tok.toLowerCase(), flip(tok, 4), flip(tok, tok.length - 5), flip(tok, tok.length - 1),
+      'p2-', 'p2--', 'p2-0-0-000', '', 'hello', '../../<img src=x>', `p2-${'z'.repeat(5000)}-0-abc`].filter((q) => q !== tok).map((q) => `${head}#${q}`);
+    bad.push('https://chiparashi.tw/vagabond2026/#p1-7w4g7y8', 'https://chiparashi.tw/vagabond2026/#p2-7w4g7y8-0-abc', 'p2-zz');
+    await set({ [c]: 1 }, [y]);
+    for (const q of bad) {
+      await paste(q);
+      assert.match(await page.eval(() => { const e = document.getElementById('importErr'); return e && !e.hidden ? e.textContent : ''; }), /不完整，或不是這個活動的.*原本的都還在/, q.slice(0, 80));
+      assert.deepEqual([await heard(), await page.eval(() => FP.snapshot().picks)], [[[c, 1]], [y]], q.slice(0, 80));
+      await page.eval(() => document.querySelector('#sheet [data-act="close"]').click());
+    }
+    await page.goto(`${edge.url}?cut#${tok.slice(0, -2)}`);
+    await page.until(() => window.FP);
+    assert.match(await page.eval(() => (document.getElementById('sheet').hidden ? '' : document.getElementById('sheet').textContent)), /沒有還原.*不完整，或不是這個活動的/s);
+    assert.deepEqual([await heard(), await page.eval(() => FP.snapshot().picks)], [[[c, 1]], [y]]);
+    // A step past the end of a guide counts as its last; a number nobody has is left out.
+    assert.equal(await page.eval((id) => { localStorage.removeItem('fp:megaport2027:guide'); const g = window.FP_GUIDES.list.find((q) => q.id === id); const B = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'; const v = g.code * 16 + 15; window.FP_GUIDE.addToken(`ZZ${B[Math.floor(v / 62)]}${B[v % 62]}`); const h = JSON.parse(localStorage.getItem('fp:megaport2027:guide')); return Object.keys(h).join() === id && h[id] === (g.steps.length ?? g.steps); }, a), true);
+    // Every guide there is comes back from its own two characters.
+    const all = await page.eval(() => {
+      const every = Object.fromEntries(window.FP_GUIDES.list.map((g) => [g.id, Math.max(g.steps.length ?? g.steps, 1)]));
+      localStorage.setItem('fp:megaport2027:guide', JSON.stringify(every));
+      const token = window.FP_GUIDE.toToken();
+      localStorage.removeItem('fp:megaport2027:guide');
+      window.FP_GUIDE.addToken(token);
+      return { every: Object.entries(every), back: Object.entries(JSON.parse(localStorage.getItem('fp:megaport2027:guide'))), length: token.length };
+    });
+    assert.deepEqual(all.back, all.every);
+    assert.equal(all.length, all.every.length * 2);
+  } finally {
+    await closePage(page);
+    await edge.close();
+  }
+});
+
+test('an old backup link on a later lineup: acts added, one cancelled, guides in another order, and it still means the same', { skip: SKIP }, async () => {
+  const now = loadEvent('megaport2027');
+  const later = structuredClone(now);
+  // The newest act cancels, with its guide; two are announced; guides change places.
+  const last = later.tryout.reduce((x, y) => (y.seq > x.seq ? y : x));
+  const lastName = tryoutRows([last], later.lineup)[0].name;
+  later.tryout = later.tryout.filter((r) => r !== last);
+  later.lineup = later.lineup.filter((l) => ![].concat(last.lineup ?? []).includes(lineupId(l.page)));
+  const gone = later.guides.lessons.find((g) => g.name === lastName);
+  assert.ok(gone, lastName);
+  later.guides.lessons = later.guides.lessons.filter((g) => g !== gone).reverse();
+  const seq = Math.max(...Object.values(later.codes.shows)) + 1;
+  later.tryout.push(...['Newcomer One', 'Newcomer Two'].map((name, i) => ({ ...last, lineup: undefined, name, id: `act-new-${i}`, seq: seq + i, ...(i ? { day: 1, stage: 'DG', n: 9 } : {}) })));
+  later.tryout.forEach((r) => { if (r.lineup === undefined) delete r.lineup; });
+  delete later.tryout.at(-1).n; // a free place of its own
+  const free = tryoutTimes(later.event.tryout);
+  const used = new Set(later.tryout.slice(0, -1).map((r) => `${r.day}-${r.stage}-${r.n}`));
+  const spot = [1, 2].flatMap((day) => later.event.tryout.stages.flatMap((s) => free.slots(day, s.id).map((_, i) => ({ day, stage: s.id, n: i + 1 })))).find((q) => !used.has(`${q.day}-${q.stage}-${q.n}`));
+  Object.assign(later.tryout.at(-1), spot);
+  const kept = later.guides.lessons.find((g) => g.name === 'Tempalay');
+  later.guides.lessons.push({ ...structuredClone(kept), id: 'newcomer-one', name: 'Newcomer One' });
+  later.codes = withCodes(later);
+  assert.deepEqual(brokenCodes(now.codes, later.codes), []);
+
+  const links = [];
+  for (const [loaded, dir] of [[now, 'codes-now'], [later, 'codes-later']]) {
+    const out = path.join(tmp, dir);
+    buildEvent(loaded, { out, artifactOut: path.join(tmp, `${dir}-art`) });
+    const srv = await serve({ root: out, port: 0 });
+    const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/${links[0] || ''}`, { ua: UA.iphone, standalone: true });
+    try {
+      if (!links.length) {
+        links.push(await page.eval((id, guides) => {
+          ['act-a0', id].forEach((q) => FP.pick(q, true));
+          localStorage.setItem('fp:megaport2027:guide', JSON.stringify(guides));
+          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (q) => { window.copied = q; } } });
+          document.getElementById('tabMine').click();
+          document.getElementById('backupBtn').click();
+          return new URL(window.copied).hash;
+        }, last.id, { [gone.id]: 1, [kept.id]: 2 }));
+      } else {
+        assert.deepEqual(await page.eval(() => FP.snapshot().picks), ['act-a0'], `${lastName} is gone, and nobody took its place`);
+        assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:guide'))), { [kept.id]: 2 });
+      }
+    } finally { await closePage(page); await srv.close(); }
   }
 });
 

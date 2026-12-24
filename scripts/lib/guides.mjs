@@ -83,7 +83,7 @@ export function checkGuides({ guides, names, err }) {
 }
 
 // day1: the festival's first day, YYYY-MM-DD: 來台演出 lists the shows before it, not the festival itself.
-export function guideFiles({ guides, names, day1 = '9999' }) {
+export function guideFiles({ guides, names, day1 = '9999', codes = {} }) {
   if (!guides) return null;
   const files = guides.lessons.map((g) => {
     const src = (k) => g.srcs?.[k]?.url;
@@ -110,7 +110,7 @@ export function guideFiles({ guides, names, day1 = '9999' }) {
     files,
     // In the page from the start: enough for the buttons and the list of guides. Newest first.
     index: {
-      list: files.map(({ id, name, oneLine, unsure, steps }) => ({ id, name, oneLine, steps: steps.length, ...(unsure && { unsure: true }) })).reverse(),
+      list: files.map(({ id, name, oneLine, unsure, steps }) => ({ id, code: codes[id], name, oneLine, steps: steps.length, ...(unsure && { unsure: true }) })).reverse(),
       next: (guides.queue || []).filter((n) => !done.has(n)).slice(0, 5),
     },
   };

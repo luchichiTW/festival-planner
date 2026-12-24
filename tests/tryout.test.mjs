@@ -10,6 +10,7 @@ import vm from 'node:vm';
 import { loadEvent, validate, lineupId, tryoutRows } from '../scripts/validate.mjs';
 import { buildEvent, buildSite, tryoutPlanner } from '../scripts/build.mjs';
 import { syncTryout } from '../scripts/lineup.mjs';
+import { withCodes } from '../scripts/lib/codes.mjs';
 
 const SLUG = 'megaport2027';
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -157,10 +158,12 @@ test('sets on one stage never overlap; some neighbours do, so there is a draw to
 test('once the timetable is out, every sample set must still be there under its id', () => {
   const e = loadEvent('megaport2026');
   const s = e.schedule[0];
+  e.codes = withCodes(e);
   e.tryout = [{ id: 'act-gone', seq: 0, name: 'Gone' }];
   assert.match(validate(e).errors.join('\n'), /tryout\.json "Gone"/);
   e.schedule = e.schedule.map((x) => (x === s ? { ...x, id: 'act-kept' } : x));
   e.tryout = [{ id: 'act-kept', seq: s.seq, name: s.name }];
+  e.codes = withCodes({ ...e, codes: null });
   assert.deepEqual(validate(e).errors, [], 'an act-… id is fine in schedule.json');
 });
 

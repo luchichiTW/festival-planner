@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCodes } from './lib/codes.mjs';
 import { checkGuides } from './lib/guides.mjs';
 import { hostOf as host, notAPicture, notASource } from './lib/sources.mjs';
 
@@ -74,7 +75,7 @@ export function loadEvent(slug) {
   const opt = (f, empty) => (fs.existsSync(path.join(dir, f)) ? read(f) : empty);
   // An event announced by name only ("status": "tba") has no timetable files yet; one with its lineup out
   // ("status": "lineup") has data/lineup.json, and data/tryout.json when the planner opens on a sample layout ("tryout").
-  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []), guides: opt('data/guides.json', null) };
+  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []), guides: opt('data/guides.json', null), codes: opt('data/codes.json', null) };
 }
 
 export function listEvents() {
@@ -270,7 +271,7 @@ function checkTryout({ ev, lineup, rows, artists, err }) {
   return names;
 }
 
-export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [], tryout = [], guides = null }) {
+export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [], tryout = [], guides = null, codes = null }) {
   const errors = [];
   const warnings = [];
   const notes = [];
@@ -295,6 +296,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
   if (tk && !(HEX.test(tk.light || '') && HEX.test(tk.dark || '') && tk.stripe?.length > 1 && tk.stripe.every((c) => HEX.test(c)))) {
     err('event.json: ticket（首頁票券的顏色）要有 light、dark 和至少兩色的 stripe，都是 #RRGGBB');
   }
+  checkCodes({ slug, schedule, tryout, guides, codes }, err);
   if (ev.status === 'tba') {
     for (const k of ['name', 'shortName', 'lang', 'notice']) if (!ev[k]) err(`event.json: 缺少 ${k}（status tba 的頁面要用）`);
     if (ev.ticketNote !== undefined && (typeof ev.ticketNote !== 'string' || !ev.ticketNote.trim())) err('event.json: ticketNote（首頁票券上的副標）要是文字');

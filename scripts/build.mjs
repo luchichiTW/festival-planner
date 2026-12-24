@@ -500,6 +500,7 @@ ${read(path.join(CORE, 'i18n.js'))}
 <script>
 ${read(path.join(CORE, 'a2hs.js'))}
 ${read(path.join(CORE, 'glyph.js'))}
+${read(path.join(CORE, 'keyboard.js'))}
 </script>
 <script>
 ${read(path.join(CORE, 'lineup.js'))}
@@ -700,8 +701,8 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   fs.rmSync(site, { recursive: true, force: true });
   fs.mkdirSync(site, { recursive: true });
   // data/guides.json: 認識演出者 (core/guide.js, guide.css), one small file per guide. Before app.js, which puts the buttons in.
-  const guide = guideFiles({ guides: loaded.guides, names: new Set([...schedule.flatMap((s) => [s.name, ...splitArtists(s.name)]), ...Object.keys(artists)]), day1: (ev.days || ev.tryout?.days)?.[0]?.date });
-  const CORE_JS = ['i18n.js', 'glyph.js', ...(guide ? ['guide.js'] : []), 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
+  const guide = guideFiles({ guides: loaded.guides, codes: loaded.codes?.guides, names: new Set([...schedule.flatMap((s) => [s.name, ...splitArtists(s.name)]), ...Object.keys(artists)]), day1: (ev.days || ev.tryout?.days)?.[0]?.date });
+  const CORE_JS = ['i18n.js', 'keyboard.js', 'glyph.js', ...(guide ? ['guide.js'] : []), 'app.js', 'embed.js', 'map.js', 'a2hs.js', 'pwa.js', 'offline.js', 'glass.js'];
   const files = ['./', 'styles.css', 'data.js', ...CORE_JS, 'manifest.webmanifest'];
   const copy = (rel, name) => {
     fs.mkdirSync(path.dirname(path.join(site, name)), { recursive: true });
@@ -778,6 +779,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     body.trimEnd(),
     `<script>\n${dataJS('artifact', imgURI)}</script>`,
     `<script>\n${read(path.join(CORE, 'i18n.js'))}</script>`,
+    `<script>\n${read(path.join(CORE, 'keyboard.js'))}</script>`,
     `<script>\n${app}</script>`,
     hasMap ? `<script>\n${read(path.join(CORE, 'map.js'))}</script>` : '',
     `<script>\n${read(path.join(CORE, 'glass.js'))}</script>`,

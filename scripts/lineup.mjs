@@ -12,6 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, loadEvent, validate, lineupId, tryoutTimes, splitArtists } from './validate.mjs';
+import { seqFor } from './lib/codes.mjs';
+import { writeCodes } from './codes.mjs';
 
 const UA = 'chiparashi-festival-planner/1.0 (+https://chiparashi.tw/)';
 const LABELS = { FACEBOOK: 'facebook', INSTAGRAM: 'instagram', YOUTUBE: 'youtube', X: 'x', TWITTER: 'x', OFFICIAL: 'official' };
@@ -112,7 +114,8 @@ const sameAct = (a, b) => {
   return !!x && (x === y || (y.includes(x) && x.length >= (/^[a-z0-9]+$/.test(x) ? 4 : 2)));
 };
 const performersOf = (name) => splitArtists(name).flatMap((n) => n.split(/\s+presents\s+/i));
-export function syncTryout(rows, acts, { days, stages }, slots) {
+// codes: data/codes.json. An act that comes back gets its old number, a new one a number nobody ever had.
+export function syncTryout(rows, acts, { days, stages }, slots, codes = null) {
   const live = new Set(acts.map((a) => lineupId(a.page)));
   const out = rows.map((r) => {
     const { lineup, ...rest } = r;
@@ -135,16 +138,17 @@ export function syncTryout(rows, acts, { days, stages }, slots) {
       else { row.name = row.name.replace(was, a.name); row.lineup = [].concat(row.lineup ?? [], id); }
       continue;
     }
-    const seq = Math.max(-1, ...out.map((r) => r.seq)) + 1;
     const latin = id.normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const taken = (x) => out.some((r) => r.id === `act-${x}`);
+    const own = latin && !taken(latin) ? `act-${latin}` : '';
+    const seq = seqFor(codes, own, out.map((r) => r.seq));
     const count = (day, stage) => out.filter((r) => r.day === day && r.stage === stage);
     const free = (day, stage) => { const used = new Set(count(day, stage).map((r) => r.n)); return slots(day, stage).map((_, i) => i + 1).find((n) => !used.has(n)); };
     const spot = days.flatMap((_, d) => stages.map((s) => ({ day: d + 1, stage: s.id })))
       .filter((p) => !slots || free(p.day, p.stage))
       .sort((p, q) => count(p.day, p.stage).length - count(q.day, q.stage).length)[0];
     if (!spot) throw new Error(`示範排法沒有空的時段放「${a.name}」：在 event.json 的 tryout.stages 加一個舞台`);
-    out.push({ id: `act-${latin && !taken(latin) ? latin : `a${seq}`}`, seq, ...spot, n: slots ? free(spot.day, spot.stage) : Math.max(0, ...count(spot.day, spot.stage).map((r) => r.n)) + 1, lineup: id });
+    out.push({ id: own || `act-a${seq}`, seq, ...spot, n: slots ? free(spot.day, spot.stage) : Math.max(0, ...count(spot.day, spot.stage).map((r) => r.n)) + 1, lineup: id });
     news.placed.push(a.name);
   }
   const gone = out.filter((r) => !r.name && !r.lineup);
@@ -185,7 +189,7 @@ async function main() {
     ev.dataDate = today();
     fs.writeFileSync(evFile, `${JSON.stringify(ev, null, 2)}\n`);
     if (ev.tryout) {
-      const t = syncTryout(loaded.tryout, acts, ev.tryout, tryoutTimes(ev.tryout)?.slots);
+      const t = syncTryout(loaded.tryout, acts, ev.tryout, tryoutTimes(ev.tryout)?.slots, loaded.codes);
       fs.writeFileSync(path.join(dir, 'data', 'tryout.json'), `[\n${t.rows.map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n]\n`);
       if (t.placed.length) console.log(`示範排法排進 ${t.placed.length} 組：${t.placed.join('、')}`);
       if (t.linked.length) console.log(`示範排法本來就有、現在官網也有了（看一下對不對）：${t.linked.join('、')}`);
@@ -198,6 +202,7 @@ async function main() {
         console.log(`artists.json 改用官網的寫法：${t.renames.map(([a, b]) => `${a} → ${b}`).join('、')}`);
       }
     }
+    writeCodes(slug);
     const report = validate(loadEvent(slug));
     report.errors.forEach((m) => console.log(`  ✗ ${m}`));
     report.warnings.forEach((m) => console.log(`  ! ${m}`));

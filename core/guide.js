@@ -28,6 +28,32 @@
     app().refreshGuides(); // under this screen, so nobody sees the rows change
   }
   const entry = (id) => DATA.list.find((g) => g.id === id);
+  // For the backup link: two characters per guide, in the order of the object above ('' when nothing): its
+  // permanent number (data/codes.json) × 16 + steps listened to, in base 62. Room for 240 guides and 15 steps.
+  const ABC = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const toToken = () => Object.keys(heardAll()).map(entry).filter((g) => g && heard(g)).map((g) => {
+    const v = g.code * 16 + heard(g);
+    return ABC[Math.floor(v / 62)] + ABC[v % 62];
+  }).join('');
+  // Adds what a link holds. Never less than what is here, and what was listened to here stays the latest. False: nothing new.
+  function addToken(token) {
+    const here = heardAll();
+    const from = {};
+    (token.match(/../g) || []).forEach((x) => {
+      const v = ABC.indexOf(x[0]) * 62 + ABC.indexOf(x[1]);
+      const g = DATA.list.find((y) => y.code === v >> 4);
+      const n = g && Math.min(v % 16, total(g));
+      if (n) from[g.id] = n;
+    });
+    if (!Object.keys(from).some((id) => from[id] > (here[id] || 0))) return false;
+    const all = { ...from, ...here };
+    Object.keys(all).forEach((id) => { all[id] = Math.max(from[id] || 0, here[id] || 0); });
+    const latest = Object.keys(here).filter((id) => !(id in from));
+    const order = [...Object.keys(from), ...latest];
+    app().store.set(KEY(), JSON.stringify(Object.fromEntries(order.map((id) => [id, all[id]]))));
+    app().refreshGuides();
+    return true;
+  }
   const finished = (g) => heard(g) >= total(g);
   const listening = () => Object.keys(heardAll()).reverse().map(entry).filter((g) => g && heard(g) && !finished(g)); // the latest first
   const of = (name) => DATA.list.find((g) => g.name === name);
@@ -285,7 +311,7 @@
   const from = (o = {}) => Object.assign(at, { back: o.back || null, opener: o.opener || null, list: !!o.list });
   document.addEventListener('DOMContentLoaded', reopen); // app.js has run by then
   window.FP_GUIDE = {
-    of, label, button, featured,
+    of, label, button, featured, toToken, addToken,
     count: DATA.list.length,
     open(id, o) { from(o); openGuide(id); },
     openList(o) { from({ ...o, list: true }); appear(); show('list'); },

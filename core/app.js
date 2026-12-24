@@ -218,20 +218,39 @@
   }
   const conflictCount = () => DAY_NUMS.reduce((n, d) => n + clusters(d).filter((c) => c.length > 1 && clusterInfo(c).clashing.length).length, 0);
 
-  /* ---------- backup link (#p1-…): a bit per show, at the show's permanent seq ---------- */
-  function encodePicks(set) {
-    let n = 0n;
-    SHOWS.forEach((s) => { if (set.has(s.id)) n |= 1n << BigInt(s.seq); });
-    return 'p1-' + n.toString(36);
+  /* ---------- backup link: #p2-<picks>-<guides>-<check>, as in #p2-7w4g7y8-037v-LxL ---------- */
+  // picks: a bit per show at its permanent seq, in base 36. guides: how far each guide was listened to (core/guide.js),
+  // 0 for none. check: three characters over the event and both, so a link that lost or changed a character, or that
+  // belongs to another event, restores nothing. Links made before 2026-12-25 are #p1-<picks>, without a check.
+  // The numbers never change or move to another act: scripts/lib/codes.mjs.
+  const B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  function checkOf(body) {
+    let h = 0x811c9dc5; // FNV-1a
+    for (const ch of `${EVT.slug}:${body}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+    return B62[h % 62] + B62[Math.floor(h / 62) % 62] + B62[Math.floor(h / 3844) % 62];
   }
-  function decodeToken(tok) {
-    const m = /^p1-([0-9a-z]+)$/.exec(tok || '');
-    if (!m || !hasBigInt) return null;
+  const guideToken = () => window.FP_GUIDE?.toToken() || '';
+  function backupToken() {
     let n = 0n;
-    for (const ch of m[1]) n = n * 36n + BigInt(parseInt(ch, 36));
-    const out = new Set();
-    SHOWS.forEach((s) => { if ((n >> BigInt(s.seq)) & 1n) out.add(s.id); });
-    return out;
+    SHOWS.forEach((s) => { if (picks.has(s.id)) n |= 1n << BigInt(s.seq); });
+    const body = `${n.toString(36)}-${guideToken() || '0'}`;
+    return `p2-${body}-${checkOf(body)}`;
+  }
+  // { picks, guides } of a link or the text around it; null when it is not whole, not this event's, or holds nothing.
+  // Everything is read before anything is stored.
+  function readToken(text) {
+    const src = String(text || '').slice(0, 5000);
+    const host = (EVT.urls.site || '').replace(new RegExp(`${EVT.slug}/$`), '');
+    const other = host && src.includes(host) && src.split(host)[1].split(/[/?#\s]/)[0]; // an old link says whose it is only here
+    if (!hasBigInt || (other && other !== EVT.slug)) return null;
+    const m = /(?:^|[#\s])p2-([0-9a-z]{1,200})-([0-9A-Za-z]{1,600})-([0-9A-Za-z]{3})(?![0-9A-Za-z-])/.exec(src);
+    const old = m ? null : /(?:^|[#\s])p1-([0-9a-z]{1,200})(?![0-9A-Za-z-])/.exec(src);
+    if (m ? checkOf(`${m[1]}-${m[2]}`) !== m[3] : !old) return null;
+    let n = 0n;
+    for (const ch of (m || old)[1]) n = n * 36n + BigInt(parseInt(ch, 36));
+    const set = new Set(SHOWS.filter((s) => (n >> BigInt(s.seq)) & 1n).map((s) => s.id));
+    const guides = window.FP_GUIDE && m && m[2] !== '0' ? m[2] : '';
+    return set.size || guides ? { picks: set, guides } : null;
   }
   const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
   // On the website the link points back to this page; inside a Claude artifact, to the artifact.
@@ -595,7 +614,7 @@
     }
     const actions = [];
     const backup = hasBigInt && !(TBC && EVT.mode === 'artifact'); // a preview has no page a link could go back to
-    if (picks.size && backup) actions.push(`<button type="button" class="pill-btn" id="backupBtn">${t('複製備份連結')}</button>`);
+    if ((picks.size || guideToken()) && backup) actions.push(`<button type="button" class="pill-btn" id="backupBtn">${t('複製備份連結')}</button>`);
     if (backup) actions.push(`<button type="button" class="pill-btn quiet" id="importBtn">${t('從備份連結還原')}</button>`);
     if (picks.size) actions.push(`<button type="button" class="pill-btn quiet" id="clearBtn">${t('清除所有選取')}</button>`);
     out.push(`<div class="keep">${SIMPLE ? `<h2>${t('備份')}</h2>` : ''}<p class="sync" id="syncNote" data-state="${sync.state}">${esc(sync.text)}</p>${actions.length ? `<div class="keep-actions">${actions.join('')}</div>` : ''}</div>`);
@@ -667,7 +686,7 @@
     }
     const bk = e.target.closest('#backupBtn');
     if (bk) {
-      copyText(`${backupBase()}#${encodePicks(picks)}`, bk, t('已複製備份連結，貼到備忘錄存著'), t('複製備份連結'), t('打開這個連結就能還原目前選好的演出。'));
+      copyText(`${backupBase()}#${backupToken()}`, bk, t('已複製備份連結，貼到備忘錄存著'), t('複製備份連結'), guideToken() ? t('打開這個連結就能還原目前選好的演出，和入坑指南聽到哪裡。') : t('打開這個連結就能還原目前選好的演出。'));
       return;
     }
     const im = e.target.closest('#importBtn');
@@ -969,13 +988,6 @@
   }
   const sp = $('sp');
   const spScrim = $('spScrim');
-  // The search field sits at the bottom: keep it above the on-screen keyboard.
-  const vv = window.visualViewport;
-  function updateKeyboard() {
-    const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
-    root.style.setProperty('--kb', `${Math.round(kb)}px`);
-  }
-  if (vv) { vv.addEventListener('resize', updateKeyboard); vv.addEventListener('scroll', updateKeyboard); }
   function openSearch() {
     sp.hidden = false;
     spScrim.hidden = false;
@@ -1149,12 +1161,13 @@
     toast(t('就決定去 {name}，撞到的改成備選', { name: w.label }));
   }
 
-  function openLinkSheet(set) {
-    pendingLink = set;
+  function openLinkSheet(link) {
+    pendingLink = link;
+    const set = link.picks;
     const perDay = DAY_NUMS.map((n) => t('{day} {n} 組', { day: DAYS[n].label, n: [...set].filter((id) => BYID.get(id).day === n).length })).join(listSep);
     sheet.innerHTML = `<div class="grab"></div>
       <h2 id="sheetTitle">${t('連結裡有選好的演出')}</h2>
-      <p class="sub">${t('連結帶了 {n} 組（{days}），你目前選了 {mine} 組。要換成連結裡的嗎？', { n: set.size, days: perDay, mine: picks.size })}</p>
+      <p class="sub">${t('連結帶了 {n} 組（{days}），你目前選了 {mine} 組。要換成連結裡的嗎？', { n: set.size, days: perDay, mine: picks.size })}${link.guides ? t('入坑指南聽到哪裡也會一起帶過來。') : ''}</p>
       <div class="sheet-actions">
         <button type="button" class="ghost" data-act="close">${t('保留目前的')}</button>
         <button type="button" class="primary" data-act="use-link">${t('換成連結的')}</button>
@@ -1162,12 +1175,22 @@
     openSheet();
   }
 
+  // A sheet, not a toast: 可以離線用了 comes at the same moment and would take its place.
+  function openBrokenLink() {
+    sheet.innerHTML = `<div class="grab"></div>
+      <h2 id="sheetTitle">${t('沒有還原')}</h2>
+      <p class="sub">${BROKEN()}</p>
+      <div class="sheet-actions"><button type="button" class="primary" data-act="close">${t('知道了')}</button></div>`;
+    openSheet();
+  }
+  const BROKEN = () => t('這個連結不完整，或不是這個活動的，所以沒有還原，原本的都還在。請重新複製整段備份連結再貼一次。');
+
   // Paste a backup link — also how picks move from Safari into the home-screen app, or from the artifact to the website.
   function openImportSheet(opener) {
     sheet.innerHTML = `<div class="grab"></div>
       <h2 id="sheetTitle">${t('從備份連結還原')}</h2>
       <p class="sub">${t('把之前複製的備份連結貼在下面。網站和 Claude artifact 版的連結都可以。')}</p>
-      <textarea id="importText" rows="3" placeholder="https://…#p1-…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <textarea id="importText" rows="3" placeholder="https://…#p2-…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
       <p class="sheet-err" id="importErr" hidden></p>
       <div class="sheet-actions">
         <button type="button" class="ghost" data-act="close">${t('取消')}</button>
@@ -1177,23 +1200,31 @@
     $('importText').focus();
   }
   function runImport() {
-    const m = /(?:^|[#\s])(p1-[0-9a-z]+)/.exec(($('importText').value || '').trim());
-    const set = m ? decodeToken(m[1]) : null;
+    const link = readToken($('importText').value);
     const errEl = $('importErr');
-    if (!set || !set.size) {
-      errEl.textContent = t('讀不到選好的演出。請貼整段備份連結，結尾會是「#p1-」加一串英數字。');
+    if (!link) {
+      errEl.textContent = BROKEN();
       errEl.hidden = false;
       return;
     }
     closeSheet();
-    if (sameSet(set, picks)) { toast(t('跟目前選的一樣，不用還原')); return; }
-    if (!picks.size) {
+    if (!restore(link)) toast(t('跟目前的一樣，不用還原'));
+  }
+  // Takes what a link holds, or asks first when it would replace other picks. Guides are only ever added to. False:
+  // everything in it is here already. commitAt: see the link in the address, below.
+  function restore(link, commitAt) {
+    const set = link.picks;
+    if (set.size && picks.size && !sameSet(set, picks)) { openLinkSheet(link); return true; }
+    const n = picks.size ? 0 : set.size;
+    if (n) {
       set.forEach((id) => picks.add(id));
-      commit();
-      toast(t('已從連結還原 {n} 組', { n: set.size }));
-    } else {
-      openLinkSheet(set);
+      commit(commitAt);
     }
+    const guides = !!link.guides && window.FP_GUIDE.addToken(link.guides);
+    if (!n && !guides) return false;
+    if (guides && !n && state.view === 'mine') renderMine(); // 複製備份連結 may be new
+    toast(n && guides ? t('已從連結還原 {n} 組和入坑指南的紀錄', { n }) : n ? t('已從連結還原 {n} 組', { n }) : t('已還原入坑指南的紀錄'));
+    return true;
   }
 
   function openAboutSheet(opener) {
@@ -1283,11 +1314,12 @@
     else if (act === 'privacy') openPrivacySheet();
     else if (act.startsWith('ob-') && ob && ob.steps[ob.i].act) ob.steps[ob.i].act(act, b);
     else if (act === 'use-link' && pendingLink) {
-      const set = pendingLink;
+      const { picks: set, guides } = pendingLink;
       closeSheet();
       picks.clear();
       set.forEach((id) => picks.add(id));
       commit();
+      if (guides) window.FP_GUIDE.addToken(guides);
       toast(t('已換成連結裡的 {n} 組', { n: set.size }));
     }
   });
@@ -1819,23 +1851,16 @@
     requestAnimationFrame(() => requestAnimationFrame(() => locateShow(showLink[1])));
     if (EVT.mode !== 'artifact') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* keep the hash */ } }
   }
-  // A backup link (#p1-…) restores picks. Each link is handled once per browser.
+  // A backup link (#p2-…, or an old #p1-…) restores picks. Each link is handled once per browser.
   const tok = showLink ? '' : (location.hash || '').slice(1);
   if (tok && tok !== store.get(KEY_SEEN)) {
-    const set = decodeToken(tok);
-    if (set && set.size) {
+    const link = /^p[12]-/.test(tok) ? readToken(tok) : null;
+    if (/^p2-/.test(tok) && !link) openBrokenLink();
+    if (link) {
       store.set(KEY_SEEN, tok);
-      if (!sameSet(set, picks)) {
-        if (!picks.size) {
-          // Empty browser (new device, cleared data): take the link, but stamp it old
-          // so a newer copy saved in the account (artifact) still wins.
-          set.forEach((id) => picks.add(id));
-          commit(1);
-          toast(t('已從連結還原 {n} 組', { n: set.size }));
-        } else {
-          openLinkSheet(set);
-        }
-      }
+      // Empty browser (new device, cleared data): the picks are stamped old (1), so a newer copy saved in the account
+      // (artifact) still wins.
+      restore(link, 1);
     }
   }
   // First visit: the walkthrough, after the add-ons (pwa.js) have added their steps. Not over a backup link's

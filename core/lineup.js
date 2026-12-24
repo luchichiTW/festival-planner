@@ -288,12 +288,5 @@
       if (!shown) empty.textContent = t('找不到「{q}」。試試別的寫法，或用英文名。', { q: search.value.trim() });
     });
     search.addEventListener('keydown', (e) => { if (e.key === 'Enter') search.blur(); });
-    // iOS keeps a fixed bar under the keyboard: lift it by the keyboard's height while typing.
-    const vv = window.visualViewport;
-    if (vv) {
-      const lift = () => root.style.setProperty('--kb', `${Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop))}px`);
-      vv.addEventListener('resize', lift);
-      vv.addEventListener('scroll', lift);
-    }
   }
 })();

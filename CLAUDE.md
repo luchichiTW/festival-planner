@@ -21,6 +21,7 @@ node scripts/find-embeds.mjs <slug>     # 幫還沒有試聽的藝人查 Apple M
 node scripts/og.mjs <slug>              # 畫分享預覽圖（1200×630）→ assets/og.png
 node scripts/og.mjs site                # 畫首頁與 /privacy/ 的分享預覽圖 → site/og.png（新增活動或換圖示時要跑）
 node scripts/board.mjs <slug>           # 畫手機上的時間表（淺色、深色）→ assets/board-light.webp、board-dark.webp（陣容頁上方卡片用）
+node scripts/codes.mjs <slug> --write   # 給新的演出和指南備份連結用的永久編號；--check 檢查給過的有沒有被改
 node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官方陣容頁比對，--write 才寫入 data/lineup.json（有 tryout 時也寫 data/tryout.json）
 ```
 
@@ -36,6 +37,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `core/lineup.js`、`core/lineup.css` | `"status": "lineup"` 的陣容頁：上方說明卡、英文、深淺色、點一下或長按打開的卡片（最下面一排官方連結）、每組的「想看」與底部的想看數、陣容長了才出現的底部搜尋（頁首與卡片沿用 styles.css） |
 | `core/i18n.js` | 英文介面字串：鍵是 `core/` 裡寫的中文（含 `{變數}`），`t()` 在英文模式回傳英文 |
 | `core/glyph.js` | 藝人連結的單色圖示（IG、Facebook、X、官網、串流平台），排團工具的卡片（`features.simple` 時只放圖示，名稱給螢幕閱讀器）和陣容頁的卡片共用 |
+| `core/keyboard.js` | 手機鍵盤打開後剩多少畫面，排團工具和陣容頁共用：`--kb`（要往上移多少）、`--seen`（看得到的高度）、`.kb-low`（手機橫放、空間很小）。新增會跳出鍵盤的欄位時用這幾個值定位，字級至少 16px（不然 iOS 會放大整頁） |
 | `core/embed.js` | 卡片內試聽（Spotify、Apple Music、YouTube、Podcast、街聲），打開卡片才載入、離線不顯示 |
 | `core/guide.js`、`core/guide.css` | 認識演出者：一組一份、一步一步聽的指南，全螢幕（封面 → 一個畫面一首歌 → 「你現在認識〇〇了」）。活動有 `data/guides.json` 才會放進網站；單檔版和英文版沒有（內容只有中文） |
 | `core/map.js` | 場地圖：縮放、拖曳、舞台熱區（接下來的演出、步行導航）；官方圖直接從官網載入，打開地圖時自動留在那支手機，沒網路也能看；沒有圖時是官網連結和各舞台的導航 |
@@ -77,7 +79,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 ```
 
 - `id`：`d<第幾天>-<小寫代號>`，固定不變。主辦方改時間或舞台時只改時間欄位，`id` 不動，大家已選的團才不會掉。
-- `seq`：永久序號，備份連結（`#p1-…`）用它記錄選了哪幾團。**不能改、不能重用**；新增的演出用目前最大值＋1。
+- `seq`：永久序號，備份連結用它記錄選了哪幾團。**不能改、不能重用**，取消的組用過的也不行；下一個可用的號碼看 `data/codes.json`（見「備份連結的編號」）。
 - `day` 對應 `event.json` 的 `days`（從 1 開始）；`stage` 對應 `stages[].id`。
 - `en` 官方英文名，`note` 講座標題（有 `note` 的是講座，整個名稱當成一位演出者），可選的 `alias` 是搜尋用的其他拼法。
 - 名稱裡的 ` ft. ` 和 ` × ` 會被拆成多位演出者，各自對應 `artists.json`。
@@ -105,6 +107,14 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 **資料來源要合法**：網站的條款或 robots.txt 標明不能用（禁止引用、AI 使用或程式讀取）就不用，沒有標示的可以用。只拿事實，用自己的話寫，附來源連結。Spotify 和 YouTube 只用官方給程式用的查詢，不讀網頁。程式讀別人的網站一律走 `scripts/lib/sources.mjs`：先看清單和 robots.txt，老實說自己是程式，不假裝成瀏覽器。被擋就換來源，不繞過去。完整規則在 `.claude/skills/artist-guide` 的「來源」。
 
 每個活動的 `CLAUDE.md` 都要寫進資料規則（時間表轉檔、簡介兩個來源、沒有就留空、平台連結只放驗證過的藝人頁、不寫的內容、要記錄的事），範例見 `events/vagabond2026/CLAUDE.md`。
+
+### 備份連結的編號（`data/codes.json`）
+
+- 連結長這樣：`#p2-<選好的演出>-<指南>-<檢查碼>`，例如 `#p2-7w4g7y8-037v-LxL`。裡面只有編號，所以給過的編號永遠屬於那個 `id`：不能改、不能刪、不能給別人，那一組取消了也一樣。同一組回來用原本的編號。
+- `codes.json` 記下給過的每個編號：`shows`（演出 `id` → `seq`）和 `guides`（指南 `id` → 編號）。演出和指南的 `id` 發布後也不能改。順序、名稱、舞台、時間可以隨便改。
+- 新加的演出或指南：`node scripts/codes.mjs <slug> --write` 會給新的編號（`lineup.mjs --write` 會自動做）。不要手動改這個檔案。
+- 擋錯的地方有三個：`validate`（缺編號、對不上、重複、用到取消的組的編號，都不能建置）、`npm test`（`node scripts/codes.mjs --check`，和上一個 commit、上一次發版比，少了或變了就不過）、hook `.claude/hooks/backup-codes.mjs`（改完資料當場檢查）。
+- 檢查碼算進活動代號：漏字、改到字、別的活動的連結都不會還原，原本選好的也不會動。舊的 `#p1-…`（沒有檢查碼）照樣能用。
 
 ### 認識演出者（`data/guides.json`）
 

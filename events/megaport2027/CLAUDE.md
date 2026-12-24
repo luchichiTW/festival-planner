@@ -43,7 +43,7 @@
 ## 每天更新
 
 1. `node scripts/lineup.mjs megaport2027`：沒有變動就結束。
-2. 有新增或改動：`node scripts/lineup.mjs megaport2027 --write`（新的組 `added` 記今天，並排進示範排法），新的組照上面的規則寫簡介，`node scripts/validate.mjs megaport2027`、`npm test`。
+2. 有新增或改動：`node scripts/lineup.mjs megaport2027 --write`（新的組 `added` 記今天，並排進示範排法，備份連結的編號記進 `data/codes.json`；手動加的組要自己跑 `node scripts/codes.mjs megaport2027 --write`），新的組照上面的規則寫簡介，`node scripts/validate.mjs megaport2027`、`npm test`。
 3. 做預覽給 Chi 看，Chi 說發版才部署（只換內容，部署後跟 chiparashi session 回報）。
 
 ## 分享預覽圖
@@ -52,7 +52,7 @@
 
 ## 時間表公布後
 
-1. 照 `events/megaport2026/` 的做法轉時間表（資料規則見 [megaport2026 的 CLAUDE.md](../megaport2026/CLAUDE.md)），放進 `data/schedule.json`，每一場的 `id`、`seq` 沿用 `data/tryout.json`（大家先選好的團靠它留著）；簡介沿用這裡的規則，不改回照貼官方原文。
+1. 照 `events/megaport2026/` 的做法轉時間表（資料規則見 [megaport2026 的 CLAUDE.md](../megaport2026/CLAUDE.md)），放進 `data/schedule.json`，每一場的 `id`、`seq` 沿用 `data/tryout.json`（新的場次從 `data/codes.json` 沒用過的號碼接下去，再跑 `node scripts/codes.mjs megaport2027 --write`）（大家先選好的團靠它留著）；簡介沿用這裡的規則，不改回照貼官方原文。
 2. `event.json` 補 `days`（`start` 至少比第一場早 10 分鐘，舞台名稱下緣有一小段漸層）、`stages`、`subtitle` 等，拿掉 `status`、`tryout`、`urls.lineup`。`data/lineup.json` 和 `data/tryout.json` 留著：大家在陣容頁標的「想看」要靠它換成選好的團，`node scripts/validate.mjs megaport2027` 會列出對不上場次的組，在那一場加 `"lineup": "<id>"`。
 3. 「陣容」分頁跟著 `tryout` 一起消失，不改成別的分頁。場地圖和官方時間表原圖照根目錄 CLAUDE.md 的「官方圖不存進來」：`data/venue.json` 的 `images` 填官網上的圖片網址，`links` 填官網那幾頁（寫法照 megaport2026），底部列多一個圓鈕，打開直接是場地圖，下面切換其他張，打開過一次就留在手機，沒網路也能看。放之前再讀一次官網，看有沒有寫圖片不能用；隱私權頁同時補上：打開地圖會連到大港官網，並把圖存在這支手機。官方公布前不放。
 4. 分享預覽圖換成 2027 真正的時間表，拿掉「示意」那行；標題改成「大港開唱 2027 時間表・排團工具」。
