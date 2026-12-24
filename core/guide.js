@@ -100,7 +100,7 @@
   function done(g) {
     const show = app().showOf(g.name);
     const on = show && app().picked(show.id);
-    main.innerHTML = `<div class="gd-in gd-done"><h2>你現在認識<br>${esc(g.name)}&nbsp;了</h2>
+    main.innerHTML = `<div class="gd-in gd-done"><h2>你現在認識<br>${esc(g.name)}${/[a-z0-9]$/i.test(g.name) ? '&nbsp;' : ''}了</h2>
       ${show ? `<p class="gd-one">${on ? '已經在「我的」裡了。' : window.FP_EVENT.tryout ? '加入我的，時間公布後就知道有沒有撞場。' : '加入我的，就知道有沒有撞場。'}</p>
       <button type="button" class="gd-pick${on ? ' on' : ''}" data-gd="pick">${on ? '移除' : '加入我的'}</button>` : ''}
       ${g.more.length ? `<h3>其他作品</h3><div class="gd-next">${g.more.map((m) => { const body = `<b>${esc(m.title)}</b><small>${esc([m.kind, m.note].filter(Boolean).join('，'))}</small>`; return m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${body}</a>` : `<div>${body}</div>`; }).join('')}</div>` : ''}

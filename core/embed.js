@@ -61,6 +61,7 @@
     if (!frame) return;
     const now = frame.className;
     box.style.minHeight = '';
+    if (keys.length < 2) return; // nothing to switch to, and the one player may change height when the phone is turned
     const tall = Math.max(0, ...keys.map((k) => { frame.className = `emb-frame emb-${k}`; return box.offsetHeight; }));
     frame.className = now;
     box.style.minHeight = tall ? `${tall}px` : '';

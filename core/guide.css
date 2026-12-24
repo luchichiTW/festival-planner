@@ -88,7 +88,7 @@ body:has(.gd:not([hidden])) .toast { z-index: 46; bottom: calc(var(--dock-gap) +
   .gd-step { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-content: start; }
   .gd-song { grid-area: 1 / 1 / 4 / 2; }
   .gd-player { margin-top: 0; }
-  .gd-player .emb-spotifyAlbum iframe { height: min(352px, calc(100vh - 130px)); }
+  .gd-player .emb-spotifyAlbum iframe { height: 152px; } /* Spotify draws nothing between 152 and 352 */
   .gd-prog, .gd-head, .gd-listen { grid-column: 2; }
   .gd-head h2 { font-size: 22px; line-height: 28px; }
   .gd-listen h3 { margin-top: 16px; }
