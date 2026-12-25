@@ -66,9 +66,3 @@
 2. 改 `event.json` 的 `dataDate` 與 `sourceNote` 的日期。
 3. `node scripts/validate.mjs vagabond2026`、`npm test`。
 4. 記進 `CHANGELOG.md`，部署。已安裝的 PWA 會在下次打開或切回來時換上新版。
-
-## 待辦
-
-- 補簡介（活動前一週再查一次）：上方「沒有可靠簡介」的名單。
-- 交通資訊：等官網更新。
-- 活動結束後（11/8 之後）：頁面保留成唯讀紀錄。
