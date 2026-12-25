@@ -561,6 +561,7 @@ test('?try (a lineup page’s 用〇〇試玩): a past festival to try — nothi
   assert.equal((await page.eval(readOnboard)).dots, 2, 'the walkthrough, without the add-to-home-screen card');
   assert.equal(await page.eval(`document.querySelectorAll('#grid .block.ended, #grid .block.playing, .nowline').length`), 0, 'nothing has ended yet');
   assert.equal(await page.eval('location.search'), '?try', 'kept for a reload');
+  assert.equal(await page.eval(`document.getElementById('topSub').textContent.includes('已結束')`), false, 'nor does the header say so');
   await closePage(page);
 });
 
@@ -1285,7 +1286,7 @@ test('no redundant cues on things that are obviously tappable (no 前往, no arr
   await page.until(() => document.getElementById('aboutBtn'));
   await page.tap('#aboutBtn');
   const about = await page.eval(() => [...document.querySelectorAll('.about-links a b')].map((b) => b.textContent + getComputedStyle(b, '::after').content));
-  assert.deepEqual(about, ['原始碼none', 'CLAUDE.mdnone', '原始 artifactnone']);
+  assert.deepEqual(about, ['用 Claude 做你自己的排團工具none', '原始碼none', 'CLAUDE.mdnone', '原始 artifactnone']);
   await closePage(page);
   await main.close();
 });
@@ -1417,7 +1418,7 @@ test('a short upright screen: a one-line header (date only, place in 關於) wit
   await closed.eval('document.fonts.ready');
   const short = await closed.eval(look);
   assert.ok(short.header <= 40, `header ${short.header}px`);
-  assert.deepEqual(short.lines, ['2026.11.07–08'], 'the date only');
+  assert.deepEqual(short.lines, ['2026.11.07–08已結束'], 'the date only');
   assert.equal(short.board, short.header, 'the board right under it');
   assert.deepEqual(short.tap, [true, true], 'the smaller buttons still take a 44-point tap');
   assert.deepEqual(await closed.eval(CLIPPED), [], 'nothing clipped');
@@ -1425,11 +1426,11 @@ test('a short upright screen: a one-line header (date only, place in 關於) wit
   await closed.until(() => document.getElementById('aboutBtn'));
   await closed.tap('#aboutBtn');
   await closed.until(() => document.querySelector('.about-when'));
-  assert.equal(await closed.eval(`document.querySelector('.about-when').textContent`), '2026.11.07–08・臺南觀夕平臺大草皮', 'the place is in 關於');
+  assert.equal(await closed.eval(`document.querySelector('.about-when').textContent`), '2026.11.07–08・臺南觀夕平臺大草皮・已結束', 'the place is in 關於');
   await closePage(closed);
   const tall = await open(`${main.base}/${SLUG}/`, { width: 402, height: 874 });
   const t = await tall.eval(look);
-  assert.deepEqual([t.header, t.lines], [64, ['2026.11.07–08', '臺南觀夕平臺大草皮']], 'a tall phone keeps both lines');
+  assert.deepEqual([t.header, t.lines], [64, ['2026.11.07–08已結束', '臺南觀夕平臺大草皮']], 'a tall phone keeps both lines');
   await closePage(tall);
   await main.close();
 });
@@ -1603,26 +1604,28 @@ test('controls live at the bottom: day tabs, 我的 and search in the dock; head
   await main.close();
 });
 
-test('浪人祭 header: the year leaves the wordmark; date over place on its right, whole at 390 and 320 px, in Chinese and English', { skip: SKIP }, async () => {
-  const main = await origin();
+test('浪人祭 header: the year leaves the wordmark; date and 已結束 over place on its right, 已結束 in the place’s line at 320 px, in Chinese and English', { skip: SKIP }, async () => {
   for (const [width, lang] of [[390, 'zh'], [320, 'zh'], [320, 'en']]) {
+    const main = await origin(); // its own for each: a language already stored stays
     const page = await open(`${main.base}/${SLUG}/`, { width, seed: { [`fp:${SLUG}:lang`]: lang } });
     await page.eval('document.fonts.ready');
     const h = await page.eval(() => {
-      const ls = [...document.querySelectorAll('#topSub .ts-l')];
-      const r = ls.map((l) => l.getBoundingClientRect());
+      const ls = [...document.querySelectorAll('#topSub .ts-l')].filter((l) => getComputedStyle(l).display !== 'none');
       const sub = document.querySelector('.wordmark small');
       const wm = document.querySelector('.wordmark').getBoundingClientRect();
+      const top = document.getElementById('topSub').getBoundingClientRect();
       return {
-        lines: ls.map((l) => l.textContent), stacked: r.length === 2 && r[0].bottom <= r[1].top + 1,
-        year: sub ? getComputedStyle(sub).display : 'none', rightOfWordmark: r.every((x) => x.left >= wm.right),
-        whole: ls.every((l) => l.scrollWidth <= l.clientWidth + 1) && r[0].height < 20,
+        lines: ls.map((l) => l.innerText.split('\n')).flat(), rows: Math.round(top.height / 18),
+        year: sub ? getComputedStyle(sub).display : 'none', rightOfWordmark: ls.every((l) => l.getBoundingClientRect().left >= wm.right),
+        whole: ls.every((l) => l.scrollWidth <= l.clientWidth + 1),
       };
     });
-    assert.deepEqual(h, { lines: ['2026.11.07–08', '臺南觀夕平臺大草皮'], stacked: true, year: 'none', rightOfWordmark: true, whole: true }, `${width}px ${lang}`);
+    const over = lang === 'en' ? 'Ended' : '已結束';
+    const lines = width === 320 ? ['2026.11.07–08', over] : [`2026.11.07–08${over}`, '臺南觀夕平臺大草皮'];
+    assert.deepEqual(h, { lines, rows: 2, year: 'none', rightOfWordmark: true, whole: true }, `${width}px ${lang}`);
     await closePage(page);
+    await main.close();
   }
-  await main.close();
 });
 
 // Each timetable name or talk title as lines, with what reads badly: a last line of one character, an English word
@@ -2030,7 +2033,7 @@ test('without JavaScript: the timetable, an artist page and the Claude page read
     // No empty board and no tab bar; the text timetable, the features and the questions are there to read.
     assert.deepEqual(app, { nojs: true, list: 'block', rows: schedule.length, board: 'none', faq: 3, dock: 'none' });
     assert.deepEqual(await page.eval(NOJS_CLIPPED), [], `timetable at ${width}px`);
-    for (const p of [`artists/${artists['拍謝少年'].slug}/`, 'claude/']) {
+    for (const p of [`artists/${artists['拍謝少年'].slug}/`]) {
       await page.goto(`${main.base}/${SLUG}/${p}`);
       assert.ok(await page.eval(`document.querySelector('h1').textContent.length > 0 && getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)'`), p);
       assert.deepEqual(await page.eval(NOJS_CLIPPED), [], `${p} at ${width}px`);

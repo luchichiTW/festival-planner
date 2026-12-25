@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadEvent, validate } from '../scripts/validate.mjs';
-import { build, readSiteConfig, SITE_GUIDE } from '../scripts/build.mjs';
+import { build, buildEvent, readSiteConfig, SITE_GUIDE } from '../scripts/build.mjs';
 import { strip, unescapeHtml } from '../scripts/lib/html.mjs';
 import { claudePrompt } from '../scripts/lib/pages.mjs';
 import { ROOT } from '../scripts/validate.mjs';
@@ -19,18 +19,22 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 
 let out;
 let site;
+let stillOn; // the same event before it was over (no "ended")
 before(() => {
   out = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-pages-'));
   process.env.FP_BUILD = 'pages-test';
   try { build(SLUG, { out, artifactOut: out + '-art' }); } finally { delete process.env.FP_BUILD; }
   site = path.join(out, SLUG);
+  stillOn = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-pages-on-'));
+  const { ended, ...event } = EV;
+  buildEvent({ ...loadEvent(SLUG), event }, { out: stillOn, artifactOut: stillOn + '-art' });
 });
-after(() => { fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(out + '-art', { recursive: true, force: true }); });
+after(() => { for (const d of [stillOn, stillOn + '-art']) fs.rmSync(d, { recursive: true, force: true }); fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(out + '-art', { recursive: true, force: true }); });
 const read = (rel) => fs.readFileSync(path.join(site, rel), 'utf8');
 const jsonLd = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const meta = (html, attr, key) => new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`).exec(html)?.[1];
 const link = (html, rel) => new RegExp(`<link rel="${rel}"[^>]* href="([^"]*)"`).exec(html)?.[1];
-const pages = () => ['', 'claude/', ...withData.map(([, a]) => `artists/${a.slug}/`)];
+const pages = () => ['', ...withData.map(([, a]) => `artists/${a.slug}/`)];
 
 test('validate: pages need the organizer, the venue and a unique web name for every artist with data', () => {
   const base = () => clone(loadEvent(SLUG));
@@ -140,13 +144,14 @@ test('sitemap lists every page with the data date; headers point each page to it
   assert.deepEqual(locs.sort(), pages().map((p) => BASE + p).sort());
   assert.ok([...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every((m) => m[1] === EV.dataDate));
   const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
-  for (const rule of [`/${SLUG}/`, `/${SLUG}/claude/`, `/${SLUG}/artists/*`]) {
+  for (const rule of [`/${SLUG}/`, `/${SLUG}/artists/*`]) {
     assert.match(headers, new RegExp(`^${rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n  Link: <index\\.md>; rel="alternate"; type="text/markdown"$`, 'm'), rule);
   }
 });
 
 test('the Claude page: a prompt to copy, the single file and CLAUDE.md on GitHub, and the data as JSON', () => {
-  const html = read('claude/index.html');
+  // Until the event is over it has a Claude page of its own.
+  const html = fs.readFileSync(path.join(stillOn, SLUG, 'claude/index.html'), 'utf8');
   assert.match(html, /<pre id="prompt"/, 'a prompt to copy, shown in full');
   assert.match(html, /<pre id="promptEn"[^>]*lang="en"/, 'and the same in English');
   assert.ok(html.includes(`https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/${SLUG}/artifact/index.html`));
@@ -160,6 +165,38 @@ test('the Claude page: a prompt to copy, the single file and CLAUDE.md on GitHub
   assert.match(html, /lang="en"/, 'an English summary for readers who do not read Chinese');
 });
 
+test('an event that is over (event.json "ended") says so on every page, and its Claude page goes to the site-wide one', () => {
+  assert.equal(EV.ended, true);
+  for (const p of pages()) {
+    for (const f of ['index.html', 'index.md']) assert.ok(read(p + f).includes(`${EV.name} 已結束。`), p + f);
+    assert.doesNotMatch(read(`${p}index.html`), /href="(\.\.\/)*claude\/"/, `${p}: no link to its own Claude page`);
+    assert.ok(read(`${p}index.html`).includes('href="/claude/"'), `${p}: to the site's`);
+  }
+  assert.match(meta(read('index.html'), 'name', 'description'), /已結束/);
+  assert.ok(read('index.md').includes(`用 Claude 做你自己的：${SITE_GUIDE}`));
+  assert.equal(fs.existsSync(path.join(site, 'claude')), false);
+  const rules = (dir) => fs.readFileSync(path.join(dir, '_redirects'), 'utf8').trim().split('\n');
+  assert.deepEqual(rules(out), [
+    `/${SLUG} /${SLUG}/ 301`,
+    `/${SLUG}/claude /claude/ 301`, `/${SLUG}/claude/ /claude/ 301`, `/${SLUG}/claude/index.md /claude/index.md 301`,
+  ]);
+  // While it is on: nothing says it is over, and its Claude page is there, in the sitemap and the headers.
+  const on = (f) => fs.readFileSync(path.join(stillOn, SLUG, f), 'utf8');
+  assert.doesNotMatch(on('index.html'), /已結束/);
+  assert.ok(on('sitemap.xml').includes(`${BASE}claude/`));
+  assert.match(fs.readFileSync(path.join(stillOn, '_headers'), 'utf8'), new RegExp(`^/${SLUG}/claude/$`, 'm'));
+  assert.deepEqual(rules(stillOn), [`/${SLUG} /${SLUG}/ 301`]);
+});
+
+test('validate: "ended" only once the last day is over', () => {
+  const e = clone(loadEvent(SLUG));
+  e.event.days.at(-1).date = '2999-01-01';
+  assert.ok(validate(e).errors.some((x) => /最後一天過了才能寫 ended/.test(x)));
+  const no = clone(loadEvent(SLUG));
+  no.event.ended = false;
+  assert.ok(validate(no).errors.some((x) => /ended/.test(x)));
+});
+
 test('events without features.pages build no extra pages', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-nopages-'));
   process.env.FP_BUILD = 'nopages';
@@ -169,10 +206,10 @@ test('events without features.pages build no extra pages', () => {
   fs.rmSync(tmp + '-art', { recursive: true, force: true });
 });
 
-test('the README carries the prompt of the site-wide /claude/ page; the event page keeps its own', () => {
+test('the README carries the prompt of the site-wide /claude/ page; an event that is not over keeps its own', () => {
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   const example = loadEvent(readSiteConfig().claudeExample).event;
   assert.ok(readme.includes(claudePrompt(example, SITE_GUIDE)), 'README prompt matches /claude/; update README.md when the prompt or site/site.json claudeExample changes');
   assert.ok(readme.includes(`都在 ${SITE_GUIDE} 。`));
-  assert.ok(read('claude/index.html').includes(claudePrompt(EV).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), '/vagabond2026/claude/ unchanged');
+  assert.ok(fs.readFileSync(path.join(stillOn, SLUG, 'claude/index.html'), 'utf8').includes(claudePrompt(EV).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), '/vagabond2026/claude/ unchanged');
 });

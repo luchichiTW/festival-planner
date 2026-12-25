@@ -110,6 +110,13 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .wordmark small:empty { display: none; }
 .top-sub .ts-l { display: block; }
 .top-sub .ts-l:first-child { white-space: nowrap; }
+.ts-ended::before { content: "・"; }
+/* The narrowest phones: 已結束 under the date, in the place's line (the place is in 關於). */
+@media (max-width: 350px) {
+  .ts-ended { display: block; }
+  .ts-ended::before { content: none; }
+  .top-sub .ts-l:has(.ts-ended) + .ts-l { display: none; }
+}
 /* ---------- 03 next-up bar (festival days only) ---------- */
 .next { display: flex; flex-direction: column; gap: 6px; }
 .nx {

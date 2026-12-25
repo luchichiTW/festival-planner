@@ -295,6 +295,12 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
   }
   // Announced by name only: one page that says the details are on the way (see CLAUDE.md, "status": "tba").
   if (ev.status !== undefined && !['tba', 'lineup'].includes(ev.status)) err(`event.json: status 只能是 "tba"（還沒公布陣容與時間表）、"lineup"（陣容公布了、時間表還沒），或不寫`);
+  // Over: the pages say so and the event's own Claude page goes to the site's /claude/. Never while it is still on.
+  if (ev.ended !== undefined) {
+    const last = ev.days?.at(-1)?.date;
+    if (ev.ended !== true) err('event.json: ended（活動已結束）只能寫 true，還沒結束就不寫');
+    else if (!last || last >= new Intl.DateTimeFormat('en-CA', { timeZone: ev.timezone || 'Asia/Taipei' }).format(new Date())) err('event.json: 最後一天過了才能寫 ended');
+  }
   const tk = ev.ticket;
   if (tk && !(HEX.test(tk.light || '') && HEX.test(tk.dark || '') && tk.stripe?.length > 1 && tk.stripe.every((c) => HEX.test(c)))) {
     err('event.json: ticket（首頁票券的顏色）要有 light、dark 和至少兩色的 stripe，都是 #RRGGBB');

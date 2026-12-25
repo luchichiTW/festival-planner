@@ -99,7 +99,9 @@ export function makePages({ ev, og, schedule, artists, site, out, pageCSS, guide
   const showsOf = (name) => schedule.filter((s) => people(s).includes(name)).sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
   const dataDate = ymd(ev.dataDate);
   const official = ev.organizer?.url || ev.urls.official;
-  const sourceLine = `時間表取自${ev.shortName}官方公告（${dataDate}）。演出異動以主辦方現場公告為準。`;
+  // Over (event.json "ended"): every page says so, and making your own is the site's /claude/, not the event's page.
+  const guide = ev.ended ? new URL('/claude/', base).href : `${base}claude/`;
+  const sourceLine = `${ev.ended ? `${ev.name} 已結束。` : ''}時間表取自${ev.shortName}官方公告（${dataDate}）。演出異動以主辦方現場公告為準。`;
   const repo = ev.urls.repo || 'https://github.com/luchichiTW/festival-planner';
   const pages = []; // { path, title } for the sitemap
 
@@ -183,17 +185,17 @@ export function makePages({ ev, og, schedule, artists, site, out, pageCSS, guide
       '  </div>',
     ].join('\n')),
     staticAbout(guides),
-    `  <p><a href="claude/">用 Claude 做你自己的排團工具</a>・<a href="${PRIVACY_PATH}">隱私說明</a>・<a href="${esc(official)}">${esc(ev.shortName)}官方網站</a></p>`,
+    `  <p><a href="${ev.ended ? '/claude/' : 'claude/'}">用 Claude 做你自己的排團工具</a>・<a href="${PRIVACY_PATH}">隱私說明</a>・<a href="${esc(official)}">${esc(ev.shortName)}官方網站</a></p>`,
     '</section>',
     '<!-- /static -->',
   ].join('\n');
   const appTitle = `${ev.name} 排團工具：時間表、選團、撞團抽籤`;
-  const appDesc = `${ev.name}（${ev.subtitle}）排團工具：${schedule.length} 場演出的時間表與藝人介紹，選想看的團、撞團抽籤。離線可用、免註冊、不蒐集個資。`;
+  const appDesc = `${ev.name}（${ev.subtitle}${ev.ended ? '，已結束' : ''}）排團工具：${schedule.length} 場演出的時間表與藝人介紹，選想看的團、撞團抽籤。離線可用、免註冊、不蒐集個資。`;
   const appHead = head('', appTitle, appDesc, [webPage('', appTitle, appDesc, { about: { '@id': festId } }), festival(true), webAppJsonLd({ name: `${ev.name} 排團工具`, url: base, lang: ev.lang }), faqJsonLd(guides)]);
   const appMd = [
     `# ${ev.name} 時間表`, '',
     `${ev.subtitle}。${sourceLine}`, '',
-    `- 排團工具：${base}`, `- 官方網站：${official}`, ...(ev.urls.tickets ? [`- 售票：${ev.urls.tickets}`] : []), `- 用 Claude 做你自己的：${base}claude/`, '',
+    `- 排團工具：${base}`, `- 官方網站：${official}`, ...(ev.urls.tickets ? [`- 售票：${ev.urls.tickets}`] : []), `- 用 Claude 做你自己的：${guide}`, '',
     ...ev.days.flatMap((d, i) => [
       `## ${dayLabel(d)}`, '',
       ...ev.stages.filter((st) => schedule.some((s) => s.day === i + 1 && s.stage === st.id)).flatMap((st) => [
@@ -230,7 +232,7 @@ ${themeBoot}
 <main class="pg">
 ${body}
 </main>
-<footer class="pg-foot"><p>${esc(sourceLine)}</p><p><a href="${up}">打開排團工具</a>・<a href="${up}claude/">用 Claude 做你自己的</a>・<a href="${PRIVACY_PATH}">隱私說明</a>・<a href="${esc(official)}">官方網站</a></p></footer>
+<footer class="pg-foot"><p>${esc(sourceLine)}</p><p><a href="${up}">打開排團工具</a>・<a href="${ev.ended ? '/claude/' : `${up}claude/`}">用 Claude 做你自己的</a>・<a href="${PRIVACY_PATH}">隱私說明</a>・<a href="${esc(official)}">官方網站</a></p></footer>
 </body>
 </html>
 `;
@@ -277,8 +279,8 @@ ${body}
     pages.push({ path: p });
   }
 
-  /* ---------- make your own with Claude ---------- */
-  {
+  /* ---------- make your own with Claude (once the event is over, its address goes to the site's: writeRouting) ---------- */
+  if (!ev.ended) {
     const p = 'claude/';
     const prompt = claudePrompt(ev);
     const promptEn = claudePromptEn(ev);

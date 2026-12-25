@@ -196,6 +196,7 @@ window.FP_I18N = {
     '已換成連結裡的 {n} 組': 'Switched to the link’s {n} sets',
     '{sub} 沒辦法自動複製，請長按下面的文字全選後複製。': '{sub} Couldn’t copy automatically — press and hold the text below to copy it.',
     // about
+    '替別的音樂祭做一份': 'For another festival',
     '原始碼': 'Source code',
     '這個活動的資料與設定': 'This event’s data and settings',
     '交給 Claude 照做的步驟與資料規則': 'Steps and data rules to hand to Claude',

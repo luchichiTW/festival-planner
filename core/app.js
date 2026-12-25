@@ -1244,13 +1244,14 @@
     const repo = EVT.urls.repo;
     const ev = `events/${EVT.slug}`;
     const links = repo ? [
+      ...(EVT.ended && EVT.about ? [['/claude/', t('用 Claude 做你自己的排團工具'), t('替別的音樂祭做一份')]] : []),
       [`${repo}/tree/main/${ev}`, t('原始碼'), t('這個活動的資料與設定')],
       [`${repo}/blob/main/${ev}/CLAUDE.md`, 'CLAUDE.md', t('交給 Claude 照做的步驟與資料規則')],
       [`${repo}/blob/main/${ev}/artifact/index.html`, t('原始 artifact'), t('單一 HTML，貼給 Claude 發成你自己的')],
     ] : [];
     sheet.innerHTML = `<div class="grab"></div>
       <h2 id="sheetTitle">${t('關於・自己做一個')}</h2>
-      ${EVT.header ? `<p class="sub about-when">${esc(EVT.header.date)}・${esc(EVT.header.place)}</p>` : ''}
+      ${EVT.header ? `<p class="sub about-when">${esc(EVT.header.date)}・${esc(EVT.header.place)}${EVT.ended && !TRYING ? `・${t('已結束')}` : ''}</p>` : ''}
       <p class="sub">${esc(t('{name} 排團工具。', { name: own(EVT, 'name') }))}${esc(sourceNote)}</p>
       ${links.length ? `<p class="about-p">${t('程式和資料都公開在 GitHub。照著活動資料夾裡的 CLAUDE.md，就能做出你自己的音樂祭版本。')}</p>
       <div class="about-links">${links.map(([href, label, sub]) => `<a href="${esc(href)}" target="_blank" rel="noopener"><b>${esc(label)}</b><span>${esc(sub)}</span></a>`).join('')}</div>` : ''}
@@ -1898,6 +1899,7 @@
     if (!EVT.header) $('topSub').textContent = subtitle; // two-line header: no official English for the place, so it stays
     dayBtns.forEach((b, i) => { const d = DAYS[DAY_NUMS[i]]; if (SIMPLE) b.querySelector('b').textContent = `${d.date} ${d.dow}`; else b.querySelector('.tab-sub').textContent = `${d.dow} ${d.date}`; });
   }
+  if (TRYING) $('endedMark')?.remove(); // tried out as before the festival
   if ($('langBtn')) window.FP_LANG_SWITCH($('langBtn'), lang, t, (to) => { store.set(KEY_LANG, to); location.reload(); });
   renderGrid();
   setView(state.view);

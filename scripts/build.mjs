@@ -101,7 +101,7 @@ function clientConfig(ev, build, mode, guides) {
     languages: ev.languages || ['zh'], wordmark: ev.wordmark,
     subtitle: ev.subtitle || '', subtitleEn: ev.subtitleEn, subtitleJa: ev.subtitleJa, header: ev.header, dataDate: ev.dataDate, sourceNote: ev.sourceNote, sourceNoteEn: ev.sourceNoteEn, sourceNoteJa: ev.sourceNoteJa,
     days: ev.days, stages: ev.stages.map(({ id, name, short, en, shortEn, long }) => ({ id, name, short, en, shortEn, long })),
-    features: ev.features || {}, lottery: ev.lottery, urls: ev.urls || {}, onboardExample: ev.onboardExample, build, mode,
+    features: ev.features || {}, lottery: ev.lottery, urls: ev.urls || {}, onboardExample: ev.onboardExample, ended: ev.ended, build, mode,
     // The sample layout ("tryout"): the page's own words for it.
     tryout: ev.tryout ? { stagesFrom: ev.tryout.stagesFrom, disclaimerEn: UNOFFICIAL.en, disclaimerJa: speaks(ev, 'ja') ? UNOFFICIAL.ja : undefined } : undefined,
     // Safari's 加入主畫面 steps as pictures, next to the page (website only: the single file never asks to install).
@@ -152,12 +152,15 @@ function writeRouting(out) {
   // /<slug> → /<slug>/ (relative links and the service worker scope need the slash).
   const built = fs.readdirSync(out, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(out, d.name, 'index.html'))).map((d) => d.name).sort();
-  fs.writeFileSync(path.join(out, '_redirects'), built.map((s) => `/${s} /${s}/ 301`).join('\n') + '\n');
+  const has = (s, f) => fs.existsSync(path.join(out, s, f));
+  // An event that is over has its own pages but no Claude page (event.json "ended"): the old address goes to the site's.
+  const moved = built.filter((s) => has(s, 'sitemap.xml') && !has(s, 'claude/index.html'))
+    .flatMap((s) => [`/${s}/claude /claude/ 301`, `/${s}/claude/ /claude/ 301`, `/${s}/claude/index.md /claude/index.md 301`]);
+  fs.writeFileSync(path.join(out, '_redirects'), [...built.map((s) => `/${s} /${s}/ 301`), ...moved].join('\n') + '\n');
   // Each page that has a Markdown copy says so in its response headers too: the lineup page, and the planner with its
   // own pages (features.pages) for each of them.
-  const has = (s, f) => fs.existsSync(path.join(out, s, f));
   const headerRules = built.filter((s) => has(s, 'index.md'))
-    .flatMap((s) => [`/${s}/`, ...(has(s, 'sitemap.xml') ? [`/${s}/claude/`, `/${s}/artists/*`] : [])])
+    .flatMap((s) => [`/${s}/`, ...(has(s, 'sitemap.xml') ? [...(has(s, 'claude/index.html') ? [`/${s}/claude/`] : []), `/${s}/artists/*`] : [])])
     .map((r) => `${r}\n  Link: <index.md>; rel="alternate"; type="text/markdown"`);
   mergeHeaders(out, headerRules, (p) => !SITE_HEADER_PATHS.includes(p));
 }
@@ -672,7 +675,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
     lang: ev.lang, title: esc(ev.name), description: esc(ev.description || ev.name), build: esc(build),
     // event.json "header": the year moves from beside the wordmark to the right, as two lines (date over place).
     wordmark: esc(ev.wordmark?.text || ev.shortName), wordmarkSub: ev.header ? '' : esc(ev.wordmark?.sub || ''),
-    subtitle: ev.header ? `<span class="ts-l">${esc(ev.header.date)}</span><span class="ts-l">${esc(ev.header.place)}</span>` : esc(ev.subtitle || ''), dayTabs: dayTabs(ev),
+    subtitle: ev.header ? `<span class="ts-l">${esc(ev.header.date)}${ev.ended ? '<span class="ts-ended" id="endedMark" data-i18n>已結束</span>' : ''}</span><span class="ts-l">${esc(ev.header.place)}</span>` : esc(ev.subtitle || ''), dayTabs: dayTabs(ev),
     // The sample layout's times are made up: search engines run the script that draws them, so the boxes they are drawn
     // into ask not to be quoted in search results. In the HTML from the start, not added by script.
     unquoted: ev.tryout ? ' data-nosnippet' : '',

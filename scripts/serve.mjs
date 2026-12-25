@@ -30,6 +30,13 @@ function headerRules(root) {
   return rules;
 }
 
+// _redirects, as Cloudflare reads it: "from to code" lines, exact paths.
+function redirectRules(root) {
+  const file = path.join(root, '_redirects');
+  if (!fs.existsSync(file)) return new Map();
+  return new Map(fs.readFileSync(file, 'utf8').split('\n').map((l) => l.trim().split(/\s+/)).filter((r) => r.length === 3).map(([from, to, code]) => [from, [Number(code), to]]));
+}
+
 export function serve({ root = path.join(ROOT, 'dist'), port = 8787, log = false } = {}) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -38,6 +45,8 @@ export function serve({ root = path.join(ROOT, 'dist'), port = 8787, log = false
     const file = path.join(root, rel);
     if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
     const redirect = (code, to) => { res.writeHead(code, { location: to + url.search }); res.end(); };
+    const rule = redirectRules(root).get(rel);
+    if (rule) return redirect(...rule);
     if (rel.endsWith('/index.html')) return redirect(307, rel.slice(0, -'index.html'.length));
     let target = file;
     let st = fs.existsSync(target) ? fs.statSync(target) : null;

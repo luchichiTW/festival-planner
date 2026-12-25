@@ -95,7 +95,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 其他選用欄位：`en`（官方英文名，`lineup.json` 沒有時才寫）、`bioEn`、`bioJa`（簡介的英文、日文；日文沒有就顯示英文，再沒有就是中文）、`embeds`（試聽 ID：整個藝人或專輯用 `spotify`、`appleMusic`；單首推薦曲用 `spotifyTrack`、`appleMusicSong`（`<專輯 ID>?i=<歌曲 ID>`）、`youtube`（影片）；另有 `spotifyPodcast`、`streetvoice`。一個平台只放一個播放器，事件要開 `features.embeds`）、`picks`（每個試聽的推薦說明：`title`、`why`、`sources`，只留在 repo 給人審，不會進網頁）、`members`（一個演出底下的演出者，各自是 `artists.json` 的鍵）、`social`（只在官方社群公布、官網還沒有頁面的組：官方貼文標的帳號，種類同 `lineup.json` 的 `links`；官網有了就以 `lineup.json` 為準）。
 
-`event.json` 的選用設定：`languages`（`["zh", "en"]` 時出現 EN／中 切換，英文名放 `nameEn`、`subtitleEn`、`sourceNoteEn`、舞台 `en`、演出 `en`；`["zh", "en", "ja"]` 時是地球圖示，點了用手機自己的選單選，日文放 `subtitleJa`、`sourceNoteJa`，沒寫的用英文；日文頁的表演者用英文名、舞台用中文名，都沒有自己翻）、`features`（`embeds`、`map`、`pages`、`homePath`：從主畫面打開時網址顯示成 `/<slug>/home/`，一支手機第一次從主畫面打開是 `/<slug>/home/first/`（在背景載入的不算，例如切到背景時換新版），匿名流量統計就能把主畫面、瀏覽器和有幾支手機分開算；手機只在 localStorage 存 `fp:<slug>:home-counted`，不送出、不用 cookie、不產生識別碼；`/home/`、`/home/first/` 都是同一頁，canonical 照舊；`simple`：畫面只留必要的資訊，時間表一格只有開始時間和名稱，結束時間、連結點開卡片才看，陣容和「我的」是一列一組的清單，撞場在「我的」點一列就選，樣式放活動自己的 `css`）、`organizer`（主辦單位 `name`、`url`）、`venue`（場地 `name`、`locality`、`region`、`country`）、`ogImage`（分享預覽圖，PNG，1200×630 或同比例的整數倍；`scripts/og.mjs` 產生 `og.png`，也可以放自己做的圖，網站上沿用檔名；陣容頁有設就用它，沒設用圖示）、`urls.official`、`urls.tickets`、`lottery`（抽籤彩蛋：`favorite` 那一場一定抽中）、`rules`（`minBioSources`、`minBioChars`，預設 2 與 40；`picks: true` 時每個試聽都要有 `picks` 說明，而且同一組藝人每個平台放不同首）、`css`（活動專屬的少量樣式，例如字標漸層）。
+`event.json` 的選用設定：`ended`（活動結束後寫 `true`，見「活動結束後」）、`languages`（`["zh", "en"]` 時出現 EN／中 切換，英文名放 `nameEn`、`subtitleEn`、`sourceNoteEn`、舞台 `en`、演出 `en`；`["zh", "en", "ja"]` 時是地球圖示，點了用手機自己的選單選，日文放 `subtitleJa`、`sourceNoteJa`，沒寫的用英文；日文頁的表演者用英文名、舞台用中文名，都沒有自己翻）、`features`（`embeds`、`map`、`pages`、`homePath`：從主畫面打開時網址顯示成 `/<slug>/home/`，一支手機第一次從主畫面打開是 `/<slug>/home/first/`（在背景載入的不算，例如切到背景時換新版），匿名流量統計就能把主畫面、瀏覽器和有幾支手機分開算；手機只在 localStorage 存 `fp:<slug>:home-counted`，不送出、不用 cookie、不產生識別碼；`/home/`、`/home/first/` 都是同一頁，canonical 照舊；`simple`：畫面只留必要的資訊，時間表一格只有開始時間和名稱，結束時間、連結點開卡片才看，陣容和「我的」是一列一組的清單，撞場在「我的」點一列就選，樣式放活動自己的 `css`）、`organizer`（主辦單位 `name`、`url`）、`venue`（場地 `name`、`locality`、`region`、`country`）、`ogImage`（分享預覽圖，PNG，1200×630 或同比例的整數倍；`scripts/og.mjs` 產生 `og.png`，也可以放自己做的圖，網站上沿用檔名；陣容頁有設就用它，沒設用圖示）、`urls.official`、`urls.tickets`、`lottery`（抽籤彩蛋：`favorite` 那一場一定抽中）、`rules`（`minBioSources`、`minBioChars`，預設 2 與 40；`picks: true` 時每個試聽都要有 `picks` 說明，而且同一組藝人每個平台放不同首）、`css`（活動專屬的少量樣式，例如字標漸層）。
 
 `validate.mjs` 會擋：ID／seq 重複、時間格式、同舞台時間重疊、超出當天時段、未知舞台、簡介少於兩個不同網站的來源（Last.fm 不算）、不是藝人頁格式的平台連結、活動代號開頭和別的活動相同、來源是標明不能用的網站。
 
@@ -215,13 +215,22 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 - 陣容頁標過的「想看」第一次打開時加進「我的」。選好的團記著 `tbc`：時間表公布後團會留著，示範撞團的選擇和抽籤結果不留。所以 **`tryout.json` 的 `id` 和 `seq` 之後要原樣搬進 `schedule.json`**（`act-…` 的 id 可以用），`tryout.json` 留著讓 validate 檢查。
 - `node scripts/lineup.mjs <slug> --write` 會把新的組排到最短的那一欄最後面（有 `timesFrom` 時是那一欄第一個空的時段，全部排滿會停下來要求加舞台）；已經在的不動。原本只在社群公布的組，官網有了會自動接上（輸出會列出來，看一下對不對）。
 
+## 活動結束後（`"ended": true`）
+
+活動頁不刪，網址留著。最後一天過了，在 `event.json` 加 `"ended": true`（validate 會擋太早寫的），記進 `CHANGELOG.md`，再部署那個活動：
+
+- 頁首日期旁標「已結束」（`?try` 不標）；「關於・自己做一個」、文字版時間表、藝人頁、`index.md` 和描述也寫已結束。
+- 不再產生活動自己的 `claude/`：舊網址用 `_redirects` 301 轉到 `/claude/`，活動的 sitemap 不列它，頁面上的連結都改連 `/claude/`。
+- 時間表、選好的演出、備份連結和離線照舊。
+- 首頁票券和 `llms.txt` 看日期，自己會變成已結束，不用設定。
+
 ## 不用 JavaScript 也讀得到的頁面（`features.pages`）
 
 工具本身是 JavaScript 畫出來的，只抓 HTML、不執行程式的讀者（搜尋引擎、連結預覽、螢幕閱讀器、幫人查資料的 AI 工具）會看到空殼。開了 `features.pages`，build 會多產生：
 
 - 工具頁裡的文字版時間表（`#static`）。頁面送出時 `<html class="nojs">`，第一個 script 就拿掉它，所以用工具的人只看到互動版；不執行程式的讀者看到這份清單。時間表下方有一行資料來源與日期，以及「演出異動以主辦方現場公告為準」。
 - 每位有簡介或平台連結的藝人一頁：`artists/<slug>/`，有演出時間（連回工具上那一團：`#show-<id>`）、介紹與來源、推薦曲目、平台連結。開頁不載入任何播放器。
-- `claude/`：用 Claude 做自己版本的說明、可複製的提示（跟 README 同一段，`pages.test.mjs` 會比對）、單檔與資料 JSON（`data/schedule.json`、`data/artists.json`）的網址。
+- `claude/`（活動結束前）：用 Claude 做自己版本的說明、可複製的提示（跟 README 同一段，`pages.test.mjs` 會比對）、單檔與資料 JSON（`data/schedule.json`、`data/artists.json`）的網址。
 - 每頁：自己的標題與描述、canonical、`og:*` 預覽、JSON-LD（`Festival` 與每場 `MusicEvent`，時間帶 `+08:00`，performer 附已驗證的連結）、一份 `index.md`（HTML 裡用 `<link rel="alternate" type="text/markdown">` 指出，`_headers` 也在回應標頭加 `Link`）。
 - `sitemap.xml`（`lastmod` 是資料日期）。
 
