@@ -286,6 +286,7 @@ window.FP_I18N = {
     '點一下表演加進「我的」，再點一次取消。': 'Tap a set to add it to your picks, tap again to remove it.',
     '長按可以看藝人介紹和試聽。': 'Press and hold for the artist intro and a preview.',
     '長按可以看藝人介紹。': 'Press and hold for the artist intro.',
+    '按 Shift + Enter 看表演者介紹': 'Press Shift + Enter for the artist intro',
     '變淡的是跟你已選時段重疊的演出。': 'Faded sets overlap one you picked.',
     '下方的「我的」列出你選的演出；撞在一起的，可以選要去哪場，或抽籤決定。': '"Picks" at the bottom lists your picks. When sets clash, choose one or let a draw decide.',
     '活動當天會標出現在時間和下一場。': 'On the day, it marks the time now and what\'s next.',

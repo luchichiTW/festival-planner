@@ -166,12 +166,13 @@
     lpCard.hidden = false;
     lpCard.scrollTop = 0;
     lpCard.setAttribute('tabindex', '-1');
+    if (!holding) window.FP_LAYER(); // held: once the finger is up (releaseHold)
     lpCard.focus({ preventScroll: true });
   }
   function releaseHold() {
     if (!lpHold) return;
     lpHold = false;
-    setTimeout(() => { lpBackdrop.style.pointerEvents = ''; lpCard.style.pointerEvents = ''; }, 80);
+    setTimeout(() => { lpBackdrop.style.pointerEvents = ''; lpCard.style.pointerEvents = ''; window.FP_LAYER(); }, 80);
   }
   document.addEventListener('pointerup', releaseHold, true);
   document.addEventListener('pointercancel', releaseHold, true);
@@ -187,6 +188,7 @@
       lpCard.hidden = true;
       lpCard.innerHTML = '';
       root.classList.remove('lu-locked');
+      window.FP_LAYER();
       const back = lpOpener;
       if (!back || !document.contains(back)) return;
       if (byPointer) {

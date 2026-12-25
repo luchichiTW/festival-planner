@@ -3633,7 +3633,7 @@ test('入坑指南 at the top of 陣容: the guide being listened to, and one no
   const root = path.join(tmp, 'guide-rows');
   release2027(root, 'e2e-gr', 'gr');
   const edge = await edgeOf(root);
-  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true, seed: TRY_SEEN });
   try {
     const rows = () => page.eval(() => [...document.querySelectorAll('.gd-row')].map((r) => ({ id: r.querySelector('[data-guide]').dataset.guide, note: r.querySelector('small').textContent, button: r.querySelector('.gd-open').textContent })));
     const list = await page.eval(() => window.FP_GUIDES.list.map((g) => ({ id: g.id, n: g.steps.length ?? g.steps, unsure: !!g.unsure })));
@@ -3717,7 +3717,7 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
   const root = path.join(tmp, 'guide');
   release2027(root, 'e2e-gd', 'gd');
   const edge = await edgeOf(root);
-  const page = await open(edge.url, { ua: UA.iphone, standalone: true });
+  const page = await open(edge.url, { ua: UA.iphone, standalone: true, seed: TRY_SEEN });
   try {
     const click = (sel) => page.eval((q) => { const e = document.querySelector(q); if (!e) throw new Error(`no ${q}`); e.click(); }, sel);
     const text = (sel) => page.eval((q) => document.querySelector(q)?.textContent.trim(), sel);
@@ -4087,4 +4087,229 @@ test('認識演出者: tapping 下一步 again and again never leaves the guide,
     assert.equal(await where(), 'gone');
     await closePage(page);
   } finally { await edge.close(); }
+});
+
+/* ---------------- with a keyboard only ---------------- */
+const KEYS = { Tab: 9, Enter: 13, Escape: 27, ' ': 32 };
+async function press(page, key, { shift = false, times = 1 } = {}) {
+  const k = { key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: KEYS[key], modifiers: shift ? 8 : 0 };
+  for (let i = 0; i < times; i++) {
+    await page.send('Input.dispatchKeyEvent', { type: 'keyDown', ...k, ...(key === 'Enter' ? { text: '\r' } : key === ' ' ? { text: ' ' } : {}) });
+    await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
+  }
+}
+// Tab (or Shift+Tab) until the focus is on the selector.
+async function tabTo(page, sel, { shift = false, max = 200 } = {}) {
+  for (let i = 0; i < max; i++) {
+    if (await page.eval((q) => document.activeElement.matches(q), sel)) return;
+    await press(page, 'Tab', { shift });
+  }
+  assert.fail(`Tab never reached ${sel}`);
+}
+// Tab all the way round, forwards and backwards: what had the focus outside the layer (the end of the page is the browser's own).
+async function strays(page, layer) {
+  const out = new Set();
+  const inside = new Set();
+  for (const shift of [false, true]) {
+    for (let i = 0; i < 40; i++) {
+      await press(page, 'Tab', { shift });
+      const at = await page.eval((q) => { const a = document.activeElement; const name = a.id || a.className || a.tagName; return a === document.body || a === document.documentElement ? null : [!!a.closest(q), String(name)]; }, layer);
+      if (at) (at[0] ? inside : out).add(at[1]);
+    }
+  }
+  assert.ok(inside.size, `something in ${layer} takes the focus`);
+  return [...out];
+}
+const shownLayer = (id) => `!document.getElementById('${id}').hidden`;
+const goneLayer = (id) => `document.getElementById('${id}').hidden`;
+const focusOn = (page) => page.eval(() => { const a = document.activeElement; return a.closest('[data-id]')?.dataset.id || a.id || a.className || a.tagName; });
+
+test('keyboard only: the card opens from the timetable with Shift+Enter, Tab stays in it, and closing goes back to the same set', { skip: SKIP }, async () => {
+  const main = await origin();
+  const page = await open(`${main.base}/${SLUG}/`, { width: 1100, height: 800, mobile: false });
+  await page.send('Network.setBlockedURLs', { urls: PLAYER_HOSTS });
+  await tabTo(page, '.block');
+  assert.match(await page.eval(`document.getElementById('toast').textContent`), /Shift \+ Enter/, 'the keys are said when the keyboard gets there');
+  await tabTo(page, '.block[data-id="d1-ano"]');
+  await press(page, 'Enter', { shift: true });
+  await page.until(shownLayer('lpCard'));
+  assert.equal(await page.eval(`FP.snapshot().picks.length`), 0, 'opening the card picks nothing');
+  assert.deepEqual(await strays(page, '#lpCard'), []);
+  // Pick and drop it in the card: the focus stays on the button that changed.
+  await tabTo(page, '#lpCard [data-lp-act="add"]');
+  await press(page, 'Enter');
+  assert.equal(await page.eval(`document.activeElement.dataset.lpAct`), 'remove');
+  await press(page, ' ');
+  assert.equal(await page.eval(`document.activeElement.dataset.lpAct`), 'add');
+  // The close button is seen when the keyboard reaches it, and works.
+  await tabTo(page, '#lpCard [data-lp="close"]');
+  assert.ok(await page.eval(`document.activeElement.getBoundingClientRect().height > 20`));
+  await press(page, 'Enter');
+  await page.until(goneLayer('lpCard'));
+  assert.deepEqual([await focusOn(page), await page.eval(`document.querySelector('.app').inert`), await page.eval(`document.activeElement.matches(':focus-visible')`)], ['d1-ano', false, true]);
+  // Enter alone still picks, as a tap does; Esc closes the card too.
+  await press(page, 'Enter');
+  assert.deepEqual(await page.eval(`FP.snapshot().picks`), ['d1-ano']);
+  await press(page, 'Enter', { shift: true });
+  await page.until(shownLayer('lpCard'));
+  await press(page, 'Escape');
+  await page.until(goneLayer('lpCard'));
+  assert.equal(await focusOn(page), 'd1-ano');
+
+  // 我的: a row opens its card with Enter; taken out from there, the focus goes to the tab, not to the top of the page.
+  await tabTo(page, '#tabMine');
+  await press(page, 'Enter');
+  await tabTo(page, '.item[data-id="d1-ano"]', { shift: true });
+  await press(page, 'Enter');
+  await page.until(shownLayer('lpCard'));
+  await press(page, 'Escape');
+  await page.until(goneLayer('lpCard'));
+  assert.equal(await focusOn(page), 'd1-ano');
+  await press(page, ' ');
+  await page.until(shownLayer('lpCard'));
+  await tabTo(page, '#lpCard [data-lp-act="remove"]');
+  await press(page, 'Enter');
+  await press(page, 'Escape');
+  await page.until(goneLayer('lpCard'));
+  assert.equal(await focusOn(page), 'tabMine');
+  await closePage(page);
+  await main.close();
+});
+
+test('keyboard only: search, the draw, 關於 and the links page keep Tab inside, and give the focus back', { skip: SKIP }, async () => {
+  const main = await origin();
+  const page = await open(`${main.base}/${SLUG}/`, { width: 1100, height: 800, mobile: false, seed: { [`fp:${SLUG}:picks`]: JSON.stringify({ v: 1, picks: ['d1-sunny-day-service', 'd1-ggteens'], prefs: [], t: 1 }) } });
+  await tabTo(page, '#searchBtn');
+  await press(page, 'Enter');
+  await page.until(shownLayer('sp'));
+  await page.type('ano');
+  assert.deepEqual(await strays(page, '#sp'), []);
+  await press(page, 'Escape');
+  assert.equal(await focusOn(page), 'searchBtn');
+  await press(page, 'Enter');
+  await page.type('ano');
+  await press(page, 'Enter');
+  assert.deepEqual([await page.eval(goneLayer('sp')), await focusOn(page)], [true, 'd1-ano'], 'a result: on that set');
+
+  await tabTo(page, '#mapBtn');
+  await press(page, 'Enter');
+  await page.until(() => !document.querySelector('.mv').hidden);
+  assert.deepEqual(await strays(page, '.mv'), []);
+  await press(page, 'Escape');
+  assert.equal(await focusOn(page), 'mapBtn');
+
+  await tabTo(page, '#tabMine', { shift: true });
+  await press(page, 'Enter');
+  await tabTo(page, '.draw', { shift: true });
+  await press(page, 'Enter');
+  await page.until(shownLayer('sheet'));
+  assert.deepEqual(await strays(page, '#sheet'), []);
+  await press(page, 'Escape');
+  assert.equal(await page.eval(`document.activeElement.className`), 'draw');
+  await press(page, 'Enter');
+  await press(page, 'Enter'); // 抽！
+  await page.until(() => document.activeElement.dataset.act === 'accept', { ms: 15000 });
+  await press(page, 'Enter');
+  // 我的 is drawn again: 🎲 抽 is now 重新選擇.
+  assert.deepEqual([await page.eval(goneLayer('sheet')), await page.eval(`document.activeElement.className`)], [true, 'redo']);
+  await tabTo(page, '#aboutBtn');
+  await press(page, 'Enter');
+  await page.until(shownLayer('sheet'));
+  assert.deepEqual(await strays(page, '#sheet'), []);
+  await press(page, 'Escape');
+  assert.equal(await focusOn(page), 'aboutBtn');
+  await closePage(page);
+  await main.close();
+});
+
+test('keyboard only: a stage on the map opens with Enter, on into what is next there, and back to the map button', { skip: SKIP }, async () => {
+  const { at } = await pictureServer();
+  const root = path.join(tmp, 'keys-map');
+  theirSite(root, 'e2e-keys-map', at, ['map', 'day_1']);
+  const main = await serve({ root, port: 0 });
+  try {
+    const page = await open(`http://127.0.0.1:${main.port}/${MP}/`, { time: '2026-03-21T15:00:00+08:00', width: 1100, height: 800, mobile: false });
+    await tabTo(page, '#mapBtn');
+    await press(page, 'Enter');
+    await page.until(() => document.getElementById('mvImg').naturalWidth > 0 && document.getElementById('mvPan').style.visibility !== 'hidden');
+    assert.deepEqual(await strays(page, '.mv'), []);
+    await tabTo(page, '[data-spot="SO"]');
+    await press(page, 'Enter');
+    assert.ok(await page.eval(() => !document.getElementById('mvPop').hidden && document.getElementById('mvPop').contains(document.activeElement)));
+    const id = await page.eval(`document.activeElement.dataset.go`);
+    await press(page, 'Enter');
+    assert.deepEqual([await page.eval(`document.querySelector('.mv').hidden`), await focusOn(page)], [true, id], 'on that set in the timetable');
+    await tabTo(page, '#mapBtn');
+    await press(page, 'Enter');
+    await tabTo(page, '[data-mv-close]');
+    await press(page, 'Enter');
+    assert.equal(await focusOn(page), 'mapBtn');
+    await closePage(page);
+  } finally { await main.close(); }
+});
+
+test('keyboard only, megaport2027: the walkthrough, a clash in 我的, and a guide opened from a card come back to where they started', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'keys-2027');
+  build('megaport2027', { out: root, artifactOut: `${root}-art` });
+  const main = await serve({ root, port: 0 });
+  const url = `http://127.0.0.1:${main.port}/megaport2027/`;
+  try {
+    const first = await open(url, { width: 1100, height: 800, mobile: false, onboard: true });
+    await first.until(shownLayer('sheet'));
+    assert.deepEqual(await strays(first, '#sheet'), []);
+    await closePage(first);
+
+    const sets = tryoutPlanner(loadEvent('megaport2027')).schedule;
+    const day1 = sets.filter((s) => s.day === 1);
+    const [a, b] = day1.flatMap((x) => day1.filter((y) => y.stage !== x.stage && y.start === x.start).map((y) => [x, y]))[0];
+    const page = await open(url, { width: 1100, height: 800, mobile: false, seed: { ...TRY_SEEN, 'fp:megaport2027:picks': JSON.stringify({ v: 1, picks: [a.id, b.id], prefs: [], t: 1, tbc: true }) } });
+    await page.send('Network.setBlockedURLs', { urls: PLAYER_HOSTS });
+    await tabTo(page, '#tabMine');
+    await press(page, 'Enter');
+    await tabTo(page, `.item[data-id="${b.id}"]`, { shift: true });
+    await press(page, 'Enter'); // chosen
+    assert.deepEqual([await focusOn(page), await page.eval(`document.activeElement.getAttribute('aria-checked')`)], [b.id, 'true']);
+    await press(page, 'Enter', { shift: true });
+    await page.until(shownLayer('lpCard'));
+    await press(page, 'Escape');
+    await page.until(goneLayer('lpCard'));
+    assert.deepEqual([await focusOn(page), await page.eval(`document.activeElement.getAttribute('aria-checked')`)], [b.id, 'true'], 'the choice stands');
+
+    // 陣容 → the card → its guide → back to the card → back to the act.
+    await tabTo(page, '#tabActs');
+    await press(page, 'Enter');
+    const act = await page.eval(() => [...document.querySelectorAll('.act')].find((x) => x.querySelector('b').textContent === 'Tempalay').dataset.id);
+    await tabTo(page, `.act[data-id="${act}"] .act-open`, { shift: true });
+    await press(page, 'Enter');
+    await page.until(shownLayer('lpCard'));
+    await tabTo(page, '#lpCard [data-guide]');
+    await press(page, 'Enter');
+    await page.until(() => document.querySelector('[data-gd="start"]'));
+    await page.until(goneLayer('lpCard'));
+    assert.deepEqual(await strays(page, '#gd'), []);
+    await press(page, 'Escape');
+    await page.until(shownLayer('lpCard'));
+    assert.deepEqual(await strays(page, '#lpCard'), []);
+    await press(page, 'Escape');
+    await page.until(goneLayer('lpCard'));
+    assert.equal(await focusOn(page), act);
+    await closePage(page);
+  } finally { await main.close(); }
+});
+
+test('keyboard only, the lineup page: Tab stays in the card, and closing goes back to the act', { skip: SKIP }, async () => {
+  const root = path.join(tmp, 'keys-lineup');
+  buildEvent(lineupEvent(), { out: root, artifactOut: `${root}-art` });
+  const main = await serve({ root, port: 0 });
+  try {
+    const page = await open(`http://127.0.0.1:${main.port}/megaport2027/`, { width: 1100, height: 800, mobile: false, ready: () => document.querySelectorAll('.lu-tile').length > 0 });
+    await tabTo(page, '.lu-tile[data-i="1"] .lu-open');
+    await press(page, 'Enter');
+    await page.until(shownLayer('lpCard'));
+    assert.deepEqual(await strays(page, '#lpCard'), []);
+    await press(page, 'Escape');
+    await page.until(goneLayer('lpCard'));
+    assert.equal(await page.eval(`document.activeElement.closest('.lu-tile').dataset.i`), '1');
+    await closePage(page);
+  } finally { await main.close(); }
 });

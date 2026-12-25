@@ -266,7 +266,7 @@
   }
   function appear() {
     el.hidden = false;
-    document.querySelector('.app').inert = true;
+    window.FP_LAYER();
     el.focus({ preventScroll: true });
   }
   function close(goBack) {
@@ -276,7 +276,7 @@
     main.innerHTML = ''; // and the player with it
     const { id } = at;
     at.id = null;
-    document.querySelector('.app').inert = false;
+    window.FP_LAYER();
     const { back, opener } = at;
     // The rows in 陣容 may have been drawn again meanwhile: the way in is then the row's new button, or the list's.
     const way = () => (opener && document.contains(opener) ? opener : document.querySelector(`.gd-in-acts [data-guide="${id}"]`) || document.querySelector('.gd-in-acts [data-guides]'));

@@ -317,6 +317,7 @@
         b.dataset.id = s.id;
         b.style.top = (s.start - d.start) * PX + 2 + 'px';
         b.style.height = (s.end - s.start) * PX - 4 + 'px';
+        b.setAttribute('aria-keyshortcuts', 'Shift+Enter'); // its card (see "the card from the keyboard")
         b.title = `${s.note ? s.note + '｜' : ''}${s.label}　${span(s)}`;
         b.setAttribute('aria-label', TBC ? t('{name}，暫定 {stage}，{start} 到 {end}，待公布', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }) + (hears(s) ? t('，可試聽') : '') : t('{name}，{stage}，{start} 到 {end}', { name: s.label, stage: st.short, start: fmt(s.start), end: fmt(s.end) }));
         b.innerHTML =
@@ -536,19 +537,20 @@
   /* ---------- my schedule ---------- */
   const mineIn = $('mineIn');
 
+  const OPENS = ' role="button" tabindex="0"'; // a row that opens its card, and holds no button of its own
   function itemHTML(s, opt = {}) {
     const extra = opt.choosable
       ? `<button type="button" class="choose" data-choose="${s.id}">${t('選這場')}</button>`
       : opt.chosen ? `<span class="go-tag">${t('要去')}</span>` : '';
     if (SIMPLE) {
       // opt.radio: one of a clash — 'on' (going), 'off' (not), 'open' (not decided). The whole row chooses.
-      const radio = opt.radio ? ` role="radio" tabindex="0" aria-checked="${opt.radio === 'on'}" data-${opt.radio === 'on' ? 'reopen' : 'choose'}="${s.id}"` : '';
+      const radio = opt.radio ? ` role="radio" tabindex="0" aria-keyshortcuts="Shift+Enter" aria-checked="${opt.radio === 'on'}" data-${opt.radio === 'on' ? 'reopen' : 'choose'}="${s.id}"` : OPENS;
       return `<article class="item${opt.radio === 'off' ? ' off' : ''}" data-id="${s.id}"${radio} style="--c:${s.stage.c}">
       <div class="it"><b>${fmt(s.start)}</b></div>
       <div class="im"><h3>${esc(s.label)}</h3><div class="imeta"><span class="stg">${esc(s.stage.short)}</span><span class="dur">${t('{n} 分鐘', { n: s.end - s.start })}</span></div></div>${opt.radio ? TICK : ''}
     </article>`;
     }
-    return `<article class="item${opt.choosable ? ' choosable' : ''}" data-id="${s.id}"${opt.choosable ? ` data-choose="${s.id}"` : ''} style="--c:${s.stage.c}">
+    return `<article class="item${opt.choosable ? ' choosable' : ''}" data-id="${s.id}"${opt.choosable ? ` data-choose="${s.id}"` : OPENS} style="--c:${s.stage.c}">
       <div class="it"><b>${fmt(s.start)}</b><span>${fmt(s.end)}</span>${TBC ? `<span class="it-tbc">${t('待公布')}</span>` : ''}</div>
       <div class="im">
         <div class="imeta"><span class="pill">${stageName(s.stage)}</span><span class="dur">${t('{n} 分', { n: s.end - s.start })}</span>${extra}</div>
@@ -623,8 +625,10 @@
     out.push(`<div class="keep">${SIMPLE ? `<h2>${t('備份')}</h2>` : ''}<p class="sync" id="syncNote" data-state="${sync.state}">${esc(sync.text)}</p>${actions.length ? `<div class="keep-actions">${actions.join('')}</div>` : ''}</div>`);
     out.push(`<p class="src">${esc(sourceNote)}</p>`);
     out.push(`<p class="src src-links"><button type="button" class="about-link" id="guideAgainBtn">${t('再看一次教學')}</button><button type="button" class="about-link" id="aboutBtn">${t('關於・自己做一個')}</button>${EVT.about ? `<button type="button" class="about-link" id="privacyBtn">${t('隱私說明')}</button>` : ''}</p>`);
+    const had = mineIn.contains(document.activeElement) && document.activeElement;
     mineIn.innerHTML = out.join('');
     refreshStatus();
+    if (had) focusBack(had);
   }
 
   // Festival-day status in 我的: 演出中 (with progress) and 已結束 (faded). Festival time.
@@ -716,12 +720,9 @@
   });
 
   mineIn.addEventListener('keydown', (e) => {
-    const row = e.target.closest('[role="radio"]');
-    if (!row || (e.key !== 'Enter' && e.key !== ' ')) return;
+    if (!e.target.matches('.item[tabindex]') || e.shiftKey || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
-    const { id } = row.dataset;
-    row.click();
-    mineIn.querySelector(`.item[data-id="${id}"]`)?.focus({ preventScroll: true });
+    e.target.click();
   });
 
   /* ---------- views & counts ---------- */
@@ -795,7 +796,7 @@
     if (box) box.innerHTML = guideRows(again);
   }
   // Left for another app and opened again later is opening it too: drawn again while nobody looks.
-  document.addEventListener('visibilitychange', () => { if (GUIDE && document.hidden && !document.querySelector('.app').inert) refreshGuides(true); });
+  document.addEventListener('visibilitychange', () => { if (GUIDE && document.hidden && $('gd').hidden) refreshGuides(true); });
   function renderActs() {
     if (lang !== 'zh') { $('actsDisclaimer').textContent = own(EVT.tryout, 'disclaimer'); $('actsSource').textContent = sourceNote; }
     const list = [...SHOWS].sort((a, b) => b.added.localeCompare(a.added) || a.seq - b.seq);
@@ -872,6 +873,7 @@
       if (it) {
         it.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
         flash(it);
+        focusShow(it);
         return;
       }
       setView('pick');
@@ -888,6 +890,7 @@
       behavior: reduceMotion() ? 'auto' : 'smooth',
     });
     flash(b);
+    focusShow(b);
   }
 
   // On festival days, what's playing now and what's next among the shows you're going to.
@@ -1000,6 +1003,7 @@
   function openSearch() {
     sp.hidden = false;
     spScrim.hidden = false;
+    window.FP_LAYER();
     spInput.value = '';
     runSearch();
     spInput.focus();
@@ -1009,9 +1013,11 @@
     sp.hidden = true;
     spScrim.hidden = true;
     spInput.blur();
+    window.FP_LAYER();
+    focusBack($('searchBtn'));
   }
   $('searchBtn').addEventListener('click', openSearch);
-  $('spClose').addEventListener('click', () => { closeSearch(); $('searchBtn').focus(); });
+  $('spClose').addEventListener('click', closeSearch);
   spScrim.addEventListener('click', closeSearch);
   spInput.addEventListener('input', runSearch);
   spInput.addEventListener('keydown', (e) => {
@@ -1023,6 +1029,26 @@
     closeSearch();
     locateShow(b.dataset.loc);
   });
+
+  /* ---------- focus: back to where it was ---------- */
+  let byKeys = false; // the keyboard or a finger, whichever was used last
+  document.addEventListener('keydown', () => { byKeys = true; }, true);
+  document.addEventListener('pointerdown', () => { byKeys = false; }, true);
+  const giveFocus = (n, ring = byKeys) => n?.focus({ preventScroll: true, focusVisible: ring }); // after a tap, no ring left on it
+  const canFocus = (n) => (n && !n.matches('button, [tabindex]') ? n.querySelector('button, [tabindex]') : n);
+  // What opened a layer, or had the focus before 我的 was drawn again. Drawn again since: the same button, or the same
+  // show's row. Not there any more: the tab of the page that is showing.
+  function focusBack(was) {
+    if (!was || was === document.body) return;
+    if (document.contains(was)) { giveFocus(canFocus(was)); return; }
+    const ids = was.dataset.ids?.split(',') || [was.closest('[data-id]')?.dataset.id];
+    const now = (was.id && $(was.id))
+      || (was.dataset.ids && [...mineIn.querySelectorAll('[data-ids]')].find((b) => b.dataset.ids.split(',').some((id) => ids.includes(id))))
+      || (state.view === 'mine' && ids[0] && mineIn.querySelector(`[data-id="${ids[0]}"]`));
+    giveFocus(now ? canFocus(now) : document.querySelector('.dock .tab[aria-pressed="true"]'));
+  }
+  // A phone counts 前往 on its own keyboard as a key: no ring there.
+  const focusShow = (n) => giveFocus(canFocus(n), byKeys && matchMedia('(hover: hover)').matches);
 
   /* ---------- sheet ---------- */
   const sheet = $('sheet');
@@ -1036,6 +1062,7 @@
     lastFocus = opener || document.activeElement;
     scrim.hidden = false;
     sheet.hidden = false;
+    window.FP_LAYER();
     // Focus moves into the sheet without scrolling it: a long sheet (關於) opens at its title, not at its 完成 button.
     const f = sheet.querySelector('.primary') || sheet.querySelector('button');
     if (f) f.focus({ preventScroll: true });
@@ -1050,7 +1077,8 @@
     scrim.hidden = true;
     sheet.innerHTML = '';
     sheet.style.animation = '';
-    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+    window.FP_LAYER();
+    focusBack(lastFocus);
     setTimeout(sayWaiting, 0); // after what the button that closed it says
   }
   // A walkthrough card with more to come is left by the line under its buttons only (askLeave), not by a tap beside it.
@@ -1540,9 +1568,6 @@
   // release that never reaches the board (it landed elsewhere) can't swallow the next real tap.
   const press = { timer: null, vis: null, x: 0, y: 0, el: null, fired: 0, type: '' };
   const lpCard = $('lpCard');
-  let byKeys = false; // the keyboard or a finger, whichever was used last
-  document.addEventListener('keydown', () => { byKeys = true; }, true);
-  document.addEventListener('pointerdown', () => { byKeys = false; }, true);
   const lpBackdrop = $('lpBackdrop');
   let lpArtists = [];
   let lpOpener = null;
@@ -1709,6 +1734,7 @@
     lpCard.style.pointerEvents = pe;
     if (holding) setTimeout(releaseHold, 1500);
     lpCard.setAttribute('tabindex', '-1');
+    if (!holding) window.FP_LAYER(); // held: once the finger is up (releaseHold)
     lpCard.focus({ preventScroll: true });
   }
 
@@ -1743,9 +1769,11 @@
         <div class="lp-btns">${btn('remove', t('移除'), 'ghost')}</div>`;
     }
     const tall = () => parseFloat(getComputedStyle(box).height) || 0; // to the fraction, and not scaled by the way the card comes in
-    const had = tall();
+    const before = tall();
+    const had = box.contains(document.activeElement);
     box.innerHTML = html;
-    box.style.minHeight = `${Math.max(had, tall())}px`; // a shorter state leaves the buttons and what follows in place
+    if (had) giveFocus(box.querySelector('.primary, button')); // 加入我的 became 移除, or the other way round
+    box.style.minHeight = `${Math.max(before, tall())}px`; // a shorter state leaves the buttons and what follows in place
   }
   function lpAct(act) {
     const s = BYID.get(lpShowId);
@@ -1764,7 +1792,7 @@
   function releaseHold() {
     if (!lpHold) return;
     lpHold = false;
-    setTimeout(() => { lpBackdrop.style.pointerEvents = ''; lpCard.style.pointerEvents = ''; }, 80);
+    setTimeout(() => { lpBackdrop.style.pointerEvents = ''; lpCard.style.pointerEvents = ''; window.FP_LAYER(); }, 80);
   }
   document.addEventListener('pointerup', releaseHold, true);
   document.addEventListener('pointercancel', releaseHold, true);
@@ -1776,11 +1804,12 @@
       lpCard.hidden = true;
       lpCard.innerHTML = '';
       lpShowId = null;
-      if (lpOpener && document.contains(lpOpener)) lpOpener.focus({ preventScroll: true, focusVisible: byKeys }); // after a tap, no ring left on it
     };
-    if (reduceMotion()) { done(); return; }
     lpBackdrop.classList.add('out');
     lpCard.classList.add('out');
+    window.FP_LAYER(); // at once, not when it has faded: the next key is for the page
+    focusBack(lpOpener);
+    if (reduceMotion()) { done(); return; }
     lpCloseTimer = setTimeout(done, 200);
   }
   lpBackdrop.addEventListener('click', closeArtist);
@@ -1843,10 +1872,30 @@
       const t = pressTarget(e);
       if (!t) return;
       e.preventDefault();
-      // Desktop: right-click opens the card. Touch long presses are handled by the timer.
-      if (press.type === 'mouse' && !e.target.closest('.draw')) openArtist(t.dataset.id, t, false);
+      // Desktop: right-click opens the card, and so does the keyboard's menu key. Touch long presses are handled by the timer.
+      if ((press.type === 'mouse' || byKeys) && !e.target.closest('.draw')) openArtist(t.dataset.id, t, false);
     });
   }
+
+  /* ---------- the card from the keyboard ---------- */
+  // Enter on a set picks it, as a tap does; Shift+Enter opens its card, as a long press does. Said once per visit, when
+  // the keyboard first reaches the timetable (screen readers read the message out, and know the keys by themselves:
+  // aria-keyshortcuts).
+  for (const host of [board, mineIn]) {
+    host.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !e.shiftKey || e.repeat) return;
+      const s = pressTarget(e);
+      if (!s) return;
+      e.preventDefault(); // not a press of the button as well
+      openArtist(s.dataset.id, e.target, false);
+    });
+  }
+  let toldKeys = false;
+  board.addEventListener('focusin', (e) => {
+    if (toldKeys || !byKeys || !e.target.matches('.block:focus-visible')) return;
+    toldKeys = true;
+    toast(t('按 Shift + Enter 看表演者介紹'), 4000);
+  });
 
   /* ---------- dock height → --dock-h, so content can scroll clear of it ---------- */
   const dock = $('dock');

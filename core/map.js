@@ -54,8 +54,8 @@
       <div class="mv-bar"><div class="mv-fill"></div><button type="button" class="dock-btn mv-done" data-mv-close>${t('返回')}</button></div>`;
     document.body.append(wait);
     let back = null;
-    const close = () => { wait.hidden = true; if (back && document.contains(back)) back.focus(); };
-    btn.addEventListener('click', () => { back = document.activeElement; wait.hidden = false; wait.querySelector('[data-mv-close]').focus({ preventScroll: true }); });
+    const close = () => { wait.hidden = true; window.FP_LAYER(); if (back && document.contains(back)) back.focus(); };
+    btn.addEventListener('click', () => { back = document.activeElement; wait.hidden = false; window.FP_LAYER(); wait.querySelector('[data-mv-close]').focus({ preventScroll: true }); });
     wait.addEventListener('click', (e) => { if (e.target.closest('[data-mv-close]')) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wait.hidden) { e.stopPropagation(); close(); } }, true);
     window.FP_MAP = { open: () => btn.click(), close };
@@ -192,6 +192,13 @@
   };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); });
+  // Enter or space on a hotspot: a click without a pointer (detail 0). On into what it opened.
+  spots.addEventListener('click', (e) => {
+    const spot = e.target.closest('[data-spot]');
+    if (!spot || e.detail) return;
+    openStage(spot.dataset.spot);
+    pop.querySelector('button, a')?.focus({ preventScroll: true });
+  });
 
   /* ---------- stage popup: what's on there, and directions ---------- */
   function openStage(id) {
@@ -306,6 +313,7 @@
   function open() {
     opener = document.activeElement;
     ov.hidden = false;
+    window.FP_LAYER();
     // An image for one day (venue.json "day"), e.g. that day's official timetable: open on the day the board shows.
     const forDay = images.findIndex((im) => im.day === FP.day());
     show(forDay >= 0 ? forDay : current);
@@ -315,6 +323,7 @@
   function close() {
     ov.hidden = true;
     pop.hidden = true;
+    window.FP_LAYER();
     if (opener && document.contains(opener)) opener.focus();
   }
   btn.addEventListener('click', open);
