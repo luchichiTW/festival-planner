@@ -427,6 +427,48 @@ test('P1-09 / AC-06 works offline after the first visit', { skip: SKIP }, async 
   await closePage(page);
 });
 
+// Cloudflare adds its visit counter to a page only when it is asked for as a web page (Accept: text/html). This server
+// does the same with a counter of its own, so the copy kept on the phone must carry it too.
+test('every open is counted: the copy kept on the phone carries the visit counter, also on the first Home Screen open', { skip: SKIP }, async () => {
+  const slug = 'megaport2027';
+  const root = path.join(tmp, 'counted');
+  process.env.FP_BUILD = 'e2e-counted';
+  try { build(slug, { out: root, artifactOut: `${root}-art` }); } finally { delete process.env.FP_BUILD; }
+  const files = await serve({ root, port: 0 });
+  servers.push(files);
+  const counted = [];
+  const COUNTER = "<script>fetch('/counted?' + location.pathname)</script></body>";
+  const edge = http.createServer(async (q, r) => {
+    if (q.url.startsWith('/counted?')) { counted.push(q.url.slice('/counted?'.length)); r.writeHead(204).end(); return; }
+    const res = await fetch(`http://127.0.0.1:${files.port}${q.url}`);
+    const type = res.headers.get('content-type');
+    let body = Buffer.from(await res.arrayBuffer());
+    if (type.startsWith('text/html') && /text\/html/.test(q.headers.accept || '')) body = Buffer.from(body.toString('utf8').replace('</body>', COUNTER));
+    r.writeHead(res.status, { 'content-type': type, 'cache-control': 'no-store' }).end(body);
+  });
+  await new Promise((r) => edge.listen(0, '127.0.0.1', r));
+  servers.push({ close: () => new Promise((r) => { edge.closeAllConnections(); edge.close(r); }) });
+  const url = `http://127.0.0.1:${edge.address().port}/${slug}/`;
+  const opened = async (n) => { for (let i = 0; i < 100 && counted.length < n; i++) await sleep(50); return [...counted]; };
+
+  const page = await open(url);
+  await page.until(() => navigator.serviceWorker.controller !== null, { ms: 15000 });
+  const seen = [`/${slug}/`];
+  assert.deepEqual(await opened(1), seen, 'from the network');
+  const again = async (label, address) => {
+    await page.goto(url);
+    await page.until(() => document.querySelectorAll('#grid .block').length > 0);
+    assert.ok(await page.eval(() => performance.getEntriesByType('navigation')[0].workerStart > 0), `${label}: answered by the phone's copy`);
+    seen.push(address);
+    assert.deepEqual(await opened(seen.length), seen, label);
+  };
+  await again('browser, second open', `/${slug}/`);
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true });" });
+  await again('Home Screen, first open', `/${slug}/home/first/`);
+  await again('Home Screen, second open', `/${slug}/home/`);
+  await closePage(page);
+});
+
 test('AC-07 a new deploy switches in only when nobody is using the page, and keeps the picks', { skip: SKIP }, async () => {
   const root = site('update', 'e2e-v1');
   const srv = await serve({ root, port: 0 });

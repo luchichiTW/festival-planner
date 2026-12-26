@@ -40,7 +40,10 @@ async function store(cache, older, file, hash) {
       if (await isThisVersion(kept, hash)) { await cache.put(file, kept); return; }
     }
   }
-  const res = await fetch(new Request(file, { cache: 'reload' }));
+  // The page is asked for as a web page, like the browser does: Cloudflare adds its anonymous visit counter only then.
+  // Without it the kept copy has no counter, and no open after the first is ever counted.
+  const headers = hash === null ? { accept: 'text/html' } : {};
+  const res = await fetch(new Request(file, { cache: 'reload', headers }));
   if (!(await isThisVersion(res, hash))) throw new Error(`[fp] ${file} is not version ${VERSION} yet (${res.status})`);
   await cache.put(file, res);
 }
