@@ -1643,10 +1643,10 @@
     if (!box) return;
     const a = ARTISTS[name] && ARTISTS[name].bio ? ARTISTS[name] : ARTISTS[lpBillName];
     box.hidden = false;
-    // 不認識？: the step-by-step guide to this act, where there is one (core/guide.js). Once gone through
-    // it is no longer offered here; 入坑指南 in 陣容 still has it.
+    // 不認識？: the step-by-step guide to this act, where there is one (core/guide.js). It stays
+    // once gone through, as 再認識一次.
     const guide = GUIDE && (GUIDE.of(name) || GUIDE.of(lpBillName));
-    const more = guide && !GUIDE.finished(guide) ? GUIDE.button(guide) : '';
+    const more = guide ? GUIDE.button(guide) : '';
     if (!INTROS) { box.hidden = true; return; }
     if (!a || !a.bio) { box.innerHTML = `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>${more}`; return; }
     const srcs = sourceLinks(a.sources || []);
