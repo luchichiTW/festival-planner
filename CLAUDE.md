@@ -10,6 +10,8 @@
 node scripts/validate.mjs [slug]        # 檢查資料；有錯就 exit 1
 node scripts/build.mjs <slug>           # → dist/<slug>/（網站）與 dist-artifact/<slug>/index.html（單檔）
 node scripts/build.mjs site             # → dist-site/：chiparashi.tw/ 首頁（每個活動一張票券）、robots.txt、llms.txt、sitemap.xml
+node scripts/new-event.mjs timetable.json second.json # 別人自己做一個（README）：檢查、比對兩次讀的結果，通過才產生 events/<slug>/ 和網站
+node scripts/build.mjs own              # 只建置 new-event.mjs 做的活動，加一頁清單 → dist/（別人的 repo 用的 pages.yml）
 node scripts/serve.mjs                  # 本機預覽 http://localhost:8787/<slug>/，轉址與快取標頭和正式站一樣
 npm test                                # 資料／建置檢查＋手機寬度的瀏覽器測試（需要本機的 Chrome；FP_E2E=0 跳過瀏覽器測試）
 node scripts/fonts.mjs <slug>           # 重抓字型子集（藝人名單改了要跑）
@@ -54,12 +56,13 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `events/<slug>/data/guides.json` | 選用，認識演出者的指南（下面「認識演出者」）。檢查和轉成頁面資料在 `scripts/lib/guides.mjs` |
 | `events/<slug>/data/guides.en.json`、`guides.ja.json` | 選用，指南的英文、日文：`{ "<指南 id>": 各欄的翻譯 }`，只有文字，連結和播放器沿用 `guides.json`。規則檢查在 `scripts/lib/languages.mjs`，和 `bioEn`、`bioJa` 共用 |
 | `events/<slug>/data/tryout.json` | 選用，`event.json` 有 `tryout` 時的示範排法：一筆一場，只寫哪天、哪個舞台、第幾個 |
+| `events/<slug>/timetable.json` | 只有用 `scripts/new-event.mjs` 做的活動才有（README「自己做一個」）。`event.json`、`data/`、`assets/` 都由它產生，要改就改它再跑一次。有這個檔案的活動不需要 `wrangler.jsonc`、`CLAUDE.md` 和 `urls.site`，也不說 chiparashi.tw 的隱私說明 |
 | `events/<slug>/maptest/` | 選用：地圖的測試頁，部署後在 `/<slug>/maptest/`。`venue.json` 和自己畫的測試圖放這裡，圖從 GitHub（raw.githubusercontent.com）載入，用來在手機上試存圖和離線。正式頁面不會連過去，也不給搜尋引擎收錄；官方地圖公布後整個資料夾刪掉 |
 | `events/<slug>/data/venue.json` | 選用：地圖熱區（圖的百分比）、舞台座標、圖片清單（`images`）、官網連結（`links`）。圖片怎麼放見下方「官方圖不存進來」 |
 | `events/<slug>/artifact/` | 單檔版本與發佈說明，跟著 git tag 走 |
 | `events/<slug>/CLAUDE.md` | 這個活動的來源、限制、資料規則、待辦 |
 | `site/index.html` | 首頁樣板：每個活動一張票券（配色、舞台色條、日期、舞台、還有幾天／今天／日期待公布），已結束的收成小票根；單一檔案、不載入其他網站的東西 |
-| `site/claude.html`、`site/site.json` | `/claude/`：替任何音樂祭用 Claude 做排團工具的說明（提示、單檔、資料格式），範例活動是 `site.json` 的 `claudeExample`（換成別的活動時改這裡，README 的提示跟著改）；`site.json` 另有首頁的 `description`。`site.json` 的 `last`：結束後固定排在首頁、`llms.txt` 和首頁分享圖最下面的活動 |
+| `site/claude.html`、`site/site.json` | `/claude/`：替任何音樂祭做排團工具的說明。提示、步驟和檔案清單在 `scripts/lib/pages.mjs`，README「自己做一個」用同一段提示，改了要一起改（`pages.test.mjs` 會比對）。`site.json` 是首頁的 `description`；`site.json` 的 `last`：結束後固定排在首頁、`llms.txt` 和首頁分享圖最下面的活動 |
 | `site/robots.txt`、`site/llms.txt` | 網站層級的 robots.txt（Content Signals、封鎖的爬蟲、各 sitemap）與 llms.txt 樣板，活動清單由 build 從 `event.json` 填入 |
 | `site/favicon.svg`、`favicon.ico`、`apple-touch-icon.png` | 首頁、`/claude/`、`/privacy/` 的網站圖示，固定網址放在根目錄（搜尋結果的小圖示從首頁讀這些檔案）。改圖只改 `favicon.svg`，再跑 `node scripts/icons.mjs site` |
 | `site/wrangler.jsonc`、`site/worker.js` | 首頁的 Worker（`fp-home`）：首頁由 `dist-site/` 的檔案回應，其他路徑原封不動交給原站 |
@@ -156,6 +159,8 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 ## 新增一個活動
 
+只有時間表、不放介紹，或是替別人的 repo 做：照 [README](README.md) 的「給 AI 的步驟」，不用下面這些。要放在 chiparashi.tw、或要有介紹和試聽，才照下面做。
+
 1. 選代號：小寫英數與連字號，例如 `megaport2026`。不能是其他活動代號的開頭（網址是 `<slug>*`）。
 2. 建資料夾 `events/<slug>/`：`event.json`、`data/`、`assets/`、`CLAUDE.md`、`CHANGELOG.md`。時間表已公布的照 `events/vagabond2026/` 的檔案結構，只有陣容的照 `events/megaport2027/`。
    - **`CLAUDE.md` 不要整份複製別的活動**（那裡有只屬於它的決定）。只寫：日期地點、資料來源表、這個活動才有的規則或例外、已知限制，並連回這一份（`[CLAUDE.md](../../CLAUDE.md)`，`tests/rules.test.mjs` 會檢查）。
@@ -221,7 +226,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 
 - 工具頁裡的文字版時間表（`#static`）。頁面送出時 `<html class="nojs">`，第一個 script 就拿掉它，所以用工具的人只看到互動版；不執行程式的讀者看到這份清單。時間表下方有一行資料來源與日期，以及「演出異動以主辦方現場公告為準」。
 - 每位有簡介或平台連結的藝人一頁：`artists/<slug>/`，有演出時間（連回工具上那一團：`#show-<id>`）、介紹與來源、推薦曲目、平台連結。開頁不載入任何播放器。
-- `claude/`：用 Claude 做自己版本的說明、可複製的提示（跟 README 同一段，`pages.test.mjs` 會比對）、單檔與資料 JSON（`data/schedule.json`、`data/artists.json`）的網址。
+- `claude/`：用 Claude 做自己版本的說明、可複製的提示（跟 README、`/claude/` 同一段，`pages.test.mjs` 會比對）、這個活動的資料 JSON（`data/schedule.json`、`data/artists.json`）的網址。
 - 每頁：自己的標題與描述、canonical、`og:*` 預覽、JSON-LD（`Festival` 與每場 `MusicEvent`，時間帶 `+08:00`，performer 附已驗證的連結）、一份 `index.md`（HTML 裡用 `<link rel="alternate" type="text/markdown">` 指出，`_headers` 也在回應標頭加 `Link`）。
 - `sitemap.xml`（`lastmod` 是資料日期）。
 
@@ -250,6 +255,7 @@ service worker 只把工具頁本身當 App；其他頁面直接走網路，不�
 - `events/<slug>/artifact/index.html` 要跟該版本實際發佈的 artifact 一致。重新發佈 artifact 時才用 `node scripts/build.mjs <slug> --release-artifact` 更新它。
 - 部署一個活動只動那個活動，不要順手部署別的活動。
 - 首頁自動部署：推上 main 的修改只要動到 `site/`、任何活動的 `event.json` 或首頁用到的 build 程式，`.github/workflows/site.yml` 就會先檢查所有活動的資料、跑測試，再只部署首頁。也可以手動執行，或在 `deploy.yml` 選 `site`。首頁沒有版本 tag，內容跟著 `events/` 走。
+- `.github/workflows/pages.yml` 給別人複製出去的 repo 用：推上 `events/<slug>/timetable.json` 就檢查、建置，放到他自己的 GitHub Pages。在這個 repo 不會跑；反過來 `deploy.yml`、`site.yml` 只在這個 repo 跑。
 - 活動只手動部署。任何拿得到部署 token 的 workflow 都不能用 `pull_request`、`pull_request_target` 觸發（`site.test.mjs` 會檢查）。
 - 活動搬到別處（例如上一屆換回舊網站）時，在 `event.json` 的 `urls.archive` 寫新網址：首頁照樣列出它的票券，但根網域的 sitemap 不再列它，llms.txt 改連到 `urls.archive`。
 

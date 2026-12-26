@@ -23,45 +23,71 @@ const pickURL = (k, id) => (k === 'spotifyTrack' ? `https://open.spotify.com/tra
   : k === 'appleMusicSong' ? `https://music.apple.com/tw/album/${id.split('?i=')[0]}?i=${id.split('?i=')[1]}`
     : `https://www.youtube.com/watch?v=${id}`);
 
-// The prompt on a Claude page: paste it into Claude with another festival's timetable image. `guide` is the page that
-// prompt asks Claude to read: the event's own /<slug>/claude/, or the site's /claude/ (and the README), which uses
-// one event as its example. The single file and the data format always come from the event `ev`.
-export function claudePrompt(ev, guide = `${ev.urls.site}claude/`) {
-  const base = ev.urls.site;
-  const repo = ev.urls.repo || 'https://github.com/luchichiTW/festival-planner';
-  const raw = `${repo.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/events/${ev.slug}/artifact/index.html`;
-  return `請讀 ${guide} ，照上面的做法，幫我做一個音樂祭排團工具的 artifact：
-1. 用那頁連到的單檔（${raw}）當起點，保留時間表、「我的」（選好的演出）、撞團抽籤、搜尋與藝人介紹這些功能。
-2. 把活動換成「（活動名稱）」，時間表照我附上的官方時間表圖片逐格轉，格式跟 ${base}data/schedule.json 一樣。
-3. 發佈成 artifact，開 db 和 user 能力，讓每個人選的演出存在自己的帳號裡。
-4. 資料照那頁的「規則」：只放官方公布的，簡介用自己的話寫並附來源，不放藝人照片，查不到就留空。`;
-}
+// Making one for another festival (README 「自己做一個」, /claude/ and each event's /<slug>/claude/): the AI only turns the
+// pictures into timetable.json, scripts/new-event.mjs checks it and makes the page. One prompt for Claude alone (the
+// planner becomes an artifact), one for a copy of this repo on GitHub (the planner gets its own address).
+const REPO = 'https://github.com/luchichiTW/festival-planner';
+export const GUIDE_PAGE = 'https://chiparashi.tw/claude/';
+const PROMPT_FESTIVAL = `活動：（活動名稱、日期、地點）
+官方時間表的圖片我附上了。
+官方公布的演出者文字名單：（貼在這裡；沒有就刪掉這一行）`;
+const PROMPT_FESTIVAL_EN = `Festival: (name, dates, place)
+I attached the official timetable pictures.
+The official list of performers as text: (paste it here, or delete this line)`;
+const READ_TWICE = '圖要讀兩次，第二次由沒看過第一次結果的 AI 讀。看不清楚的地方直接問我，不要猜。';
+const READ_TWICE_EN = 'Read the pictures twice, the second time by an AI that has not seen the first result. Ask me about anything you cannot read; do not guess.';
+const TELL_ME = '最後把程式列出的「請把這幾點原樣告訴使用者」告訴我。';
+const TELL_ME_EN = 'At the end, tell me the points the script lists for the user, in English.';
 
-export function claudePromptEn(ev, guide = `${ev.urls.site}claude/`) {
-  const base = ev.urls.site;
-  const repo = ev.urls.repo || 'https://github.com/luchichiTW/festival-planner';
-  const raw = `${repo.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/events/${ev.slug}/artifact/index.html`;
-  return `Read ${guide} and follow it to build a festival planner artifact for me:
-1. Start from the single file it links (${raw}) and keep the timetable, my schedule, the clash draw, search and the artist intros.
-2. Switch the festival to "(festival name)" and convert the official timetable image I attach, cell by cell, into the same format as ${base}data/schedule.json.
-3. Publish it as an artifact with the db and user capabilities, so each person's picks are saved to their own account.
-4. Follow the "Rules" on that page: only what the festival has announced, intros in your own words with sources, no artist photos, and leave blank what you cannot find.`;
-}
+export const claudePrompt = () => `請讀 ${GUIDE_PAGE} ，用那裡的公開程式幫我做一個音樂祭排團工具。
+${PROMPT_FESTIVAL}
 
-// What a Claude page links to, with the example event `ev`: [url, label, 中文說明, English].
-export function claudeFiles(ev) {
-  const base = ev.urls.site;
-  const repo = ev.urls.repo || 'https://github.com/luchichiTW/festival-planner';
-  const rawArtifact = `${repo.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/events/${ev.slug}/artifact/index.html`;
-  const claudeMd = `${repo}/blob/main/events/${ev.slug}/CLAUDE.md`;
+1. 用 git clone --depth 1 ${REPO} 下載，照 README「自己做一個」的「給 AI 的步驟」一步一步做。不要自己寫網頁，也不要改程式。
+2. ${READ_TWICE}
+3. 檢查通過後，把 dist-artifact/ 裡的 index.html 原樣做成 artifact，開 db 和 user 能力，讓選好的演出存在我的帳號裡。
+4. ${TELL_ME}`;
+export const claudePromptEn = () => `Read ${GUIDE_PAGE} and use the public code there to make a festival planner for me.
+${PROMPT_FESTIVAL_EN}
+
+1. Run git clone --depth 1 ${REPO} and follow the README, section 「自己做一個」, 「給 AI 的步驟」, step by step. Do not write a page of your own or change the code.
+2. ${READ_TWICE_EN}
+3. Once the checks pass, turn index.html in dist-artifact/ into an artifact exactly as it is, with the db and user capabilities, so my picks are saved to my account.
+4. ${TELL_ME_EN}`;
+
+export const githubPrompt = () => `請照這個 repo 的 README「自己做一個」的「給 AI 的步驟」，幫我做一個音樂祭排團工具。
+${PROMPT_FESTIVAL}
+
+1. 一步一步做，不要自己寫網頁，也不要改程式。
+2. ${READ_TWICE}
+3. 檢查通過後，把 events/ 裡新的資料夾 commit，push 到 main。等 GitHub Actions 的「Pages」跑完，把網址給我。
+4. ${TELL_ME}`;
+export const githubPromptEn = () => `Follow the README of this repo, section 「自己做一個」, 「給 AI 的步驟」, and make a festival planner for me.
+${PROMPT_FESTIVAL_EN}
+
+1. Go step by step. Do not write a page of your own or change the code.
+2. ${READ_TWICE_EN}
+3. Once the checks pass, commit the new folder in events/ and push it to main. When the “Pages” run in GitHub Actions is done, give me the address.
+4. ${TELL_ME_EN}`;
+export const PROMPT_NOTE = [
+  '「（　）」裡換成你的音樂祭，附上文字名單最不會出錯。Claude 連不到 GitHub 時，下載 main.zip 附給它。Claude 請你開新對話再讀一次圖時，照做會更準。',
+  'Replace the parts in brackets with your festival; the list of performers as text is what helps most. If Claude cannot reach GitHub, download main.zip and attach it. If Claude asks you to have the pictures read again in a new conversation, do: it catches misread names.',
+];
+// Before that prompt: [中文, English], also in the README.
+export const GITHUB_STEPS = [
+  [`打開 ${REPO} ，按「Use this template」→「Create a new repository」，選 Public。沒有這個按鈕就按「Fork」。`, `Open ${REPO} and press “Use this template” → “Create a new repository”, Public. If the button is not there, press “Fork”.`],
+  ['在你的 repo 打開 Settings → Pages，Source 選「GitHub Actions」。用 Fork 的話，再到 Actions 頁按一次啟用。', 'In your repo, open Settings → Pages and set Source to “GitHub Actions”. With a fork, also enable workflows on the Actions tab.'],
+  ['用 Claude Code 打開你的 repo，把時間表的圖檔放進資料夾，貼上下面這段。', 'Open your repo in Claude Code, put the timetable pictures in its folder, and paste the prompt below.'],
+];
+
+// What a Claude page links to: [url, label, 中文說明, English].
+export function claudeFiles() {
   return [
-    [rawArtifact, 'artifact 單檔（index.html）', '整個工具在一個 HTML 裡，Claude 可以直接發成 artifact。', 'The whole planner in one HTML file; Claude can publish it as an artifact.'],
-    [`${base}data/schedule.json`, `${base}data/schedule.json`, '時間表：一筆一場演出（id、day、stage、start、end、name、en、note）。', 'Timetable: one entry per show (id, day, stage, start, end, name, en, note).'],
-    [`${base}data/artists.json`, `${base}data/artists.json`, '藝人：以名稱為鍵，簡介、來源、平台連結與試聽 ID。', 'Artists, keyed by name: intro, sources, platform links and player IDs.'],
-    [`${repo}/blob/main/CLAUDE.md`, '共用的 CLAUDE.md', '每個活動都適用的規則和資料格式。', 'The rules every event follows, and the data format.'],
-    [`${repo}/tree/main/.claude/skills`, 'Claude skills', '怎麼查證簡介和試聽、怎麼寫演出者指南。', 'How intros and players are checked, and how an artist guide is written.'],
-    [claudeMd, '這個活動的 CLAUDE.md', '資料怎麼轉、簡介和連結怎麼查證，照著做資料品質會一樣。', 'How the data was converted and checked, so yours can match.'],
-    [repo, `GitHub：${repo.replace('https://', '')}`, '想做成網站：fork 之後複製一個活動資料夾，改資料再部署。', 'For a website: fork, copy an event folder, change the data, deploy.'],
+    [`${REPO}#自己做一個`, 'README「自己做一個」', '給 AI 的步驟，和 timetable.json 的寫法。', 'The steps for the AI, and how timetable.json is written (in Chinese).'],
+    [`${REPO}/blob/main/scripts/new-event.mjs`, 'scripts/new-event.mjs', '檢查時間表、比對兩次讀的結果，全部通過才產生網站。', 'Checks the timetable and compares the two readings; makes the planner only when everything passes.'],
+    [`${REPO}/blob/main/scripts/crop.py`, 'scripts/crop.py', '把圖照舞台切開放大，字才讀得準。', 'Cuts the picture by stage and enlarges it, so the names can be read.'],
+    [`${REPO}/archive/refs/heads/main.zip`, 'main.zip', '整個 repo，約 2 MB。Claude 連不到 GitHub 時，下載下來附給它。', 'The whole repo, about 2 MB. If Claude cannot reach GitHub, download it and attach it.'],
+    [`${REPO}/blob/main/CLAUDE.md`, 'CLAUDE.md', '想自己加介紹、試聽或改外觀時看：資料格式和每個活動都適用的規則。', 'For adding intros, players or a look of your own: the data format and the rules every event follows.'],
+    [REPO, REPO.replace('https://', ''), '全部的程式，MIT 授權。', 'All the code, MIT licence.'],
   ];
 }
 // The rules for whoever makes one of their own, on a Claude page: [中文, English]. The short form of CLAUDE.md
@@ -77,9 +103,10 @@ export const CLAUDE_RULES = [
 // What the planner does, on a Claude page: [中文, English].
 export const CLAUDE_FEATURES = [
   ['舞台 × 時間的時間表，點一下加入「我的」。', 'A stage-by-time timetable; tap a show to add it to your schedule.'],
-  ['撞場時分組，選一場去、其他留作備選；也可以抽籤決定。', 'Clashing shows are grouped: pick one and keep the rest as back-ups, or let a draw decide.'],
-  ['長按看藝人介紹與資料來源、試聽與平台連結；中英文名稱都搜得到。', 'Long-press for the artist intro, sources, players and links; search works in Chinese and English.'],
+  ['撞場時分組，選一場去；也可以抽籤決定。', 'Clashing shows are grouped: pick one, or let a draw decide.'],
   ['活動當天標出現在時間和下一場。', 'On festival days it marks the current time and what is next.'],
+  ['搜尋演出，深色和淺色，中文和英文介面。', 'Search, dark and light, in Chinese and English.'],
+  ['放在自己的網址時：加到手機主畫面，沒有網路也能開。', 'At an address of your own: add it to your home screen and it opens without a connection.'],
 ];
 
 export function hasPage(a) { return !!(a && a.slug && (a.bio || Object.keys(a.links || {}).length)); }
@@ -280,12 +307,17 @@ ${body}
   /* ---------- make your own with Claude ---------- */
   {
     const p = 'claude/';
-    const prompt = claudePrompt(ev);
-    const promptEn = claudePromptEn(ev);
+    const prompt = claudePrompt();
+    const promptEn = claudePromptEn();
     const title = `用 Claude 做你自己的排團工具｜${ev.name}`;
-    const description = `${ev.name}排團工具的做法公開：一段可以直接貼給 Claude 的提示、可以發成 artifact 的單一 HTML、時間表與藝人資料的 JSON，以及 GitHub 上的原始碼與 CLAUDE.md。Make your own festival planner with Claude.`;
+    const description = `${ev.name}排團工具的做法公開：一段可以直接貼給 Claude 的提示、檢查和產生網站的公開程式，以及時間表與藝人資料的 JSON。Make your own festival planner with Claude.`;
     const en = (html) => `<p class="pg-en-text" lang="en">${html}</p>`;
-    const files = claudeFiles(ev);
+    const files = [
+      ...claudeFiles(),
+      [`${base}data/schedule.json`, 'data/schedule.json', '這個活動的時間表：一筆一場演出。', "This festival's timetable: one entry per show."],
+      [`${base}data/artists.json`, 'data/artists.json', '這個活動的藝人：簡介、來源、平台連結與試聽 ID。', "This festival's artists: intro, sources, platform links and player IDs."],
+      [`${repo}/blob/main/events/${ev.slug}/CLAUDE.md`, '這個活動的 CLAUDE.md', '資料怎麼轉、簡介和連結怎麼查證。', 'How the data was converted and checked.'],
+    ];
     const features = CLAUDE_FEATURES;
     const body = `<p class="pg-kicker">${esc(ev.name)} 排團工具 <span lang="en">· Festival planner</span></p>
 <h1>用 Claude 做你自己的排團工具</h1>
@@ -295,8 +327,8 @@ ${en('This planner&#39;s code and data are open. The quickest way to make one fo
 <section><h2>貼給 Claude 的提示 <span lang="en">· Prompt</span></h2>
 <pre id="prompt" class="pg-prompt">${esc(prompt)}</pre>
 <pre id="promptEn" class="pg-prompt" lang="en">${esc(promptEn)}</pre>
-<p class="pg-note">「（活動名稱）」換成你的音樂祭。Claude 讀不到網址時，把單檔下載下來附上也可以。</p>
-${en('Replace “(festival name)” with your festival. If Claude cannot open the links, download the single file and attach it.')}</section>
+<p class="pg-note">${PROMPT_NOTE[0]}想要自己的網址、沒有網路也能開，做法在 <a href="${GUIDE_PAGE}">${GUIDE_PAGE.replace('https://', '')}</a>。</p>
+${en(`${PROMPT_NOTE[1]} For an address of your own that also opens without a connection, see <a href="${GUIDE_PAGE}">${GUIDE_PAGE.replace('https://', '')}</a>.`)}</section>
 <section><h2>會用到的檔案 <span lang="en">· Files</span></h2><ul class="pg-files">
 ${files.map(([u, label, zh, e]) => `<li><a href="${esc(u)}">${esc(label)}</a><span>${esc(zh)}</span><span lang="en">${esc(e)}</span></li>`).join('\n')}
 </ul></section>

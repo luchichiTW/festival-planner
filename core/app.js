@@ -80,6 +80,7 @@
   });
   const STAGE_AT = new Map(STAGES.map((s, i) => [s.id, i]));
   const ARTISTS = DATA.artists || {};
+  const INTROS = Object.keys(ARTISTS).length > 0; // a planner made from a timetable alone has nothing to read about an act
 
   // Board order: day, stage, start. Backup links don't depend on it — they use each show's permanent seq.
   const SHOWS = DATA.schedule.map((r) => ({
@@ -258,6 +259,8 @@
   const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
   // On the website the link points back to this page; inside a Claude artifact, to the artifact.
   const backupBase = () => EVT.mode === 'artifact' ? (EVT.urls.artifact || EVT.urls.site) : location.origin + location.pathname;
+  // Not on a preview, nor in an artifact that knows no address of its own: there is no page a link could go back to.
+  const canBackup = hasBigInt && !(EVT.mode === 'artifact' && (TBC || !backupBase()));
 
   /* ---------- board ---------- */
   const grid = $('grid');
@@ -587,7 +590,7 @@
       const cl = clusters(day);
       const n = cl.reduce((a, c) => a + c.length, 0);
       if (SIMPLE) out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${d.date} ${t('星期{d}', { d: d.dow })}</span></h2>`);
-      else out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${d.label}</span><span class="dd">${lang === 'en' ? `${d.dow} ${d.date}` : `${d.date}（${d.dow}）`}</span><span class="dn">${t('{n} 組', { n })}</span></h2>`);
+      else out.push(`<section class="mday" id="mday${day}"><h2><span class="dl">${esc(d.label)}</span><span class="dd">${lang === 'en' ? `${d.dow} ${d.date}` : `${d.date}（${d.dow}）`}</span><span class="dn">${t('{n} 組', { n })}</span></h2>`);
       if (!n) out.push(`<p class="empty">${SIMPLE ? t('還沒選任何演出') : t('這天還沒選。點下方的「{day}」，在時間表上點表演就會加進來。', { day: d.label })}</p>`);
       let prevEnd = null;
       for (const c of cl) {
@@ -616,13 +619,12 @@
       out.push('</section>');
     }
     const actions = [];
-    const backup = hasBigInt && !(TBC && EVT.mode === 'artifact'); // a preview has no page a link could go back to
-    if ((picks.size || guideToken()) && backup) actions.push(`<button type="button" class="pill-btn" id="backupBtn">${t('複製備份連結')}</button>`);
-    if (backup) actions.push(`<button type="button" class="pill-btn quiet" id="importBtn">${t('從備份連結還原')}</button>`);
+    if ((picks.size || guideToken()) && canBackup) actions.push(`<button type="button" class="pill-btn" id="backupBtn">${t('複製備份連結')}</button>`);
+    if (canBackup) actions.push(`<button type="button" class="pill-btn quiet" id="importBtn">${t('從備份連結還原')}</button>`);
     if (picks.size) actions.push(`<button type="button" class="pill-btn quiet" id="clearBtn">${t('清除所有選取')}</button>`);
     out.push(`<div class="keep">${SIMPLE ? `<h2>${t('備份')}</h2>` : ''}<p class="sync" id="syncNote" data-state="${sync.state}">${esc(sync.text)}</p>${actions.length ? `<div class="keep-actions">${actions.join('')}</div>` : ''}</div>`);
     out.push(`<p class="src">${esc(sourceNote)}</p>`);
-    out.push(`<p class="src src-links"><button type="button" class="about-link" id="guideAgainBtn">${t('再看一次教學')}</button><button type="button" class="about-link" id="aboutBtn">${t('關於・自己做一個')}</button>${EVT.about ? `<button type="button" class="about-link" id="privacyBtn">${t('隱私說明')}</button>` : ''}</p>`);
+    out.push(`<p class="src src-links"><button type="button" class="about-link" id="guideAgainBtn">${t('再看一次教學')}</button><button type="button" class="about-link" id="aboutBtn">${t('關於・自己做一個')}</button>${EVT.about?.privacyHtml ? `<button type="button" class="about-link" id="privacyBtn">${t('隱私說明')}</button>` : ''}</p>`);
     mineIn.innerHTML = out.join('');
     refreshStatus();
   }
@@ -1243,7 +1245,8 @@
   function openAboutSheet(opener) {
     const repo = EVT.urls.repo;
     const ev = `events/${EVT.slug}`;
-    const links = repo ? [
+    // EVT.own: someone else's planner, made with this repo (scripts/new-event.mjs). It has no folder there to link to.
+    const links = EVT.own ? [['https://chiparashi.tw/claude/', t('用 Claude 做你自己的排團工具'), 'chiparashi.tw/claude/']] : repo ? [
       [`${repo}/tree/main/${ev}`, t('原始碼'), t('這個活動的資料與設定')],
       [`${repo}/blob/main/${ev}/CLAUDE.md`, 'CLAUDE.md', t('交給 Claude 照做的步驟與資料規則')],
       [`${repo}/blob/main/${ev}/artifact/index.html`, t('原始 artifact'), t('單一 HTML，貼給 Claude 發成你自己的')],
@@ -1252,12 +1255,12 @@
       <h2 id="sheetTitle">${t('關於・自己做一個')}</h2>
       ${EVT.header ? `<p class="sub about-when">${esc(EVT.header.date)}・${esc(EVT.header.place)}</p>` : ''}
       <p class="sub">${esc(t('{name} 排團工具。', { name: own(EVT, 'name') }))}${esc(sourceNote)}</p>
-      ${links.length ? `<p class="about-p">${t('程式和資料都公開在 GitHub。照著活動資料夾裡的 CLAUDE.md，就能做出你自己的音樂祭版本。')}</p>
+      ${links.length ? `${EVT.own ? '' : `<p class="about-p">${t('程式和資料都公開在 GitHub。照著活動資料夾裡的 CLAUDE.md，就能做出你自己的音樂祭版本。')}</p>`}
       <div class="about-links">${links.map(([href, label, sub]) => `<a href="${esc(href)}" target="_blank" rel="noopener"><b>${esc(label)}</b><span>${esc(sub)}</span></a>`).join('')}</div>` : ''}
       ${EVT.about ? `<p class="about-h">${t('特色')}</p>
       <ul class="about-feats">${EVT.about.features.map((f) => `<li><b>${esc(t(f.title))}</b><span>${esc(t(f.text))}</span></li>`).join('')}</ul>
       <p class="about-h">${t('常見問題')}</p>
-      <div class="about-faq">${EVT.about.faq.map((x) => `<h3>${esc(t(x.q))}</h3><p>${esc(t(x.a))}</p>`).join('')}<button type="button" class="about-faq-link" data-act="privacy">${t('隱私說明')}</button></div>` : ''}
+      <div class="about-faq">${EVT.about.faq.map((x) => `<h3>${esc(t(x.q))}</h3><p>${esc(t(x.a))}</p>`).join('')}${EVT.about.privacyHtml ? `<button type="button" class="about-faq-link" data-act="privacy">${t('隱私說明')}</button>` : ''}</div>` : ''}
       <p class="about-meta" id="aboutMeta">${t('版本 {build}・時間表資料 {date}', { build: esc(EVT.build), date: mmdd(EVT.dataDate) })}</p>
       <div class="sheet-actions"><button type="button" class="primary" data-act="close">${t('完成')}</button></div>`;
     openSheet(opener);
@@ -1405,8 +1408,8 @@
   const OB_MINE = {
     id: 'mine',
     icon: '🗺️',
-    title: () => t('行程、時刻表與地圖'),
-    body: () => `<p class="ob-desc">${t('切換「我的」看已選的演出和撞場，撞在一起可以抽籤決定。')}${$('mapBtn') ? t(window.FP_VENUE?.images?.length || window.FP_VENUE?.pending ? '下方的地圖按鈕可以看場地圖。' : '下方的 i 按鈕可以導航到舞台，也有官網的地圖和時間表連結。') : ''}${hasBigInt ? t('換手機前，到「我的」按「複製備份連結」就能搬過去。') : ''}</p>`,
+    title: () => t($('mapBtn') ? '行程、時刻表與地圖' : '行程與時刻表'),
+    body: () => `<p class="ob-desc">${t('切換「我的」看已選的演出和撞場，撞在一起可以抽籤決定。')}${$('mapBtn') ? t(window.FP_VENUE?.images?.length || window.FP_VENUE?.pending ? '下方的地圖按鈕可以看場地圖。' : '下方的 i 按鈕可以導航到舞台，也有官網的地圖和時間表連結。') : ''}${canBackup ? t('換手機前，到「我的」按「複製備份連結」就能搬過去。') : ''}</p>`,
   };
 
   function showStep(i, byKey) { // byKey: Enter or space pressed the button (a click without a pointer)
@@ -1467,7 +1470,7 @@
   function startOnboard(again) {
     if (!sheet.hidden) return; // a backup link's question is open: next time
     const returning = !!(store.get(KEY_ONBOARD) || store.get(KEY_HINT) || picks.size);
-    const steps = [...(TBC && (again || !store.get(KEY_OB_TBC)) ? [OB_TBC] : []), ...(returning && !again ? [] : [OB_PRESS, ...(TBC ? [] : [OB_MINE])]), ...obAddOns.filter((st) => again || !st.due || st.due())];
+    const steps = [...(TBC && (again || !store.get(KEY_OB_TBC)) ? [OB_TBC] : []), ...(returning && !again ? [] : [...(INTROS ? [OB_PRESS] : []), ...(TBC ? [] : [OB_MINE])]), ...obAddOns.filter((st) => again || !st.due || st.due())];
     if (!steps.length) return;
     ob = { steps, i: 0, shown: new Set(), again: !!again };
     sheet.classList.add('ob-card');
@@ -1644,6 +1647,7 @@
     // it is no longer offered here; 入坑指南 in 陣容 still has it.
     const guide = GUIDE && (GUIDE.of(name) || GUIDE.of(lpBillName));
     const more = guide && !GUIDE.finished(guide) ? GUIDE.button(guide) : '';
+    if (!INTROS) { box.hidden = true; return; }
     if (!a || !a.bio) { box.innerHTML = `<p class="lp-none">${t('目前沒有找到可靠的介紹資料。')}</p>${more}`; return; }
     const srcs = sourceLinks(a.sources || []);
     box.innerHTML = `${bioOf(a).split('\n').map((line) => `<p>${prose(line)}</p>`).join('')}${srcs ? `<div class="lp-src">${t('資料來源：')}${srcs}</div>` : ''}${more}`;

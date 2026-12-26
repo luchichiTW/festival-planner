@@ -13,7 +13,7 @@ const section = /\n## 每個活動都適用的規則\n([\s\S]*?)\n## /.exec(shar
 
 test('every event has a CLAUDE.md that links to the shared rules', () => {
   assert.ok(section, 'CLAUDE.md has 「每個活動都適用的規則」');
-  for (const slug of fs.readdirSync(path.join(ROOT, 'events')).filter((d) => fs.existsSync(path.join(ROOT, 'events', d, 'event.json')))) {
+  for (const slug of fs.readdirSync(path.join(ROOT, 'events')).filter((d) => fs.existsSync(path.join(ROOT, 'events', d, 'event.json')) && !fs.existsSync(path.join(ROOT, 'events', d, 'timetable.json')))) {
     const f = `events/${slug}/CLAUDE.md`;
     assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: missing`);
     assert.match(read(f), /\]\(\.\.\/\.\.\/CLAUDE\.md\)/, `${f}: links to the shared CLAUDE.md`);
@@ -33,7 +33,7 @@ test('the skills and hooks the rules rely on are in the repo, and no rule file n
 test('people making their own get the rules too: README, the prompt and the Claude page', () => {
   const readme = read('README.md');
   assert.match(readme, /「每個活動都適用的規則」/);
-  assert.match(readme, /照那頁的「規則」/);
+  assert.match(readme, /### 給 AI 的步驟/);
   assert.match(read('site/claude.html'), /\{\{rules\}\}/);
   assert.ok(CLAUDE_RULES.length >= 5 && CLAUDE_RULES.every(([zh, en]) => zh && en));
 });

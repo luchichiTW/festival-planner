@@ -8,7 +8,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT, listEvents, loadEvent } from '../scripts/validate.mjs';
 import { build, buildSite } from '../scripts/build.mjs';
-import { FEATURES, FAQ, FAQ_GUIDES, PRIVACY_UPDATED } from '../scripts/lib/copy.mjs';
+import { FEATURES, FAQ, FAQ_GUIDES, FAQ_OWN, PRIVACY_UPDATED } from '../scripts/lib/copy.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const graphOf = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => { const j = JSON.parse(m[1]); return j['@graph'] || [j]; });
@@ -77,7 +77,7 @@ test('every line has its English version in core/i18n.js', () => {
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'core', 'i18n.js'), 'utf8'), ctx);
   const en = ctx.window.FP_I18N.en;
   for (const f of FEATURES) { assert.equal(en[f.title], f.titleEn); assert.equal(en[f.text], f.textEn); }
-  for (const x of [...FAQ, ...FAQ_GUIDES]) { assert.equal(en[x.q], x.qEn); assert.equal(en[x.a], x.aEn); }
+  for (const x of [...FAQ, ...FAQ_GUIDES, ...FAQ_OWN]) { assert.equal(en[x.q], x.qEn); assert.equal(en[x.a], x.aEn); }
   for (const k of ['特色', '常見問題', '隱私說明']) assert.ok(en[k], k);
 });
 

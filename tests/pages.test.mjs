@@ -6,9 +6,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadEvent, validate } from '../scripts/validate.mjs';
-import { build, readSiteConfig, SITE_GUIDE } from '../scripts/build.mjs';
+import { build, SITE_GUIDE } from '../scripts/build.mjs';
 import { strip, unescapeHtml } from '../scripts/lib/html.mjs';
-import { claudePrompt } from '../scripts/lib/pages.mjs';
+import { claudeFiles, claudePrompt, githubPrompt, GITHUB_STEPS } from '../scripts/lib/pages.mjs';
 import { ROOT } from '../scripts/validate.mjs';
 
 const SLUG = 'vagabond2026';
@@ -145,11 +145,11 @@ test('sitemap lists every page with the data date; headers point each page to it
   }
 });
 
-test('the Claude page: a prompt to copy, the single file and CLAUDE.md on GitHub, and the data as JSON', () => {
+test('the Claude page: a prompt to copy, the files on GitHub, and the data as JSON', () => {
   const html = read('claude/index.html');
   assert.match(html, /<pre id="prompt"/, 'a prompt to copy, shown in full');
   assert.match(html, /<pre id="promptEn"[^>]*lang="en"/, 'and the same in English');
-  assert.ok(html.includes(`https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/${SLUG}/artifact/index.html`));
+  for (const [url] of claudeFiles()) assert.ok(html.includes(`href="${url}"`), url);
   assert.ok(html.includes(`https://github.com/luchichiTW/festival-planner/blob/main/events/${SLUG}/CLAUDE.md`));
   assert.ok(html.includes(`${BASE}data/schedule.json`) && html.includes(`${BASE}data/artists.json`));
   const data = JSON.parse(read('data/schedule.json'));
@@ -169,10 +169,13 @@ test('events without features.pages build no extra pages', () => {
   fs.rmSync(tmp + '-art', { recursive: true, force: true });
 });
 
-test('the README carries the prompt of the site-wide /claude/ page; the event page keeps its own', () => {
+test('the README, /claude/ and the event page carry the same prompt; the files it names are in the repo', () => {
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  const example = loadEvent(readSiteConfig().claudeExample).event;
-  assert.ok(readme.includes(claudePrompt(example, SITE_GUIDE)), 'README prompt matches /claude/; update README.md when the prompt or site/site.json claudeExample changes');
-  assert.ok(readme.includes(`都在 ${SITE_GUIDE} 。`));
-  assert.ok(read('claude/index.html').includes(claudePrompt(EV).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), '/vagabond2026/claude/ unchanged');
+  for (const text of [claudePrompt(), githubPrompt(), ...GITHUB_STEPS.map(([zh]) => zh)]) assert.ok(readme.includes(text), `README.md: ${text.slice(0, 40)}… (change it with scripts/lib/pages.mjs)`);
+  assert.ok(readme.includes(SITE_GUIDE));
+  const own = /\n## 自己做一個\n([\s\S]*?)\n## /.exec(readme)[1];
+  assert.match(own, /\n### 給 AI 的步驟\n/, 'the heading the prompts name');
+  for (const f of new Set([...own.matchAll(/(?:node|python3) (scripts\/[\w-]+\.(?:mjs|py))/g)].map((m) => m[1]))) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
+  for (const [url] of claudeFiles()) { const f = /\/blob\/main\/(.+)$/.exec(url)?.[1]; if (f) assert.ok(fs.existsSync(path.join(ROOT, f)), f); }
+  assert.ok(read('claude/index.html').includes(claudePrompt().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), '/vagabond2026/claude/');
 });

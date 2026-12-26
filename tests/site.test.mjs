@@ -8,7 +8,7 @@ import path from 'node:path';
 import { ROOT, loadEvent, listEvents, validate, HOME_PATHS } from '../scripts/validate.mjs';
 import { build, buildSite, readSiteConfig, SITE_GUIDE, MAP_TEST } from '../scripts/build.mjs';
 import { unescapeHtml } from '../scripts/lib/html.mjs';
-import { claudePrompt, claudePromptEn, claudeFiles } from '../scripts/lib/pages.mjs';
+import { claudePrompt, claudePromptEn, githubPrompt, githubPromptEn, claudeFiles } from '../scripts/lib/pages.mjs';
 
 const HOST = 'https://chiparashi.tw';
 const events = listEvents().map((s) => loadEvent(s).event);
@@ -216,28 +216,24 @@ test('llms.txt: the festivals from event.json, moved ones linking to where they 
   assert.match(txt, /## Optional\n\n- \[festival-planner 原始碼\]\(https:\/\/github\.com\/luchichiTW\/festival-planner\)/);
 });
 
-test('/claude/: make a planner for any festival, the example event from site/site.json, with its Markdown copy in the headers', () => {
-  const { claudeExample } = readSiteConfig();
-  const example = events.find((ev) => ev.slug === claudeExample);
-  assert.ok(example?.features?.pages, 'the example is an event with pages');
+test('/claude/: make a planner for any festival, with its Markdown copy in the headers', () => {
   const html = read('claude/index.html');
   const prompt = unescapeHtml(/<pre class="prompt" id="prompt">([\s\S]*?)<\/pre>/.exec(html)[1]);
-  assert.equal(prompt, claudePrompt(example, SITE_GUIDE));
+  assert.equal(prompt, claudePrompt());
   assert.match(prompt, /^請讀 https:\/\/chiparashi\.tw\/claude\/ ，/);
-  assert.equal(unescapeHtml(/<pre class="prompt" id="promptEn" lang="en">([\s\S]*?)<\/pre>/.exec(html)[1]), claudePromptEn(example, SITE_GUIDE));
-  // The single file, the data and CLAUDE.md come from the example event.
-  for (const [url] of claudeFiles(example)) assert.ok(html.includes(`href="${url}"`), url);
-  assert.ok(html.includes(`https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/${claudeExample}/artifact/index.html`));
-  assert.ok(html.includes(`範例用的是${example.name}。`));
+  const texts = { prompt: claudePrompt(), promptEn: claudePromptEn(), promptGithub: githubPrompt(), promptGithubEn: githubPromptEn() };
+  for (const [id, want] of Object.entries(texts)) {
+    assert.equal(unescapeHtml(new RegExp(`<pre class="prompt" id="${id}"[^>]*>([\\s\\S]*?)</pre>`).exec(html)[1]), want, id);
+    assert.ok(html.includes(`data-copy="${id}"`), `${id}: a button to copy it`);
+  }
+  for (const [url] of claudeFiles()) assert.ok(html.includes(`href="${url}"`), url);
   assert.ok(html.includes('<link rel="canonical" href="https://chiparashi.tw/claude/">'));
   assert.ok(html.includes('<link rel="alternate" type="text/markdown" href="index.md">'));
   assert.ok(html.includes('href="/privacy/"'), 'links to the privacy page');
   assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+rel="stylesheet"/, 'nothing loaded from elsewhere');
   const md = read('claude/index.md');
-  assert.ok(md.includes(claudePrompt(example, SITE_GUIDE)) && md.includes(claudePromptEn(example, SITE_GUIDE)));
+  for (const [id, want] of Object.entries(texts)) assert.ok(md.includes(want), `index.md: ${id}`);
   assert.equal(read('_headers'), '/claude/\n  Link: <index.md>; rel="alternate"; type="text/markdown"\n');
-  // A wrong example stops the build instead of publishing a guide with broken links.
-  assert.throws(() => buildSite({ out: fs.mkdtempSync(path.join(os.tmpdir(), 'fp-site-x-')), config: { ...readSiteConfig(), claudeExample: 'megaport2027' } }), /claudeExample/);
 });
 
 test('event.json "ticket": wrong colours stop the build', () => {
@@ -291,4 +287,10 @@ test('the homepage deploys itself on pushes to main that change it; events stay 
   assert.match(events, /^on:\n  workflow_dispatch:/m);
   assert.doesNotMatch(events, /^\s+push:/m, 'events deploy only by hand');
   for (const f of fs.readdirSync(dir)) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /pull_request/, `${f}: no pull request triggers`);
+  // Someone else's copy of the repo has no token: ours never run there, and pages.yml (their own address) never here.
+  for (const yml of [site, events]) assert.match(yml, /^    if: github\.repository == 'luchichiTW\/festival-planner'/m);
+  const theirs = fs.readFileSync(path.join(dir, 'pages.yml'), 'utf8');
+  assert.match(theirs, /^    if: github\.repository != 'luchichiTW\/festival-planner'$/m);
+  assert.match(theirs, /node scripts\/build\.mjs own/);
+  assert.doesNotMatch(theirs, /secrets\.|cloudflare/i);
 });

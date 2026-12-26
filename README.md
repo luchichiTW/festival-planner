@@ -14,39 +14,131 @@
 
 ## 自己做一個
 
-想幫別的音樂祭做一份，有兩條路：
+有官方時間表的圖就能做。AI 只負責把圖讀成資料，網站由這個 repo 的程式檢查過才產生，樣子和大港開唱 2027 那套一樣：時間表、「我的」、撞場抽籤、活動當天的下一場。英文說明在 https://chiparashi.tw/claude/ 。
 
-### 用 Claude 做成 artifact（不用架網站）
+先準備：
 
-把下面這段貼給 Claude，再附上你要做的音樂祭的官方時間表圖片，「（活動名稱）」換成那個音樂祭。做法、會用到的檔案和資料格式都在 https://chiparashi.tw/claude/ 。
+- 官方時間表的圖片，越大張越好。
+- 官方公布的演出者文字名單。有這份，名稱讀錯一個字也會被擋下來。
+
+### 只有 Claude
+
+做好的是你的 Claude 帳號裡的一個 artifact，有網路才打得開；免費方案可能存不住選好的演出。把圖附給 Claude，貼上這段：
 
 ```
-請讀 https://chiparashi.tw/claude/ ，照上面的做法，幫我做一個音樂祭排團工具的 artifact：
-1. 用那頁連到的單檔（https://raw.githubusercontent.com/luchichiTW/festival-planner/main/events/vagabond2026/artifact/index.html）當起點，保留時間表、「我的」（選好的演出）、撞團抽籤、搜尋與藝人介紹這些功能。
-2. 把活動換成「（活動名稱）」，時間表照我附上的官方時間表圖片逐格轉，格式跟 https://chiparashi.tw/vagabond2026/data/schedule.json 一樣。
-3. 發佈成 artifact，開 db 和 user 能力，讓每個人選的演出存在自己的帳號裡。
-4. 資料照那頁的「規則」：只放官方公布的，簡介用自己的話寫並附來源，不放藝人照片，查不到就留空。
+請讀 https://chiparashi.tw/claude/ ，用那裡的公開程式幫我做一個音樂祭排團工具。
+活動：（活動名稱、日期、地點）
+官方時間表的圖片我附上了。
+官方公布的演出者文字名單：（貼在這裡；沒有就刪掉這一行）
+
+1. 用 git clone --depth 1 https://github.com/luchichiTW/festival-planner 下載，照 README「自己做一個」的「給 AI 的步驟」一步一步做。不要自己寫網頁，也不要改程式。
+2. 圖要讀兩次，第二次由沒看過第一次結果的 AI 讀。看不清楚的地方直接問我，不要猜。
+3. 檢查通過後，把 dist-artifact/ 裡的 index.html 原樣做成 artifact，開 db 和 user 能力，讓選好的演出存在我的帳號裡。
+4. 最後把程式列出的「請把這幾點原樣告訴使用者」告訴我。
 ```
 
-想自己動手：下載 [浪人祭 2026 的單檔版本](events/vagabond2026/artifact/index.html)，照 [artifact/README.md](events/vagabond2026/artifact/README.md) 請 Claude 發成你自己的 artifact。
+### 有 GitHub 帳號
 
-### Fork 這個 repo，做成網站
+做好的是你自己的網址，加到手機主畫面後，沒有網路也能開。
 
-1. Fork 之後照 [CLAUDE.md](CLAUDE.md) 的「新增一個活動」建資料夾。檔案結構可以照 `events/vagabond2026/`，但它的 `CLAUDE.md` 不要照抄，規則看下一步。
-2. 資料怎麼轉、簡介和連結怎麼查證，照「每個活動都適用的規則」。用 Claude Code 打開 repo 並信任資料夾，規則、skill（`.claude/skills/`）和 hook 會自動套用；不用 Claude 的話，下面的檢查一樣會擋。
-3. 在電腦上確認：
+1. 打開 https://github.com/luchichiTW/festival-planner ，按「Use this template」→「Create a new repository」，選 Public。沒有這個按鈕就按「Fork」。
+2. 在你的 repo 打開 Settings → Pages，Source 選「GitHub Actions」。用 Fork 的話，再到 Actions 頁按一次啟用。
+3. 用 Claude Code 打開你的 repo，把時間表的圖檔放進資料夾，貼上下面這段。
+
+```
+請照這個 repo 的 README「自己做一個」的「給 AI 的步驟」，幫我做一個音樂祭排團工具。
+活動：（活動名稱、日期、地點）
+官方時間表的圖片我附上了。
+官方公布的演出者文字名單：（貼在這裡；沒有就刪掉這一行）
+
+1. 一步一步做，不要自己寫網頁，也不要改程式。
+2. 圖要讀兩次，第二次由沒看過第一次結果的 AI 讀。看不清楚的地方直接問我，不要猜。
+3. 檢查通過後，把 events/ 裡新的資料夾 commit，push 到 main。等 GitHub Actions 的「Pages」跑完，把網址給我。
+4. 最後把程式列出的「請把這幾點原樣告訴使用者」告訴我。
+```
+
+### 給 AI 的步驟
+
+網站由程式產生。**不要自己寫網頁，不要改 `core/` 和 `scripts/`，產生出來的檔案也不要手動改。** 需要 Node 20 以上和 Python 的 Pillow，不用安裝其他套件。
+
+1. **切開放大。** 圖要是檔案才切得開；只貼在對話裡、找不到檔案時，請使用者把圖檔放進資料夾。先看整張圖，找出每個舞台的左右位置，每張圖都切，一個範圍一個舞台：
 
    ```bash
-   node scripts/validate.mjs <slug>
-   npm test
-   node scripts/build.mjs <slug>
-   node scripts/serve.mjs
+   python3 scripts/crop.py day1.png
+   python3 scripts/crop.py day1.png 88-266 266-444
    ```
 
-   打開 `http://localhost:8787/<slug>/`。只需要 Node 26 以上，不用安裝任何套件。
-4. `dist/<slug>/` 是純靜態檔案，可以放到任何靜態網站服務。網址的路徑要跟活動代號一樣（`/<slug>/`）。
+   第一行印出圖的大小，第二行把放大的圖存在 `crops/`。
+2. **第一次讀。** 名稱從放大的圖讀，不要從整張圖讀。先數每天每個舞台有幾格，再逐格寫，存成 `timetable.json`（寫法在下面）。
+3. **檢查，拿到第二次讀的說明。**
 
-詳細的結構、資料格式和規則見 [CLAUDE.md](CLAUDE.md)。
+   ```bash
+   node scripts/new-event.mjs timetable.json
+   ```
+
+   沒過會列出是哪裡不對。過了會印出一段文字，交給**沒看過第一次結果的 AI** 再讀一次：開新的子代理，或請使用者開新對話。不要自己抄一份。
+4. **兩次比對，產生網站。**
+
+   ```bash
+   node scripts/new-event.mjs timetable.json second.json
+   ```
+
+   兩次不一樣的，只會說是哪一格。放大那一格再看圖，把看錯的那一份改對，再跑一次：
+
+   ```bash
+   python3 scripts/crop.py day1.png 620,700,800,860 --zoom 6
+   ```
+
+   **看不出來就問使用者，不要為了通過直接改成一樣。** 不一樣的很多時，是圖太小或太糊，先請使用者給大一點的圖。
+5. 通過後，網站在 `dist/<slug>/`，單一檔案在 `dist-artifact/<slug>/index.html`。資料已經檢查過，不用再跑 `npm test`。把程式列出的那幾點原樣告訴使用者。
+
+`timetable.json`：
+
+```json
+{
+  "slug": "myfest2027",
+  "name": "活動名稱 2027",
+  "place": "地點",
+  "dates": ["2027-05-01", "2027-05-02"],
+  "images": ["day1.png", "day2.png"],
+  "stages": ["舞台一", "舞台二"],
+  "counts": [{ "day": 1, "stage": "舞台一", "n": 7 }],
+  "names": ["官方名單上的演出者"],
+  "shows": [
+    { "day": 1, "stage": "舞台一", "start": "13:00", "end": "13:40", "end_written": true, "name": "圖上的名稱" }
+  ]
+}
+```
+
+- `slug`：小寫英文、數字和連字號，會出現在網址裡。
+- `stages`：照圖上由左到右。`counts` 每天每個舞台都要寫，那天沒有演出就寫 0。
+- `names`：使用者給的官方文字名單，照抄。沒有就不要寫這一欄。
+- `name`：照圖上一字不差，不要猜成常見的詞。兩組一起演的寫成 `A × B` 或 `A ft. B`，空格要留。
+- `end_written`：圖上有寫結束時間是 `true`；沒寫、看方塊高度估的是 `false`，取到 10 分鐘。
+- `minutes`：圖上只有開始時間、也看不出長度時，問使用者一場大約幾分鐘，寫在這裡，例如 `40`。
+
+### 主辦改時間時
+
+改 `events/<slug>/timetable.json`，再跑一次。演出名稱沒變的，大家選好的都會留著。
+
+```bash
+node scripts/new-event.mjs events/<slug>/timetable.json --one-read
+```
+
+`--one-read` 是只讀一次、不比對；改很多場時，照上面的步驟重讀兩次。
+
+### 想加介紹、試聽，或改成自己的樣子
+
+照 [CLAUDE.md](CLAUDE.md) 的「新增一個活動」和「每個活動都適用的規則」。用 Claude Code 打開 repo 並信任資料夾，規則、skill（`.claude/skills/`）和 hook 會自動套用。改完在電腦上確認（`npm test` 需要 Node 26 以上）：
+
+```bash
+node scripts/validate.mjs <slug>
+npm test
+node scripts/build.mjs <slug>
+node scripts/serve.mjs
+```
+
+打開 `http://localhost:8787/<slug>/`。`dist/<slug>/` 是純靜態檔案，可以放到任何靜態網站服務，網址的路徑要跟活動代號一樣（`/<slug>/`）。
 
 ## 授權
 
