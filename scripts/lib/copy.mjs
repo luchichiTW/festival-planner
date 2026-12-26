@@ -59,7 +59,16 @@ ${faqFor(guides).map((x) => `    <h4>${esc(x.q)}</h4>\n    <p>${esc(x.a)}</p>`).
   </div>`;
 }
 
+// On someone else's planner (scripts/new-event.mjs) there is no chiparashi.tw: no visit count, no players, and no
+// privacy page of ours to speak for them.
+export const FAQ_OWN = FAQ.map((x) => ({
+  ...x,
+  a: x.a.replace(/網站只用不含 cookie 的匿名流量統計.*$/, ''),
+  aEn: x.aEn.replace(/No ads and no tracking cookies; the site counts.*$/, 'No ads and no tracking cookies.'),
+}));
+
 // What the app needs to show them in the 關於 sheet (the website build only).
+export const aboutOwn = () => ({ features: FEATURES.map(({ title, text }) => ({ title, text })), faq: FAQ_OWN.map(({ q, a }) => ({ q, a })) });
 export const aboutForPage = (guides) => ({ features: FEATURES.map(({ title, text }) => ({ title, text })), faq: faqFor(guides).map(({ q, a }) => ({ q, a })), privacy: PRIVACY_PATH });
 
 export const faqJsonLd = (guides) => ({

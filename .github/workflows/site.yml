@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.repository == 'luchichiTW/festival-planner' # not in someone else's copy: it has no token
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -185,9 +185,10 @@ test('a slug may not take over a homepage path: claude, privacy, or any start of
 test('deploy.yml offers every event and the homepage, and each has its wrangler config', () => {
   const yml = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', '.github', 'workflows', 'deploy.yml'), 'utf8');
   const options = [...yml.match(/options:\n((?:\s+- .+\n)+)/)[1].matchAll(/- (\S+)/g)].map((m) => m[1]);
-  assert.deepEqual(options.sort(), [...listEvents(), 'site'].sort());
+  const here = listEvents().filter((slug) => !loadEvent(slug).own); // the rest are someone's own, on their own address
+  assert.deepEqual(options.sort(), [...here, 'site'].sort());
   const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
-  for (const slug of listEvents()) assert.ok(fs.existsSync(path.join(root, 'events', slug, 'wrangler.jsonc')), slug);
+  for (const slug of here) assert.ok(fs.existsSync(path.join(root, 'events', slug, 'wrangler.jsonc')), slug);
   const site = fs.readFileSync(path.join(root, 'site', 'wrangler.jsonc'), 'utf8');
   // One route for the whole host (a route pattern cannot hold a query string, so this is how /?fbclid=… is caught);
   // the homepage file answers /, and the script hands everything else on unchanged.

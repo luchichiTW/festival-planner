@@ -3,3 +3,11 @@ dist-artifact/
 node_modules/
 .DS_Store
 dist-site/
+# Making your own (README 「自己做一個」): the festival's pictures and the first readings stay on your computer
+crops/
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+/timetable.json
+/second.json

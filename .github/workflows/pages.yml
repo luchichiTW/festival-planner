@@ -1,0 +1,52 @@
+# For other people's copies of this repo (README 「自己做一個」): puts the planners made there on their own GitHub Pages.
+# Never runs in luchichiTW/festival-planner, whose events go to chiparashi.tw (deploy.yml, site.yml).
+# Runs when a timetable is pushed to main, or by hand. Needs Settings → Pages → Source: GitHub Actions, once.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'events/*/timetable.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    if: github.repository != 'luchichiTW/festival-planner'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # The build checks each event's data first and stops on any error.
+      - name: Check and build
+        run: |
+          rm -rf dist
+          node scripts/build.mjs own
+          [ -f dist/index.html ] || { echo "events/ 裡還沒有自己做的活動，先照 README 的「自己做一個」做"; exit 1; }
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

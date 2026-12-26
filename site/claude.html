@@ -29,7 +29,7 @@
 </script>
 <style>
 /* /claude/ of chiparashi.tw, built by scripts/build.mjs site: how to make a planner for any festival with Claude.
-   One reading column in the homepage's colours; the example event is site/site.json "claudeExample". */
+   One reading column in the homepage's colours; the prompts and lists come from scripts/lib/pages.mjs. */
 :root { --bg: #F1EEEC; --surface: #FBFAF9; --fg: #231C1B; --muted: #6B5F59; --faint: #94877F; --line: rgb(60 30 25 / .12); --accent: #9A5F0A; --ink: #231C1B; --gold: #EBB33C;
   --sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -54,7 +54,10 @@ p { margin: 0; }
 .copy { justify-self: start; appearance: none; border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer; background: var(--gold); color: var(--ink); font: 700 14px/1.4 var(--sans); }
 .note { font-size: 14px; color: var(--muted); }
 ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-.files li, .feats li { display: grid; gap: 2px; }
+ol { margin: 0; padding: 0 0 0 1.5em; display: grid; gap: 12px; }
+ol li { padding-left: 2px; }
+.files li, ul.feats li { display: grid; gap: 2px; }
+ol.feats li span { display: block; }
 .files li span, .feats li span { font-size: 15px; color: var(--muted); }
 .files li span[lang="en"], .feats li span[lang="en"] { font-size: 14px; color: var(--faint); }
 .feats li span:first-child { color: var(--fg); }
@@ -73,18 +76,33 @@ footer p { margin: 0; }
   </header>
 
   <section>
-    <p>這個排團工具的程式和資料都公開。想替別的音樂祭做一份，最快的方法是把下面這段提示貼給 Claude，再附上那個音樂祭的官方時間表圖片。範例用的是{{exampleName}}。</p>
-    <p class="en" lang="en">This planner's code and data are open. The quickest way to make one for another festival: paste the prompt below into Claude and attach that festival's official timetable image. The example is {{exampleNameEn}}.</p>
+    <p>你有官方時間表的圖就能做。Claude 只負責把圖讀成資料，網站由公開的程式檢查過才產生，樣子和<a href="/megaport2027/">大港開唱 2027</a> 那套一樣。</p>
+    <p class="en" lang="en">All you need is the official timetable pictures. Claude only turns them into data; public code checks it and makes the planner, with the look of the <a href="/megaport2027/">Megaport 2027</a> one.</p>
   </section>
 
   <section>
-    <h2>貼給 Claude 的提示 <span lang="en">· Prompt</span></h2>
+    <h2>只有 Claude <span lang="en">· With Claude alone</span></h2>
+    <p>做好的是你的 Claude 帳號裡的一個 artifact，有網路才打得開。免費方案可能存不住選好的演出。</p>
+    <p class="en" lang="en">It becomes an artifact in your Claude account and needs a connection. On the free plan, your picks may not be saved.</p>
     <pre class="prompt" id="prompt">{{prompt}}</pre>
     <button type="button" class="copy" data-copy="prompt" data-done="已複製">複製</button>
     <pre class="prompt" id="promptEn" lang="en">{{promptEn}}</pre>
     <button type="button" class="copy" data-copy="promptEn" data-done="Copied">Copy</button>
-    <p class="note">「（活動名稱）」換成你的音樂祭。Claude 讀不到網址時，把單檔下載下來附上也可以。</p>
-    <p class="note" lang="en">Replace “(festival name)” with your festival. If Claude cannot open the links, download the single file and attach it.</p>
+    <p class="note">{{note}}</p>
+    <p class="note" lang="en">{{noteEn}}</p>
+  </section>
+
+  <section>
+    <h2>有 GitHub 帳號 <span lang="en">· With a GitHub account</span></h2>
+    <p>做好的是你自己的網址，加到手機主畫面後，沒有網路也能開。免費帳號的 repo 要公開，所以時間表別人也看得到；選好的演出只在你的手機。</p>
+    <p class="en" lang="en">It gets an address of its own and opens without a connection once it is on your home screen. On a free account the repo has to be public, so others can see the timetable; your picks stay on your phone.</p>
+    <ol class="feats">
+{{steps}}
+    </ol>
+    <pre class="prompt" id="promptGithub">{{promptGithub}}</pre>
+    <button type="button" class="copy" data-copy="promptGithub" data-done="已複製">複製</button>
+    <pre class="prompt" id="promptGithubEn" lang="en">{{promptGithubEn}}</pre>
+    <button type="button" class="copy" data-copy="promptGithubEn" data-done="Copied">Copy</button>
   </section>
 
   <section>

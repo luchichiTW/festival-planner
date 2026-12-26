@@ -13,8 +13,8 @@ import { hostOf as host, notAPicture, notASource } from './lib/sources.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 // The links an act's page on the festival site lists (lineup.json): what the artist card shows while only the lineup is
 // out, and what each reads as on the lineup page (scripts/build.mjs; core/lineup.js draws each one's mark).
@@ -76,7 +76,8 @@ export function loadEvent(slug) {
   const opt = (f, empty) => (fs.existsSync(path.join(dir, f)) ? read(f) : empty);
   // An event announced by name only ("status": "tba") has no timetable files yet; one with its lineup out
   // ("status": "lineup") has data/lineup.json, and data/tryout.json when the planner opens on a sample layout ("tryout").
-  return { slug, dir, event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []), guides: opt('data/guides.json', null), guidesIn: { en: opt('data/guides.en.json', null), ja: opt('data/guides.ja.json', null) }, codes: opt('data/codes.json', null) };
+  // own: made with scripts/new-event.mjs (README 「自己做一個」), by someone else, for their own Claude page or website.
+  return { slug, dir, own: fs.existsSync(path.join(dir, 'timetable.json')), event: read('event.json'), schedule: opt('data/schedule.json', []), artists: opt('data/artists.json', {}), venue: opt('data/venue.json', null), lineup: opt('data/lineup.json', []), tryout: opt('data/tryout.json', []), guides: opt('data/guides.json', null), guidesIn: { en: opt('data/guides.en.json', null), ja: opt('data/guides.ja.json', null) }, codes: opt('data/codes.json', null) };
 }
 
 export function listEvents() {
@@ -274,7 +275,7 @@ function checkTryout({ ev, lineup, rows, artists, err }) {
   return names;
 }
 
-export function validate({ slug, dir, event: ev, schedule, artists, venue, lineup = [], tryout = [], guides = null, guidesIn = {}, codes = null }) {
+export function validate({ slug, dir, own = false, event: ev, schedule, artists, venue, lineup = [], tryout = [], guides = null, guidesIn = {}, codes = null }) {
   const errors = [];
   const warnings = [];
   const notes = [];
@@ -286,6 +287,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) err(`活動代號 "${slug}" 只能用小寫英文、數字與連字號`);
   // Reserved for the homepage: "site" is its build and deploy name, "home" its Worker (fp-home).
   if (['site', 'home'].includes(slug)) err(`活動代號不能叫 "${slug}"，這個名字留給首頁`);
+  if (slug === 'own') err('活動代號不能叫 "own"，這個名字留給 build.mjs own');
   // An event is served at <slug>*: a slug that starts one of the homepage's own paths (/claude/, /privacy/, …) would take it over.
   const taken = HOME_PATHS.find((p) => p.startsWith(slug));
   if (taken) err(`活動代號 "${slug}" 會蓋到首頁的 /${taken}，換一個代號`);
@@ -381,7 +383,8 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     if (keysA !== keysB) { err('event.json: theme.dark 和 theme.light 的 token 要一樣多、名稱一樣'); break; }
   }
   const site = ev.urls?.site || '';
-  if (!/^https:\/\/[^/]+\/.+\/$/.test(site)) err('event.json: urls.site 要是 https 開頭、斜線結尾的網址');
+  if (own && !site) { /* not on chiparashi.tw: backup links use the address the page is opened at */ }
+  else if (!/^https:\/\/[^/]+\/.+\/$/.test(site)) err('event.json: urls.site 要是 https 開頭、斜線結尾的網址');
   else if (!site.endsWith(`/${slug}/`)) err(`event.json: urls.site 要以 /${slug}/ 結尾`);
   if (ev.urls?.artifact && !/^https:\/\/claude\.ai\//.test(ev.urls.artifact)) warn('event.json: urls.artifact 看起來不是 claude.ai 的網址');
   const langs = ev.languages || ['zh'];
@@ -506,7 +509,7 @@ export function validate({ slug, dir, event: ev, schedule, artists, venue, lineu
     if (venue.map?.regions && noSpot.length) notes.push(`地圖上沒有熱區的舞台：${noSpot.join('、')}`);
   }
   const missing = [...performers].filter((p) => !artists?.[p]?.bio && !artists?.[p]?.members);
-  if (missing.length) notes.push(`沒有簡介（畫面會顯示「目前沒有找到可靠的介紹資料」）：${missing.join('、')}`);
+  if (missing.length && !own) notes.push(`沒有簡介（畫面會顯示「目前沒有找到可靠的介紹資料」）：${missing.join('、')}`);
   notes.push(`${schedule.length} 場演出、${Object.keys(artists || {}).length} 位藝人資料、${Object.values(artists || {}).reduce((n, a) => n + Object.keys(a.links || {}).length, 0)} 個平台連結、${Object.values(artists || {}).reduce((n, a) => n + Object.keys(a.embeds || {}).length, 0)} 個試聽 ID`);
   return { errors, warnings, notes };
 }

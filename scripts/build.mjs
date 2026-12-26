@@ -3,6 +3,8 @@
 //   node scripts/build.mjs <slug>                     → dist/<slug>/ (website, PWA) and dist-artifact/<slug>/index.html
 //   node scripts/build.mjs <slug> --release-artifact  → also copies the single file to events/<slug>/artifact/index.html
 //   node scripts/build.mjs site                       → dist-site/index.html, the chiparashi.tw/ homepage listing every event
+//   node scripts/build.mjs own                        → dist/: only the events made with scripts/new-event.mjs, and a page
+//                                                       that lists them (.github/workflows/pages.yml, for other people's copies)
 // The build stops if scripts/validate.mjs finds an error.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -11,9 +13,9 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ROOT, loadEvent, listEvents, validate, lineupId, lineupSets, lineupOrder, splitArtists, tryoutRows, tryoutTimes, LINEUP_LINKS, host, pngSize } from './validate.mjs';
-import { makePages, claudePrompt, claudePromptEn, claudeFiles, CLAUDE_FEATURES, CLAUDE_RULES, mdEsc } from './lib/pages.mjs';
+import { makePages, claudePrompt, claudePromptEn, githubPrompt, githubPromptEn, claudeFiles, CLAUDE_FEATURES, CLAUDE_RULES, GITHUB_STEPS, GUIDE_PAGE, PROMPT_NOTE, mdEsc } from './lib/pages.mjs';
 import { guideFiles } from './lib/guides.mjs';
-import { aboutForPage, webAppJsonLd, PRIVACY_PATH, PRIVACY_UPDATED } from './lib/copy.mjs';
+import { aboutForPage, aboutOwn, webAppJsonLd, PRIVACY_PATH, PRIVACY_UPDATED } from './lib/copy.mjs';
 
 const CORE = path.join(ROOT, 'core');
 const STACKS = {
@@ -95,13 +97,14 @@ const a2hsName = (rel) => `a2hs/${path.basename(rel)}`;
 const a2hsFiles = (ev) => [...new Set([...(ev.iosInstallSteps || []), ...(ev.iosInstallStepsBefore27 || [])])];
 
 // What the page needs at run time: event.json minus the build-only parts, plus the build id.
-function clientConfig(ev, build, mode, guides) {
+function clientConfig({ event: ev, guides, own }, build, mode) {
   return {
     slug: ev.slug, name: ev.name, nameEn: ev.nameEn, shortName: ev.shortName, lang: ev.lang, timezone: ev.timezone,
     languages: ev.languages || ['zh'], wordmark: ev.wordmark,
     subtitle: ev.subtitle || '', subtitleEn: ev.subtitleEn, subtitleJa: ev.subtitleJa, header: ev.header, dataDate: ev.dataDate, sourceNote: ev.sourceNote, sourceNoteEn: ev.sourceNoteEn, sourceNoteJa: ev.sourceNoteJa,
     days: ev.days, stages: ev.stages.map(({ id, name, short, en, shortEn, long }) => ({ id, name, short, en, shortEn, long })),
     features: ev.features || {}, lottery: ev.lottery, urls: ev.urls || {}, onboardExample: ev.onboardExample, build, mode,
+    own: own || undefined, // made with scripts/new-event.mjs, by someone else
     // The sample layout ("tryout"): the page's own words for it.
     tryout: ev.tryout ? { stagesFrom: ev.tryout.stagesFrom, disclaimerEn: UNOFFICIAL.en, disclaimerJa: speaks(ev, 'ja') ? UNOFFICIAL.ja : undefined } : undefined,
     // Safari's 加入主畫面 steps as pictures, next to the page (website only: the single file never asks to install).
@@ -109,7 +112,7 @@ function clientConfig(ev, build, mode, guides) {
     iosInstallStepsBefore27: mode === 'artifact' || !ev.iosInstallStepsBefore27 ? undefined : ev.iosInstallStepsBefore27.map(a2hsName),
     // Offline use, personal data and the questions, for the 關於 sheet, and the privacy page's text for the 隱私說明
     // sheet (so it opens inside the app, offline too): website only (scripts/lib/copy.mjs, site/privacy.html).
-    about: mode === 'artifact' ? null : { ...aboutForPage(guides), privacyHtml: privacyBody() },
+    about: mode === 'artifact' ? null : own ? aboutOwn() : { ...aboutForPage(!!guides), privacyHtml: privacyBody() },
   };
 }
 
@@ -695,7 +698,7 @@ function buildPlanner(loaded, report, { releaseArtifact, out, artifactOut }) {
   // Their English name (for a card with several performers) comes from the official lineup, or from artists.json.
   const officialEn = new Map((loaded.lineup || []).filter((a) => a.en).map((a) => [a.name, a.en]));
   const pageArtists = Object.fromEntries(Object.entries(artists).map(([n, { picks, ...a }]) => [n, officialEn.has(n) ? { ...a, en: officialEn.get(n) } : a]));
-  const dataJS = (mode, venueSrc) => `window.FP_EVENT = ${inlineJSON({ ...clientConfig(ev, build, mode, !!loaded.guides), wants: mode === 'artifact' ? undefined : wants })};\nwindow.FP_DATA = ${inlineJSON({ schedule, artists: pageArtists })};\n`
+  const dataJS = (mode, venueSrc) => `window.FP_EVENT = ${inlineJSON({ ...clientConfig(loaded, build, mode), wants: mode === 'artifact' ? undefined : wants })};\nwindow.FP_DATA = ${inlineJSON({ schedule, artists: pageArtists })};\n`
     + (venue ? `window.FP_VENUE = ${inlineJSON(venueFor(venueSrc, mode !== 'artifact'))};\n` : '');
   const eventCSS = ev.css ? '\n/* ---------- event.css ---------- */\n' + read(path.join(dir, ev.css)) : '';
   // A map button once there is a map, links to the official pages, or a placeholder (venue.json "pending") while the
@@ -857,10 +860,9 @@ ${tba ? '' : `        <dl class="t-days">\n${days.join('\n')}\n        </dl>\n  
     </a>`;
 }
 
-// site/site.json: the homepage description, and claudeExample, the event whose single file and data /claude/ uses as
-// its example (switch it when another event becomes the better example), and last, the events that go below every other
-// one once they are over (the ones not made again every year).
-export const SITE_GUIDE = `${HOST}/claude/`;
+// site/site.json: the homepage description, and last, the events that go below every other one once they are over (the
+// ones not made again every year).
+export const SITE_GUIDE = GUIDE_PAGE;
 export function readSiteConfig() { return JSON.parse(read(path.join(ROOT, 'site', 'site.json'))); }
 
 export function buildSite({ out = path.join(ROOT, 'dist-site'), config = readSiteConfig() } = {}) {
@@ -882,10 +884,6 @@ export function buildSite({ out = path.join(ROOT, 'dist-site'), config = readSit
   events.sort((a, b) => state(a) - state(b) || (state(a) === 2 ? !!a.last - !!b.last || b.days.at(-1).date.localeCompare(a.days.at(-1).date) : (a.days?.[0]?.date || '').localeCompare(b.days?.[0]?.date || '')));
   const repo = events.find((ev) => ev.urls?.repo)?.urls.repo || 'https://github.com/luchichiTW/festival-planner';
   const description = config.description;
-  const example = events.find((ev) => ev.slug === config.claudeExample);
-  if (!example || !example.features?.pages || example.status || example.urls?.archive) {
-    throw new Error(`site/site.json: claudeExample "${config.claudeExample}" 要是有 features.pages、還在 chiparashi.tw 上的活動`);
-  }
   // What the site is and who runs it. The only account named is the Instagram on the page.
   const graph = [
     { '@type': 'WebSite', '@id': `${HOST}/#website`, name: 'chiparashi', url: `${HOST}/`, description, inLanguage: 'zh-Hant-TW', publisher: { '@id': `${HOST}/#chi` } },
@@ -918,32 +916,44 @@ export function buildSite({ out = path.join(ROOT, 'dist-site'), config = readSit
   // .ico and the home-screen PNG are made from it by node scripts/icons.mjs site).
   for (const f of SITE_ICONS) fs.copyFileSync(path.join(ROOT, 'site', f), path.join(out, f));
 
-  /* ---------- /claude/: make a planner for any festival with Claude, one event as the example ---------- */
+  /* ---------- /claude/: make a planner for any festival with Claude ---------- */
   {
-    const prompt = claudePrompt(example, SITE_GUIDE);
-    const promptEn = claudePromptEn(example, SITE_GUIDE);
-    const files = claudeFiles(example);
-    const desc = `替任何音樂祭做自己的排團工具：一段可以直接貼給 Claude 的提示、可以發成 artifact 的單一 HTML、時間表與藝人資料的 JSON，以及 GitHub 上的原始碼與 CLAUDE.md。Make your own festival planner with Claude.`;
+    const [prompt, promptEn, onGithub, onGithubEn] = [claudePrompt, claudePromptEn, githubPrompt, githubPromptEn].map((f) => f());
+    const files = claudeFiles();
+    const desc = `替任何音樂祭做自己的排團工具：把官方時間表的圖和一段提示貼給 Claude，它讀圖，公開的程式檢查過才產生網站。可以做成 Claude 的 artifact，或放在自己的 GitHub 網址，離線也能開。Make your own festival planner with Claude.`;
     const ld = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${SITE_GUIDE}#page`, url: SITE_GUIDE, name: '用 Claude 做你自己的排團工具', description: desc, inLanguage: 'zh-Hant-TW', isPartOf: { '@id': `${HOST}/#website`, '@type': 'WebSite', name: 'chiparashi', url: `${HOST}/` }, about: { '@type': 'SoftwareSourceCode', name: 'festival-planner', codeRepository: repo, programmingLanguage: 'JavaScript' } };
     fs.mkdirSync(path.join(out, 'claude'), { recursive: true });
     fs.writeFileSync(path.join(out, 'claude', 'index.html'), fill(read(path.join(ROOT, 'site', 'claude.html')), {
       description: esc(desc),
       jsonld: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
-      exampleName: esc(example.name),
-      exampleNameEn: esc(example.nameEn || example.name),
       prompt: esc(prompt),
       promptEn: esc(promptEn),
+      promptGithub: esc(onGithub),
+      promptGithubEn: esc(onGithubEn),
+      note: esc(PROMPT_NOTE[0]),
+      noteEn: esc(PROMPT_NOTE[1]),
+      steps: GITHUB_STEPS.map((step) => step.map((x) => esc(x).replace(/https:\/\/[\w./-]+/g, '<a href="$&">$&</a>')))
+        .map(([zh, en]) => `      <li><span>${zh}</span><span lang="en">${en}</span></li>`).join('\n'),
       files: files.map(([u, label, zh, en]) => `      <li><a href="${esc(u)}">${esc(label)}</a><span>${esc(zh)}</span><span lang="en">${esc(en)}</span></li>`).join('\n'),
       rules: CLAUDE_RULES.map(([zh, en]) => `      <li><span>${esc(zh)}</span><span lang="en">${esc(en)}</span></li>`).join('\n'),
       features: CLAUDE_FEATURES.map(([zh, en]) => `      <li><span>${esc(zh)}</span><span lang="en">${esc(en)}</span></li>`).join('\n'),
     }));
     fs.writeFileSync(path.join(out, 'claude', 'index.md'), [
       '# 用 Claude 做你自己的排團工具 · Make your own festival planner with Claude', '',
-      `這個排團工具的程式和資料都公開。把下面這段提示貼給 Claude，附上你要做的音樂祭的官方時間表圖片。範例用的是${example.name}。`, '',
-      `This planner's code and data are open. Paste the prompt below into Claude with the official timetable image of the festival you want. The example is ${example.nameEn || example.name}.`, '',
-      '## 提示 · Prompt', '',
+      '你有官方時間表的圖就能做。Claude 只負責把圖讀成資料，網站由公開的程式檢查過才產生，樣子和大港開唱 2027 那套一樣。', '',
+      "All you need is the official timetable pictures. Claude only turns them into data; public code checks it and makes the planner, with the look of the Megaport 2027 one.", '',
+      '## 只有 Claude · With Claude alone', '',
+      '做好的是你的 Claude 帳號裡的一個 artifact，有網路才打得開。免費方案可能存不住選好的演出。', '',
+      'It becomes an artifact in your Claude account and needs a connection. On the free plan, your picks may not be saved.', '',
       '```', prompt, '```', '',
       '```', promptEn, '```', '',
+      ...PROMPT_NOTE.flatMap((x) => [x, '']),
+      '## 有 GitHub 帳號 · With a GitHub account', '',
+      '做好的是你自己的網址，加到手機主畫面後，沒有網路也能開。', '',
+      'It gets an address of its own and opens without a connection once it is on your home screen.', '',
+      ...GITHUB_STEPS.map(([zh, en], i) => `${i + 1}. ${zh} / ${en}`), '',
+      '```', onGithub, '```', '',
+      '```', onGithubEn, '```', '',
       '## 會用到的檔案 · Files', '',
       ...files.map(([u, label, zh, en]) => `- ${label}：${u} —— ${zh} / ${en}`), '',
       '## 規則 · Rules', '',
@@ -976,7 +986,7 @@ export function buildSite({ out = path.join(ROOT, 'dist-site'), config = readSit
   });
   const withPages = live.filter((ev) => ev.features?.pages);
   const assistants = [
-    `- [用 Claude 做你自己的排團工具](${SITE_GUIDE})：替任何音樂祭做一份，可以直接貼給 Claude 的提示、可以發成 artifact 的單一 HTML，範例是${example.name}`,
+    `- [用 Claude 做你自己的排團工具](${SITE_GUIDE})：替任何音樂祭做一份，可以直接貼給 Claude 的提示、檢查過才產生網站的公開程式`,
     ...withPages.flatMap((ev) => [
       `- [${ev.name} 時間表 JSON](${HOST}/${ev.slug}/data/schedule.json)：各舞台、各天的演出時間`,
       `- [${ev.name} 藝人資料 JSON](${HOST}/${ev.slug}/data/artists.json)：藝人簡介與推薦曲`,
@@ -994,6 +1004,32 @@ ${live.map((ev) => `  <url><loc>${HOST}/${ev.slug}/</loc>${ev.dataDate ? `<lastm
 </urlset>
 `);
   return { out, events: events.map((ev) => ev.slug) };
+}
+
+// The planners in someone else's copy of this repo, and a page that lists them (one planner: goes straight to it).
+export function buildOwn({ out = path.join(ROOT, 'dist'), artifactOut } = {}) {
+  const events = listEvents().map(loadEvent).filter((e) => e.own).map((e) => e.event);
+  if (!events.length) return [];
+  events.sort((a, b) => b.days[0].date.localeCompare(a.days[0].date));
+  for (const ev of events) build(ev.slug, { out, artifactOut });
+  fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排團工具</title>
+<meta name="color-scheme" content="light dark">
+${events.length === 1 ? `<meta http-equiv="refresh" content="0; url=${events[0].slug}/">\n` : ''}<style>body { max-width: 36rem; margin: 0 auto; padding: 24px 16px; font: 17px/1.5 system-ui, sans-serif; } li { margin: 12px 0; }</style>
+</head>
+<body>
+<h1>排團工具</h1>
+<ul>
+${events.map((ev) => `<li><a href="${ev.slug}/">${esc(ev.name)}</a> ${esc(ev.subtitle || '')}</li>`).join('\n')}
+</ul>
+</body>
+</html>
+`);
+  return events.map((ev) => ev.slug);
 }
 
 function main() {
@@ -1015,6 +1051,11 @@ function main() {
     return;
   }
   try {
+    if (slug === 'own') {
+      const made = buildOwn();
+      console.log(made.length ? `✓ ${made.join('、')} → dist/` : '還沒有自己做的活動（README 的「自己做一個」）');
+      return;
+    }
     const r = build(slug, { releaseArtifact: args.includes('--release-artifact') });
     if (r.build === 'tba') { console.log(`✓ ${slug}：待官方資訊公布的一頁 → ${path.relative(ROOT, r.site)}/`); return; }
     if (r.build === 'lineup') { console.log(`✓ ${slug}：陣容公布、時間表還沒的一頁 → ${path.relative(ROOT, r.site)}/`); return; }
