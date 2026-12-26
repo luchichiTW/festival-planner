@@ -3706,7 +3706,7 @@ test('入坑指南 at the top of 陣容: the guide being listened to, and one no
     await tab('tabActs');
     r = await rows();
     assert.equal(r.length, 1);
-    assert.match(r[0].button, /^再/);
+    assert.equal(r[0].button, '再認識一次');
   } finally {
     await closePage(page);
     await edge.close();
@@ -3773,10 +3773,17 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await click('[data-gd="home"]');
     assert.deepEqual(await page.eval(() => [document.getElementById('gd').hidden, document.querySelector('.app').inert]), [true, false]);
     await page.until(() => document.getElementById('lpCard').hidden); // the card went away for the guide, and stays away
-    // Gone through: the card no longer offers it (the list below still does); halfway, it says 繼續認識.
+    // Gone through: the card still offers it, as 再認識一次, and it opens from the introduction with every step kept;
+    // halfway, it says 繼續認識.
     await card(g.name);
     await cardOpen();
-    assert.equal(await page.eval(() => document.querySelector('.lp-card .gd-open')), null);
+    assert.equal(await text('.lp-card .gd-open'), '再認識一次');
+    await click('.lp-card .gd-open');
+    await page.until(() => document.querySelector('.gd-steps'));
+    assert.equal(await text('[data-gd="start"]'), '再聽一次');
+    await click('[data-gd="back"]');
+    await cardOpen();
+    assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('fp:megaport2027:guide'))), { [g.id]: g.route.length });
     // The room under the last line is part of what scrolls (Safari leaves a card's own padding out of it).
     assert.deepEqual(await page.eval(() => { const c = document.getElementById('lpCard'); const b = document.getElementById('lpBio'); return [getComputedStyle(c).paddingBottom, getComputedStyle(b).paddingBottom, Math.round(c.scrollHeight - (b.offsetTop + b.offsetHeight))]; }), ['0px', '20px', 0]);
     await page.eval((id) => { document.querySelector('[data-lp="close"]').click(); localStorage.setItem('fp:megaport2027:guide', JSON.stringify({ [id]: 2 })); }, g.id);
