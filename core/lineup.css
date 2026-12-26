@@ -164,7 +164,7 @@ body.lu-body { background-repeat: no-repeat; background-size: 100% 100%; }
 .lu-foot { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .lu-foot p { margin: 0; }
 /* Each link stays on one line (隱私說明 never splits); the row wraps between links. */
-.lu-foot a { white-space: nowrap; margin-right: 16px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.lu-foot a { display: inline-block; white-space: nowrap; margin-right: 16px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 
 /* The card: the planner's card (styles.css .lp-card) with the act's name, its intro, and the links the festival
    lists as a row of round buttons at the foot. */

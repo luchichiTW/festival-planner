@@ -2395,6 +2395,7 @@ test('想看: a button on each act marks it, the count sits at the bottom, kept 
     want: 'Want', label: `Want to see ${lineup[0].en || lineup[0].name}`, alt: `The ${demoEv.nameEn} planner’s timetable`,
     disclaimer: 'This is an unofficial planner.',
   });
+  assert.equal(await en.eval(() => document.documentElement.scrollWidth), 320, 'nothing wider than the phone');
   await en.tap('.lu-tile[data-i="0"] .lu-want');
   await en.until(() => !document.getElementById('luBar').hidden);
   assert.equal(await en.eval(`document.getElementById('luBar').textContent`), '1 markedThey go into your picks when the timetable is out');
@@ -4076,7 +4077,8 @@ test('認識演出者: tapping 下一步 again and again never leaves the guide,
     await click('.gd-row .gd-open');
     await page.until(() => document.querySelector('[data-gd="start"]'));
     await click('[data-gd="start"]');
-    await click('[data-gd="next"]');
+    await sleep(330); // a tap right after the screen changed does not count
+    await page.tap('[data-gd="next"]'); // a real tap: someone is using the page, so the new version waits
     const before = await where();
     assert.match(before, /^step .*第 2 步$/);
     release2027(root, 'e2e-g2', 'g2');
