@@ -26,14 +26,14 @@
   {"id":"act-over-the-top","seq":24,"day":1,"stage":"SO","n":1,"lineup":"over-the-top"},
   {"id":"act-usay-panan","seq":25,"day":2,"stage":"KM","n":5,"lineup":"usay-panan"},
   {"id":"act-xmoraz","seq":26,"day":2,"stage":"KM","n":3,"lineup":"xmoraz"},
-  {"id":"act-enno-cheng","seq":27,"day":2,"stage":"DG","n":6,"name":"鄭宜農","en":"Enno Cheng","added":"2026-12-23"},
+  {"id":"act-enno-cheng","seq":27,"day":2,"stage":"DG","n":6,"added":"2026-12-23","lineup":"鄭宜農-enno-cheng"},
   {"id":"act-insecteens","seq":28,"day":1,"stage":"KM","n":1,"name":"昆蟲白 presents 甜梅號","en":"insecteens presents Sugar Plum Ferry","added":"2026-12-23"},
-  {"id":"act-shallow-levee","seq":29,"day":1,"stage":"BS","n":3,"name":"淺堤 ft. Kim Oki","en":"Shallow Levée ft. Kim Oki","added":"2026-12-23"},
-  {"id":"act-blackwolf","seq":30,"day":2,"stage":"HB","n":6,"name":"黑狼找到就放回去那卡西","added":"2026-12-23"},
+  {"id":"act-shallow-levee","seq":29,"day":1,"stage":"BS","n":3,"name":"淺堤 Shallow Levée ft. Kim Oki","en":"Shallow Levée ft. Kim Oki","added":"2026-12-23","lineup":["shallow-levee","kim-oki"]},
+  {"id":"act-blackwolf","seq":30,"day":2,"stage":"HB","n":6,"added":"2026-12-23","lineup":"黑狼找到就放回去那卡西"},
   {"id":"act-wenfang","seq":31,"day":1,"stage":"DG","n":2,"name":"吳汶芳","en":"Fang Wu","added":"2026-12-23"},
-  {"id":"act-rainy-knight","seq":32,"day":1,"stage":"HB","n":2,"name":"Rainy Knight","added":"2026-12-23"},
-  {"id":"act-vuize","seq":33,"day":1,"stage":"DK","n":4,"name":"Vuize王鍾惟","en":"Vuize","added":"2026-12-23"},
-  {"id":"act-evenfall","seq":34,"day":2,"stage":"BS","n":4,"name":"薄暮 EVENFALL","en":"EVENFALL","added":"2026-12-23"},
-  {"id":"act-nfnr","seq":35,"day":1,"stage":"DG","n":6,"name":"存在証明NFNR -BAND SET-","en":"NFNR -BAND SET-","added":"2026-12-23"},
-  {"id":"act-niki","seq":36,"day":2,"stage":"SO","n":6,"name":"Niki the Unicorn","added":"2026-12-23"}
+  {"id":"act-rainy-knight","seq":32,"day":1,"stage":"HB","n":2,"added":"2026-12-23","lineup":"rainy-knight"},
+  {"id":"act-vuize","seq":33,"day":1,"stage":"DK","n":4,"added":"2026-12-23","lineup":"vuize王鍾惟"},
+  {"id":"act-evenfall","seq":34,"day":2,"stage":"BS","n":4,"added":"2026-12-23","lineup":"薄暮-evenfall"},
+  {"id":"act-nfnr","seq":35,"day":1,"stage":"DG","n":6,"added":"2026-12-23","lineup":"存在証明nfnr-band-set"},
+  {"id":"act-niki","seq":36,"day":2,"stage":"SO","n":6,"added":"2026-12-23","lineup":"niki-the-unicorn"}
 ]

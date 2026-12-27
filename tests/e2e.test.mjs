@@ -2181,10 +2181,11 @@ test('lineup page: the acts in the festival’s order; a tap or a long press ope
     // A name where Chinese meets Latin letters (馬克SAVAGE.M) breaks there, not inside the Latin word.
     const split = await page.eval(() => [...document.querySelectorAll('.lu-tile b')].filter((b) => b.querySelector('wbr')).map((b) => {
       const r = document.createRange();
-      r.selectNodeContents(b.lastChild);
+      r.setStart(b.lastChild, 0);
+      r.setEnd(b.lastChild, b.lastChild.data.split(' ')[0].length);
       return [b.textContent, r.getClientRects().length];
     }));
-    for (const [name, lines] of split) assert.equal(lines, 1, `${name}: its last word on one line at ${width}px`);
+    for (const [name, lines] of split) assert.equal(lines, 1, `${name}: the word after the break on one line at ${width}px`);
     // The search field only once the lineup is long (the build decides; tests/lineup.test.mjs checks both sides).
     assert.equal(await page.eval(`!!document.getElementById('luSearch')`), lineup.length >= LINEUP_SEARCH_MIN, `search with ${lineup.length} acts`);
     // The page itself scrolls (no box inside it), so on a phone the acts run on under Safari's own bars instead of
@@ -2852,6 +2853,29 @@ test('megaport2027: the artist card pops up in the middle and holds still while 
       assert.deepEqual(await page.eval(() => { const v = JSON.parse(localStorage.getItem('fp:megaport2027:picks')); return [v.picks.length, v.prefs]; }), [2, []], `${at}: both are in, nothing decided`);
       assert.equal(await page.eval(() => [...document.querySelectorAll('.lp-btns button')].every((b) => b.scrollWidth <= b.clientWidth + 1)), true, `${at}: button labels fit`);
       await page.eval(() => localStorage.removeItem('fp:megaport2027:picks'));
+      await closePage(page);
+    }
+  } finally { await srv.close(); }
+});
+
+test('megaport2027: a Latin name after a Chinese one starts on its own line, never split after its first word', { skip: SKIP }, async () => {
+  const srv = await trySite();
+  try {
+    for (const width of [430, 390, 320]) {
+      const page = await open(`http://127.0.0.1:${srv.port}/megaport2027/`, { width, seed: TRY_SEEN });
+      await page.eval('document.fonts.ready');
+      await page.tap('#day2');
+      await page.until(() => document.querySelector('.block[data-id="act-enno-cheng"]'));
+      const r = await page.eval(() => {
+        const nm = document.querySelector('.block[data-id="act-enno-cheng"] .nm');
+        const own = nm.querySelector('.own');
+        const g = document.createRange();
+        g.selectNodeContents(nm.firstChild);
+        const latin = document.createRange();
+        latin.selectNodeContents(own);
+        return { text: nm.textContent, own: own.textContent, lines: latin.getClientRects().length, below: own.getBoundingClientRect().top >= g.getBoundingClientRect().bottom - 4 };
+      });
+      assert.deepEqual(r, { text: '鄭宜農 Enno Cheng', own: 'Enno Cheng', lines: 1, below: true }, `at ${width}px`);
       await closePage(page);
     }
   } finally { await srv.close(); }
@@ -3885,13 +3909,13 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     assert.equal(await text('.gd-in-acts h2'), 'Artist guides');
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.gd-row')].slice(0, 1).map((r) => [r.querySelector('b').textContent, r.querySelector('small').textContent, r.querySelector('.gd-open').textContent])), [['Enno Cheng', 'At step 1', 'Continue']]);
     // An act's line and card use the English intro when there is one.
-    assert.equal(await page.eval(() => [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === 'Enno Cheng').querySelector('small').textContent), artists['鄭宜農'].bioEn.split('.')[0]);
+    assert.equal(await page.eval(() => [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === 'Enno Cheng').querySelector('small').textContent), artists['鄭宜農 Enno Cheng'].bioEn.split('.')[0]);
     await card('Enno Cheng');
     await cardOpen();
-    assert.equal(await text('#lpBio p'), artists['鄭宜農'].bioEn);
+    assert.equal(await text('#lpBio p'), artists['鄭宜農 Enno Cheng'].bioEn);
     // Two pages of one site: its name once, and a link to each that says what it is.
     assert.equal(await text('#lpBio .lp-src'), 'Sources: bamid.gov.tw (page 1, page 2), marieclaire.com.tw, megaportfest.com');
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#lpBio .lp-src a')].map((x) => x.href)), artists['鄭宜農'].sources);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#lpBio .lp-src a')].map((x) => x.href)), artists['鄭宜農 Enno Cheng'].sources);
     await click('#lpBio .gd-open');
     await page.until(() => document.querySelector('.gd-src'));
     const words = () => page.eval(() => { const e = document.getElementById('gd').cloneNode(true); return e.textContent.replace(/\([^()]*\)|“[^”]*”/g, ''); });
@@ -3921,10 +3945,10 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await page.until(() => document.documentElement.lang === 'ja' && document.querySelectorAll('#grid .block').length > 0);
     assert.deepEqual(await page.eval(() => [document.getElementById('langBtn').value, document.querySelector('.sh b').textContent, document.getElementById('day1').textContent.trim(), document.getElementById('tabActs').textContent.trim()]), ['ja', '南霸天', '3/20 土', '出演者']);
     await click('#tabActs');
-    assert.equal(await page.eval(() => [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === 'Enno Cheng').querySelector('small').textContent), artists['鄭宜農'].bioJa.split('。')[0]);
+    assert.equal(await page.eval(() => [...document.querySelectorAll('.act')].find((a) => a.querySelector('b').textContent === 'Enno Cheng').querySelector('small').textContent), artists['鄭宜農 Enno Cheng'].bioJa.split('。')[0]);
     await card('Enno Cheng');
     await cardOpen();
-    assert.equal(await text('#lpBio p'), artists['鄭宜農'].bioJa);
+    assert.equal(await text('#lpBio p'), artists['鄭宜農 Enno Cheng'].bioJa);
     assert.equal(await text('#lpBio .lp-src'), '出典：bamid.gov.tw（ページ1、ページ2）、marieclaire.com.tw、megaportfest.com');
     await click('[data-lp="close"]');
     await click('[data-guides]');

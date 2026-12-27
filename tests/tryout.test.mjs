@@ -36,8 +36,8 @@ test('the sample layout validates, and says no clock time', () => {
   assert.match(errs((c) => { c.event.tryout.timesFrom = SLUG; }), /timesFrom/, 'an event with a timetable');
   assert.match(errs((c) => { c.tryout[0].n = 15; }), /只有 \d+ 個時段/);
   assert.match(errs((c) => { const i = c.tryout.findIndex((r) => typeof r.lineup === 'string'); c.tryout.splice(i, 1); }), /示範排法裡沒有這組/);
-  assert.match(errs((c) => { c.artists['鄭宜農'].social = { spotify: 'https://open.spotify.com/x' }; }), /social "spotify"/);
-  assert.match(errs((c) => { c.artists['鄭宜農'].social = { instagram: 'http://instagram.com/x' }; }), /https/);
+  assert.match(errs((c) => { c.artists['鄭宜農 Enno Cheng'].social = { spotify: 'https://open.spotify.com/x' }; }), /social "spotify"/);
+  assert.match(errs((c) => { c.artists['鄭宜農 Enno Cheng'].social = { instagram: 'http://instagram.com/x' }; }), /https/);
   // The files are public: no made-up time in any of them.
   for (const f of ['event.json', 'data/tryout.json']) assert.doesNotMatch(fs.readFileSync(path.join(e.dir, f), 'utf8').replace(/https?:\S+/g, ''), CLOCK, f);
 });

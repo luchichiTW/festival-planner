@@ -273,8 +273,10 @@
   // can't break between words at all.
   const CJK = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]/;
   // A Thai word in a timetable block stays whole and breaks from what follows it: ผ้าอ้อม / 99999. So does a name with a
-  // dot inside: 馬克 / SAVAGE.M.
-  const blockName = (label) => esc(label).replace(/[\u0e00-\u0e7f]+/g, (w) => `<span class="nb">${w}</span><wbr>`)
+  // dot inside: 馬克 / SAVAGE.M. A Latin name after a Chinese one is marked, so an event's
+  // css can start it on its own line when both don't fit on one: 鄭宜農 / Enno Cheng.
+  const blockName = (label) => esc(label).replace(/([\u3400-\u9fff]) ((?!ft\. )[A-Za-z\u00c0-\u024f][A-Za-z0-9\u00c0-\u024f.' -]*)$/, '$1 <span class="own">$2</span>')
+    .replace(/[\u0e00-\u0e7f]+/g, (w) => `<span class="nb">${w}</span><wbr>`)
     .replace(/[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)+/g, (w) => `<wbr><span class="nb">${w}</span>`)
     .replace(/(\s)(-[A-Z][A-Z ]*-)$/, '$1<span class="nb">$2</span>'); // -BAND SET-
   function renderGrid() {

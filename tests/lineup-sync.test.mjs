@@ -38,6 +38,12 @@ test('an act’s page: its name from the title, and only the labelled link butto
   });
 });
 
+test('an act’s name that ends in a hyphen: the festival’s name comes off its title too', () => {
+  const title = (t) => parseAct(`<title>${t}</title>`, 'Some FEST').title;
+  assert.equal(title('ACT -BAND SET- Some FEST'), 'ACT -BAND SET-');
+  assert.equal(title('Chris Hung - Some FEST'), 'Chris Hung');
+});
+
 test('what changed: added, gone, new links, a new order', () => {
   const a = { name: 'A', page: 'p/a', links: {} };
   const b = { name: 'B', page: 'p/b', links: {} };

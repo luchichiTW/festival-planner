@@ -2,6 +2,11 @@
 
 每個版本對應一個 git tag `megaport2027@<版本>`。
 
+## 0.30.0
+
+- 官網補上 9 組先前只在 Instagram 公布的演出者，名稱、英文名和卡片上的連結改用官網的：Niki the Unicorn、薄暮 EVENFALL、Vuize王鍾惟、Rainy Knight、鄭宜農 Enno Cheng、淺堤 Shallow Levée、存在証明NFNR -BAND SET-、黑狼找到就放回去那卡西、Kim Oki。簡介和示範排法的位置沒有變，選好的演出都還在。
+- 時間表上中文後面接英文的名稱，英文從新的一行開始，不再從中間斷開（鄭宜農／Enno Cheng）。
+
 ## 0.29.2
 
 - 修正流量統計漏算：存在手機裡的頁面沒有 Cloudflare 的匿名計數，第一次之後的打開和部分新安裝都沒算到。畫面和選好的演出沒有變。

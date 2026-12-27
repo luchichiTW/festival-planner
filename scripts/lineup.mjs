@@ -33,9 +33,13 @@ export function parseLineup(html, base) {
   return acts;
 }
 
+const titleOf = (html) => unesc(/<title>([^<]*)<\/title>/.exec(html)?.[1] || '').trim();
+
 // One act's page: the page title (its name in that language) and the labelled link buttons in the page body.
-export function parseAct(html) {
-  const title = unesc(/<title>([^<]*)<\/title>/.exec(html)?.[1] || '').split(' - ')[0].trim();
+// site: the festival's own name at the end of every page title, taken off also when no " - " stands before it.
+export function parseAct(html, site = '') {
+  const full = titleOf(html);
+  const title = (site && full.endsWith(` ${site}`) ? full.slice(0, -site.length).replace(/ - $/, '') : full.split(' - ')[0]).trim();
   const start = html.indexOf("<div class='post-entry post-entry-type-page");
   const end = html.indexOf("id='footer'");
   const body = start >= 0 ? html.slice(start, end > start ? end : undefined) : '';
@@ -68,16 +72,18 @@ async function httpsOf(u, notes, who) {
 const enPage = (page) => { const u = new URL(page); u.pathname = `/en${u.pathname}`; return u.href; };
 
 export async function fetchLineup(ev, { delay = 300 } = {}) {
-  const list = parseLineup(await get(ev.urls.lineup), ev.urls.lineup);
+  const listPage = await get(ev.urls.lineup);
+  const list = parseLineup(listPage, ev.urls.lineup);
+  const site = / - ([^-]+)$/.exec(titleOf(listPage))?.[1] || '';
   if (!list.length) throw new Error(`${ev.urls.lineup} 找不到任何藝人（官網改版了？parseLineup 要跟著改）`);
   const notes = [];
   const acts = [];
   for (const a of list) {
     await sleep(delay);
-    const zh = parseAct(await get(a.page));
+    const zh = parseAct(await get(a.page), site);
     await sleep(delay);
     let en = '';
-    try { en = parseAct(await get(enPage(a.page))).title; } catch (e) { notes.push(`${a.name}：英文頁讀不到（${e.message}）`); }
+    try { en = parseAct(await get(enPage(a.page)), site).title; } catch (e) { notes.push(`${a.name}：英文頁讀不到（${e.message}）`); }
     const links = {};
     for (const [k, u] of Object.entries(zh.links)) { const s = await httpsOf(u, notes, a.name); if (s) links[k] = s; }
     acts.push({ name: a.name, ...(en && en !== a.name ? { en } : {}), page: a.page, links });
