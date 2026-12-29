@@ -3915,7 +3915,7 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await cardOpen();
     assert.equal(await text('#lpBio p'), artists['鄭宜農 Enno Cheng'].bioEn);
     // Two pages of one site: its name once, and a link to each that says what it is.
-    assert.equal(await text('#lpBio .lp-src'), 'Sources: bamid.gov.tw (page 1, page 2), marieclaire.com.tw, megaportfest.com');
+    assert.equal(await text('#lpBio .lp-src'), 'Sources: bamid.gov.tw (page 1, page 2), marieclaire.com.tw, megaportfest.com (page 1, page 2)');
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#lpBio .lp-src a')].map((x) => x.href)), artists['鄭宜農 Enno Cheng'].sources);
     await click('#lpBio .gd-open');
     await page.until(() => document.querySelector('.gd-src'));
@@ -3950,7 +3950,7 @@ test('認識演出者: from the card through every step to 「你現在認識 X 
     await card('Enno Cheng');
     await cardOpen();
     assert.equal(await text('#lpBio p'), artists['鄭宜農 Enno Cheng'].bioJa);
-    assert.equal(await text('#lpBio .lp-src'), '出典：bamid.gov.tw（ページ1、ページ2）、marieclaire.com.tw、megaportfest.com');
+    assert.equal(await text('#lpBio .lp-src'), '出典：bamid.gov.tw（ページ1、ページ2）、marieclaire.com.tw、megaportfest.com（ページ1、ページ2）');
     await click('[data-lp="close"]');
     await click('[data-guides]');
     await page.until(() => document.querySelector('.gd-list'));

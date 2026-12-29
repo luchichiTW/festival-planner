@@ -2,6 +2,10 @@
 
 每個版本對應一個 git tag `megaport2027@<版本>`。
 
+## 未發佈
+
+- 鄭宜農的簡介開頭改成「創作歌手」，拿掉「大港全勤代表」。
+
 ## 0.30.0
 
 - 官網補上 9 組先前只在 Instagram 公布的演出者，名稱、英文名和卡片上的連結改用官網的：Niki the Unicorn、薄暮 EVENFALL、Vuize王鍾惟、Rainy Knight、鄭宜農 Enno Cheng、淺堤 Shallow Levée、存在証明NFNR -BAND SET-、黑狼找到就放回去那卡西、Kim Oki。簡介和示範排法的位置沒有變，選好的演出都還在。
