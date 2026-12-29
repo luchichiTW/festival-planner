@@ -30,7 +30,8 @@ const foreignOf = (urls, base) => urls.filter((u) => !u.startsWith(base) && !u.s
 // Claude wraps an artifact's HTML in this document skeleton before showing it (doctype, viewport, base styles).
 const CLAUDE_FRAME = (html) => '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>\n' + html + '\n</body></html>';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-e2e-'));
-after(async () => { if (chrome) await chrome.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true })); // also when interrupted
+after(async () => { await chrome?.close(); });
 
 // A fresh site folder: dist/<slug>/ of the given build id, the original artifact at /orig/, the built one at /art/.
 function site(name, buildId) {

@@ -1,47 +1,84 @@
-// Minimal headless-Chrome driver over the DevTools protocol — no packages, just the Chrome already installed.
-// Used by scripts/icons.mjs (render icons) and tests/e2e.test.mjs (phone-width browser tests).
-// Set CHROME_PATH if Chrome is somewhere else.
+// Minimal headless-Chrome driver over the DevTools protocol — no packages, just Chrome for Testing.
+// Used by scripts/icons.mjs, og.mjs, board.mjs (render pictures) and the browser tests (phone width).
+// Never the Chrome in /Applications: a headless one left running there keeps the person's own Chrome from opening.
+// Set CHROME_PATH to use another build.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const CANDIDATES = [
-  process.env.CHROME_PATH,
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Chromium.app/Contents/MacOS/Chromium',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-].filter(Boolean);
+// Where Puppeteer (@puppeteer/browsers) and Playwright keep Chrome for Testing, on a Mac and on Linux.
+const MAC_APP = 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const INSTALLED = [
+  ['.cache/puppeteer/chrome', [`chrome-mac-arm64/${MAC_APP}`, `chrome-mac-x64/${MAC_APP}`, 'chrome-linux64/chrome']],
+  ['Library/Caches/ms-playwright', [`chrome-mac-arm64/${MAC_APP}`, `chrome-mac-x64/${MAC_APP}`]],
+  ['.cache/ms-playwright', ['chrome-linux64/chrome']],
+];
 
-export function chromePath() {
-  const p = CANDIDATES.find((c) => fs.existsSync(c));
-  if (!p) throw new Error('找不到 Chrome；設定 CHROME_PATH 指向 Chrome 執行檔');
-  return p;
+// The first of those places that has one; its newest version.
+export function chromePath({ env = process.env, home = os.homedir() } = {}) {
+  if (env.CHROME_PATH) {
+    if (!fs.existsSync(env.CHROME_PATH)) throw new Error(`CHROME_PATH 指到的檔案不存在：${env.CHROME_PATH}`);
+    return env.CHROME_PATH;
+  }
+  for (const [dir, apps] of INSTALLED) {
+    const root = path.join(home, dir);
+    if (!fs.existsSync(root)) continue;
+    const versions = fs.readdirSync(root).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+    const found = versions.flatMap((v) => apps.map((app) => path.join(root, v, app))).find((f) => fs.existsSync(f));
+    if (found) return found;
+  }
+  throw new Error('找不到 Chrome for Testing。安裝：npx @puppeteer/browsers install chrome@stable --path ~/.cache/puppeteer（或設定 CHROME_PATH）');
 }
 
+// Every Chrome this process started and has not closed. However the process ends — an error, process.exit(), Ctrl-C, a
+// kill — they go with it, and so do their temporary profiles.
+const running = new Set();
+const SIGNALS = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 };
+const killAll = () => { for (const c of running) c.kill(); for (const c of running) c.removeProfile(); };
+const onSignal = (signal) => process.exit(128 + SIGNALS[signal]); // → 'exit' → killAll
+function track(c) {
+  if (!running.size) { process.on('exit', killAll); for (const s of Object.keys(SIGNALS)) process.on(s, onSignal); }
+  running.add(c);
+}
+function untrack(c) {
+  if (!running.delete(c) || running.size) return;
+  process.off('exit', killAll);
+  for (const s of Object.keys(SIGNALS)) process.off(s, onSignal);
+}
+
+// Talks over a pipe, not a port: when this process is gone, even killed with SIGKILL, the pipe closes and Chrome quits.
 class Connection {
-  constructor(ws) {
-    this.ws = ws;
+  constructor(input, output) {
+    this.input = input;
     this.id = 0;
     this.pending = new Map();
     this.listeners = new Set();
-    ws.addEventListener('message', (ev) => {
-      const msg = JSON.parse(ev.data);
-      if (msg.id && this.pending.has(msg.id)) {
-        const { resolve, reject, method } = this.pending.get(msg.id);
-        this.pending.delete(msg.id);
-        if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
-        else resolve(msg.result);
-      } else if (msg.method) {
-        for (const fn of this.listeners) fn(msg);
+    let parts = [];
+    output.on('data', (chunk) => {
+      let from = 0;
+      for (let end = chunk.indexOf(0); end >= 0; end = chunk.indexOf(0, from)) { // each message ends with a zero byte
+        parts.push(chunk.subarray(from, end));
+        this.receive(JSON.parse(Buffer.concat(parts).toString()));
+        parts = [];
+        from = end + 1;
       }
+      parts.push(chunk.subarray(from));
     });
+  }
+  receive(msg) {
+    if (msg.id && this.pending.has(msg.id)) {
+      const { resolve, reject, method } = this.pending.get(msg.id);
+      this.pending.delete(msg.id);
+      if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
+      else resolve(msg.result);
+    } else if (msg.method) {
+      for (const fn of this.listeners) fn(msg);
+    }
   }
   send(method, params = {}, sessionId) {
     const id = ++this.id;
-    this.ws.send(JSON.stringify({ id, method, params, sessionId }));
+    this.input.write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
     return new Promise((resolve, reject) => this.pending.set(id, { resolve, reject, method }));
   }
 }
@@ -142,24 +179,47 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // userDataDir: reuse a profile (e.g. to reopen a site after its service worker installed); it is kept on close.
 export async function launch({ args = [], userDataDir } = {}) {
   const dir = userDataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'fp-chrome-'));
-  const proc = spawn(chromePath(), [
-    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
-    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking',
-    '--disable-component-update', '--disable-sync', '--hide-scrollbars', '--mute-audio', ...args, 'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const wsUrl = await new Promise((resolve, reject) => {
-    let buf = '';
-    const t = setTimeout(() => reject(new Error(`Chrome did not start:\n${buf}`)), 15000);
-    proc.stderr.on('data', (d) => {
-      buf += d;
-      const m = /DevTools listening on (ws:\/\/\S+)/.exec(buf);
-      if (m) { clearTimeout(t); resolve(m[1]); }
+  // Chrome's helper processes can still be writing to the profile for a moment after it is gone: retry the removal.
+  const removeProfile = () => { if (!userDataDir) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); };
+  let proc;
+  let exited;
+  let log = '';
+  const own = { kill: () => proc?.kill('SIGKILL'), removeProfile }; // neither waits for anything: they run while the process exits
+  const stop = async () => {
+    try {
+      proc?.kill('SIGKILL'); // does nothing when it has already quit
+      await exited;
+      removeProfile();
+    } finally { untrack(own); }
+  };
+  track(own);
+  let conn;
+  try {
+    proc = spawn(chromePath(), [
+      '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${dir}`,
+      '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking',
+      '--disable-component-update', '--disable-sync', '--hide-scrollbars', '--mute-audio',
+      '--use-mock-keychain', '--password-store=basic', // never asks for the person's keychain
+      '--disable-features=OmniboxEverywhere', // no magnifier in the Mac's menu bar; Chrome reads only the last --disable-features
+      ...args, 'about:blank',
+    ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
+    let failed;
+    const broken = new Promise((_, reject) => { failed = reject; });
+    broken.catch(() => {}); // only matters while starting; read by the race below
+    exited = new Promise((resolve) => {
+      proc.once('error', (e) => { failed(e); resolve(); });
+      proc.once('exit', (code, signal) => { failed(new Error(`Chrome exited (${code ?? signal}):\n${log}`)); resolve(); });
     });
-    proc.on('exit', (code) => { clearTimeout(t); reject(new Error(`Chrome exited (${code}):\n${buf}`)); });
-  });
-  const ws = new WebSocket(wsUrl);
-  await new Promise((resolve, reject) => { ws.addEventListener('open', resolve); ws.addEventListener('error', reject); });
-  const conn = new Connection(ws);
+    proc.stderr.on('data', (d) => { log = (log + d).slice(-4000); });
+    proc.stdio[3].on('error', (e) => { log += `\npipe: ${e.message}`; }); // written to after Chrome quit; 'exit' tells
+    conn = new Connection(proc.stdio[3], proc.stdio[4]);
+    let timer;
+    const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Chrome did not start:\n${log}`)), 15000); });
+    try { await Promise.race([conn.send('Browser.getVersion'), broken, late]); } finally { clearTimeout(timer); }
+  } catch (e) {
+    await stop();
+    throw e;
+  }
   return {
     conn,
     // safeArea: { top, bottom, left, right } in CSS px, like an iPhone's notch and home indicator.
@@ -179,13 +239,15 @@ export async function launch({ args = [], userDataDir } = {}) {
       return page;
     },
     async close() {
-      // Graceful first, so the profile (localStorage, caches) is written to disk; then make sure it's gone.
-      await Promise.race([conn.send('Browser.close').catch(() => {}), sleep(3000)]);
-      try { ws.close(); } catch { /* already closed */ }
-      if (proc.exitCode === null) proc.kill();
-      await new Promise((r) => { if (proc.exitCode !== null) r(); else proc.once('exit', r); });
-      // Chrome's helper processes can still be writing to the profile for a moment after exit: retry the removal.
-      if (!userDataDir) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      try {
+        // Graceful first, so the profile (localStorage, caches) is written to disk; then make sure it's gone.
+        conn.send('Browser.close').catch((e) => { log += `\n${e.message}`; });
+        let timer;
+        await Promise.race([exited, new Promise((r) => { timer = setTimeout(r, 3000); })]);
+        clearTimeout(timer);
+      } finally {
+        await stop();
+      }
     },
   };
 }

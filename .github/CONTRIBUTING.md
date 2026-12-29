@@ -20,7 +20,7 @@
    npm test
    ```
 
-   端對端測試會用電腦上的 Chrome。沒有 Chrome 時用 `FP_E2E=0 npm test`。
+   端對端測試用 Chrome for Testing，不用電腦上平常的 Chrome。安裝：`npx @puppeteer/browsers install chrome@stable --path ~/.cache/puppeteer`。沒有裝時用 `FP_E2E=0 npm test`。
 5. 改到畫面時，用 `node scripts/build.mjs <slug>` 和 `node scripts/serve.mjs` 在手機寬度實際操作過，把截圖放進 pull request。
 6. Commit 用英文，格式是 `type(scope): subject`，例如 `fix(megaport2027): correct a stage name`。
 

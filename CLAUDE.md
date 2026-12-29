@@ -13,7 +13,7 @@ node scripts/build.mjs site             # → dist-site/：chiparashi.tw/ 首頁
 node scripts/new-event.mjs timetable.json second.json # 別人自己做一個（README）：檢查、比對兩次讀的結果，通過才產生 events/<slug>/ 和網站
 node scripts/build.mjs own              # 只建置 new-event.mjs 做的活動，加一頁清單 → dist/（別人的 repo 用的 pages.yml）
 node scripts/serve.mjs                  # 本機預覽 http://localhost:8787/<slug>/，轉址與快取標頭和正式站一樣
-npm test                                # 資料／建置檢查＋手機寬度的瀏覽器測試（需要本機的 Chrome；FP_E2E=0 跳過瀏覽器測試）
+npm test                                # 資料／建置檢查＋手機寬度的瀏覽器測試（需要 Chrome for Testing；FP_E2E=0 跳過瀏覽器測試）
 node scripts/fonts.mjs <slug>           # 重抓字型子集（藝人名單改了要跑）
 node scripts/icons.mjs <slug>           # 從 assets/icon.html（沒有就用 icon.svg）重畫主畫面圖示
 node scripts/icons.mjs site            # 從 site/favicon.svg 畫首頁的 favicon.ico（16–144）和 apple-touch-icon.png（180）
@@ -68,7 +68,7 @@ node scripts/lineup.mjs <slug> [--write] # "status": "lineup" 的活動：跟官
 | `site/wrangler.jsonc`、`site/worker.js` | 首頁的 Worker（`fp-home`）：首頁由 `dist-site/` 的檔案回應，其他路徑原封不動交給原站 |
 | `core/page.css` | 藝人頁與 Claude 頁的樣式（`features.pages`），配色和字型沿用活動的 tokens |
 | `scripts/lib/pages.mjs` | 不用 JavaScript 也讀得到的頁面：文字版時間表、藝人頁、Claude 頁、各頁的 metadata、JSON-LD、Markdown 版、sitemap |
-| `scripts/` | validate、build、serve、fonts、icons、og、board、lineup、check-bios、check-embeds、find-embeds；`lib/sources.mjs` 是不能用的網站清單和讀別人網站的唯一方式；`lib/chrome.mjs` 是不用套件的無頭 Chrome 驅動 |
+| `scripts/` | validate、build、serve、fonts、icons、og、board、lineup、check-bios、check-embeds、find-embeds；`lib/sources.mjs` 是不能用的網站清單和讀別人網站的唯一方式；`lib/chrome.mjs` 是不用套件的無頭 Chrome 驅動：只用 Chrome for Testing（Puppeteer 或 Playwright 裝的，或 `CHROME_PATH`），不用電腦上平常的 Chrome。要開 Chrome 一律用它的 `launch()`，在 `finally` 裡 `close()`；出錯、`process.exit()`、被中斷時它也會關掉 Chrome、刪暫存資料夾（`tests/chrome.test.mjs`） |
 | `.claude/` | `skills/` 是做法，`hooks/source-rule.mjs` 在讀取前擋下不能用的網站（`settings.json` 設定） |
 | `tests/` | `node:test`；`e2e.test.mjs` 用無頭 Chrome 跑；`helpers.mjs` 是共用的測試資料（例如從 megaport2027 改出來的 tba 活動） |
 
