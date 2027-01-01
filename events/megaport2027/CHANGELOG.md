@@ -2,6 +2,11 @@
 
 每個版本對應一個 git tag `megaport2027@<版本>`。
 
+## 未發佈
+
+- 第八波的 12 組都能在卡片裡試聽：黃奇斌、LITE、LEIGHT NINE、Suming 舒米恩、TONTRAKUL、體熊專科、莉莉周她說、異族亡魂、應聲倒地、Ofelia 歐菲放 Spotify、Apple Music、YouTube；我是江老師和波羅密ボロメ在 Spotify、Apple Music 沒有自己的頁面，只放 YouTube。
+- LEIGHT NINE 的 YouTube 放和 LITE 貝斯手 Jun Izawa 合作的〈Dead Line〉。
+
 ## 0.31.0
 
 - 2026-12-30 陣容新增 9 場、12 組演出者（共 46 場），來自官方 Instagram 第八波：LITE × LEIGHT NINE、Suming 舒米恩、TONTRAKUL、體熊專科 ft. 我是江老師、莉莉周她說、異族亡魂、波羅密ボロメ、應聲倒地、Ofelia 歐菲。洪榮宏那一場改成黃奇斌 ft. 洪榮宏，已經選他的人不受影響。官網還沒有這些組。
