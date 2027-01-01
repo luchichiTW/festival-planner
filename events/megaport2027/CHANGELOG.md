@@ -2,7 +2,7 @@
 
 每個版本對應一個 git tag `megaport2027@<版本>`。
 
-## 未發佈
+## 0.32.0
 
 - 第八波的 12 組都能在卡片裡試聽：黃奇斌、LITE、LEIGHT NINE、Suming 舒米恩、TONTRAKUL、體熊專科、莉莉周她說、異族亡魂、應聲倒地、Ofelia 歐菲放 Spotify、Apple Music、YouTube；我是江老師和波羅密ボロメ在 Spotify、Apple Music 沒有自己的頁面，只放 YouTube。
 - LEIGHT NINE 的 YouTube 放和 LITE 貝斯手 Jun Izawa 合作的〈Dead Line〉。
