@@ -4,7 +4,7 @@
   {"id":"act-imdifficult","seq":2,"day":2,"stage":"BS","n":3,"name":"我是機車少女 I'mdifficult ft. 萬芳","en":"I'mdifficult ft. Wan Fang","lineup":["我是機車少女-imdifficult","萬芳"]},
   {"id":"act-aquaman","seq":3,"day":1,"stage":"KM","n":5,"name":"阿跨面 Aquaman × 馬克SAVAGE.M","en":"Aquaman × SAVAGE.M","lineup":["阿跨面-aquaman","馬克savage-m"]},
   {"id":"act-a4","seq":4,"day":1,"stage":"DK","n":6,"name":"公館青少年 ft. 呂允","en":"GGteens ft. LU YUN","lineup":["公館青少年","呂允"]},
-  {"id":"act-a5","seq":5,"day":1,"stage":"SO","n":4,"lineup":"洪榮宏"},
+  {"id":"act-a5","seq":5,"day":1,"stage":"SO","n":4,"name":"黃奇斌 ft. 洪榮宏","en":"Ng KiPin ft. Chris Hung","added":"2026-12-30","lineup":["洪榮宏"]},
   {"id":"act-the-hu","seq":6,"day":1,"stage":"SO","n":3,"lineup":"the-hu"},
   {"id":"act-sim","seq":7,"day":1,"stage":"BS","n":1,"lineup":"sim"},
   {"id":"act-hump-back","seq":8,"day":1,"stage":"HB","n":6,"lineup":"hump-back"},
@@ -35,5 +35,14 @@
   {"id":"act-vuize","seq":33,"day":1,"stage":"DK","n":4,"added":"2026-12-23","lineup":"vuize王鍾惟"},
   {"id":"act-evenfall","seq":34,"day":2,"stage":"BS","n":4,"added":"2026-12-23","lineup":"薄暮-evenfall"},
   {"id":"act-nfnr","seq":35,"day":1,"stage":"DG","n":6,"added":"2026-12-23","lineup":"存在証明nfnr-band-set"},
-  {"id":"act-niki","seq":36,"day":2,"stage":"SO","n":6,"added":"2026-12-23","lineup":"niki-the-unicorn"}
+  {"id":"act-niki","seq":36,"day":2,"stage":"SO","n":6,"added":"2026-12-23","lineup":"niki-the-unicorn"},
+  {"id":"act-lite","seq":37,"day":2,"stage":"DK","n":1,"name":"LITE × LEIGHT NINE","added":"2026-12-30"},
+  {"id":"act-suming","seq":38,"day":2,"stage":"DG","n":1,"name":"Suming 舒米恩","en":"Suming","added":"2026-12-30"},
+  {"id":"act-tontrakul","seq":39,"day":1,"stage":"HB","n":1,"name":"TONTRAKUL","added":"2026-12-30"},
+  {"id":"act-major-in-body-bear","seq":40,"day":2,"stage":"HB","n":1,"name":"體熊專科 ft. 我是江老師","en":"Major in Body Bear ft. 我是江老師","added":"2026-12-30"},
+  {"id":"act-lily-chou-chou-lied","seq":41,"day":1,"stage":"BS","n":2,"name":"莉莉周她說","en":"Lily Chou-Chou Lied","added":"2026-12-30"},
+  {"id":"act-alien-avenge","seq":42,"day":2,"stage":"SO","n":1,"name":"異族亡魂","en":"Alien Avenge","added":"2026-12-30"},
+  {"id":"act-borome","seq":43,"day":1,"stage":"KM","n":2,"name":"波羅密ボロメ","en":"Borome","added":"2026-12-30"},
+  {"id":"act-on-the-floor","seq":44,"day":1,"stage":"DG","n":1,"name":"應聲倒地","added":"2026-12-30"},
+  {"id":"act-ofelia","seq":45,"day":1,"stage":"DK","n":1,"name":"Ofelia 歐菲","en":"Ofelia","added":"2026-12-30"}
 ]

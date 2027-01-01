@@ -3651,9 +3651,10 @@ test('the backup link also carries how far each guide was listened to: restored 
 test('an old backup link on a later lineup: acts added, one cancelled, guides in another order, and it still means the same', { skip: SKIP }, async () => {
   const now = loadEvent('megaport2027');
   const later = structuredClone(now);
-  // The newest act cancels, with its guide; two are announced; guides change places.
-  const last = later.tryout.reduce((x, y) => (y.seq > x.seq ? y : x));
-  const lastName = tryoutRows([last], later.lineup)[0].name;
+  // The newest act with a guide cancels (acts just announced have none yet); two are announced; guides change places.
+  const nameOf = (r) => tryoutRows([r], later.lineup)[0].name;
+  const last = later.tryout.filter((r) => later.guides.lessons.some((g) => g.name === nameOf(r))).reduce((x, y) => (y.seq > x.seq ? y : x));
+  const lastName = nameOf(last);
   later.tryout = later.tryout.filter((r) => r !== last);
   later.lineup = later.lineup.filter((l) => ![].concat(last.lineup ?? []).includes(lineupId(l.page)));
   const gone = later.guides.lessons.find((g) => g.name === lastName);

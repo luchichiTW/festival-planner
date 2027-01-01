@@ -22,7 +22,7 @@
 
 | 資料 | 來源 | 這裡 |
 | --- | --- | --- |
-| 只在 Instagram 公布的組 | 官方 Instagram 貼文（第七波：https://www.instagram.com/p/DhRuCgjkVBf/ ，2026/12/23） | `data/tryout.json` 的 `name`、`added`；貼文標的帳號放 `artists.json` 的 `social`。官網有了就由 `lineup.mjs` 接上 |
+| 只在 Instagram 公布的組 | 官方 Instagram 貼文（第七波：https://www.instagram.com/p/DhRuCgjkVBf/ ，2026/12/23；第八波：https://www.instagram.com/p/Dhjvnf3iLmW/ ，2026/12/30）。程式不能讀 Instagram，每天的檢查改看主辦的新聞稿（benlinmarketing.com 刊出全文，裡面有完整名單），會比 Instagram 晚，可能晚好幾天 | `data/tryout.json` 的 `name`、`added`；貼文標的帳號放 `artists.json` 的 `social`。官網有了就由 `lineup.mjs` 接上 |
 | 示範排法 | 哪一組在哪個舞台是自己排的，固定打散一次；時段是 2026 年同一個舞台的真實時間（`timesFrom`），操作起來才接近正式的 | `data/tryout.json` |
 | 陣容與順序 | 官網「所有藝人」頁（`event.json` 的 `urls.lineup`） | `data/lineup.json`（官網順序；`added` 是這組第一次出現在官網的日期，頁面照它排，新公布的在前） |
 | 官方英文名 | 每組在官網的英文頁（`/en/portfolio-item/…`）標題 | `lineup.json` 的 `en` |

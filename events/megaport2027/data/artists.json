@@ -844,5 +844,156 @@
       "appleMusic": "6815621703",
       "youtube": "moTGwexnvdQ"
     }
+  },
+  "黃奇斌": {
+    "en": "Ng KiPin",
+    "bio": "創作歌手，也是樂團茄子蛋的主唱。〈若無你我欲去佗位〉入圍第 37 屆金曲獎最佳作曲人獎，2026 年發行首張個人專輯《虛華的夢想是一支刀》。",
+    "bioEn": "Singer-songwriter and lead singer of the band EggPlantEgg (茄子蛋). “How Do I Go On Without You” (若無你我欲去佗位) was nominated for best composer at the 37th Golden Melody Awards, and the first solo album, “The Dream of Vanity Cuts Deep” (虛華的夢想是一支刀), came out in 2026.",
+    "bioJa": "バンド EggPlantEgg（茄子蛋）のボーカルで、シンガーソングライター。「若無你我欲去佗位」が第37回金曲奨の最優秀作曲賞にノミネートされ、2026年に初のソロアルバム『虛華的夢想是一支刀』を発表した。",
+    "sources": [
+      "https://www.verse.com.tw/article/2027mega-port-highlight",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=255247",
+      "https://benlinmarketing.com/2026/07/09/kipin26/"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/bennyisspiderman/"
+    }
+  },
+  "LITE": {
+    "bio": "2003 年成立的日本四人樂團，音樂是器樂搖滾和數學搖滾。2021 年替 Netflix 動畫電影《Bright: Samurai Soul》配樂，2024 年發行第七張專輯《STRATA》。",
+    "bioEn": "Four-piece instrumental rock and math rock band from Japan, formed in 2003. They made the soundtrack for the Netflix animated film “Bright: Samurai Soul” in 2021, and their seventh album, “STRATA”, came out in 2024.",
+    "bioJa": "2003年に結成された、インストロックとマスロックの4人組バンド。2021年に Netflix のアニメーション映画『ブライト：サムライソウル』の音楽を手がけ、2024年に7枚目のアルバム『STRATA』を発表した。",
+    "sources": [
+      "https://lite-web.com/bio/"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/lite_jp/"
+    }
+  },
+  "LEIGHT NINE": {
+    "bio": "台灣的電子音樂雙人組，同時創作音樂和影像。2024 年發行首張 EP《RED SIDE》，2026 年推出首張專輯《AREA NIGHT》，同年參加過大港開唱。",
+    "bioEn": "Electronic duo from Taiwan who make both music and visuals. The first EP, “RED SIDE”, came out in 2024 and the first album, “AREA NIGHT”, in 2026, the year they also played Megaport.",
+    "bioJa": "音楽と映像の両方を作る、台湾のエレクトロニックデュオ。2024年に初のEP『RED SIDE』、2026年に1stアルバム『AREA NIGHT』を発表し、同じ年に Megaport に出演した。",
+    "sources": [
+      "https://www.artists.tw/news/montonn-jira-leight-nine-94-whoa/",
+      "https://music.apple.com/tw/artist/leight-nine/1748490593",
+      "https://megaportfest.com/info/history/"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/leightnine.tw/"
+    }
+  },
+  "Suming 舒米恩": {
+    "bio": "台東都蘭的阿美族創作歌手。〈不要放棄〉得到第 27 屆金曲獎最佳年度歌曲獎，專輯《Mikerid 引路》得到第 37 屆最佳原住民語歌手獎。2017、2022 年參加過大港開唱。",
+    "bioEn": "Amis singer-songwriter from Dulan, Taitung. “Aka pisawad” (不要放棄) won song of the year at the 27th Golden Melody Awards, and the album “Mikerid” (引路) won best Indigenous-language singer at the 37th. Suming played Megaport in 2017 and 2022.",
+    "bioJa": "台東・都蘭出身の、アミ族のシンガーソングライター。「不要放棄」で第27回金曲奨の年間最優秀楽曲賞、アルバム『Mikerid 引路』で第37回の最優秀原住民語歌手賞を受けた。2017年と2022年に Megaport に出演している。",
+    "sources": [
+      "https://www.cna.com.tw/news/amov/202606270190.aspx",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3539&s=124244",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3483&s=257991",
+      "https://megaportfest.com/info/history/"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/john_suming/"
+    }
+  },
+  "TONTRAKUL": {
+    "bio": "泰國音樂人 Tontrakul Kaewyong 帶領的器樂樂團。把泰國東北部的傳統音樂和電子音樂放在一起，會用到 khaen（笙）和 phin（撥弦琴）等樂器。",
+    "bioEn": "Instrumental band led by the Thai musician Tontrakul Kaewyong. They put the traditional music of northeastern Thailand together with electronic music, using instruments such as the khaen (a mouth organ) and the phin (a lute).",
+    "bioJa": "タイの音楽家 Tontrakul Kaewyong が率いるインストゥルメンタルバンド。タイ東北部の伝統音楽と電子音楽を組み合わせ、ケーン（笙）やピン（撥弦楽器）などを使う。",
+    "sources": [
+      "https://axeanfestival.com/profile/tontrakul/",
+      "https://www.colours.cz/en/ucinkujici/tontrakul/"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/tontrakul_k/"
+    }
+  },
+  "體熊專科": {
+    "en": "Major in Body Bear",
+    "bio": "2016 年成立的台灣器樂搖滾樂團，作品以「Topic」為系列名稱。《Topic 2: Relationship》入圍第 10 屆金音創作獎最佳搖滾專輯獎。2019 年起參加過多屆大港開唱。",
+    "bioEn": "Instrumental rock band from Taiwan, formed in 2016, whose releases form a series called “Topic”. “Topic 2: Relationship” was nominated for best rock album at the 10th Golden Indie Music Awards. They have played Megaport several times since 2019.",
+    "bioJa": "2016年に結成された台湾のインストゥルメンタルロックバンド。作品は「Topic」というシリーズで発表している。『Topic 2: Relationship』が第10回金音創作奨の最優秀ロックアルバム賞にノミネートされた。2019年から何度も Megaport に出演している。",
+    "sources": [
+      "https://www.majorinbodybear.com/about",
+      "https://www.bamid.gov.tw/News_Content.aspx?n=3548&s=124331",
+      "https://megaportfest.com/info/history/"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/majorinbodybear/"
+    }
+  },
+  "我是江老師": {
+    "bio": "鋼琴家江宇婷，2019 年創立 YouTube 頻道「我是江老師」，分享鋼琴和古典音樂。也主持介紹古典音樂的節目《古典魔力客》。",
+    "bioEn": "Pianist behind the YouTube channel “我是江老師”, started in 2019, about the piano and classical music. Also hosts “古典魔力客”, a show that introduces classical music.",
+    "bioJa": "ピアニストの江宇婷。2019年にピアノとクラシック音楽を扱う YouTube チャンネル「我是江老師」を始め、クラシック音楽を紹介する番組『古典魔力客』の司会も務める。",
+    "sources": [
+      "https://dramago.ptsplus.tv/articles/20085/",
+      "https://www.opentix.life/event/1661628269424357377"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/teacherchiang/"
+    }
+  },
+  "莉莉周她說": {
+    "bio": "台北的電子樂團，歌曲由男女聲一起唱，2026 年成團滿十年。2022 年發行專輯《大預言家》，2026 年推出《致走到這裡的》。2023、2025 年參加過大港開唱。",
+    "bioEn": "Electronic band from Taipei with male and female vocals, ten years together in 2026. They released the album “大預言家” in 2022 and “致走到這裡的” in 2026, and played Megaport in 2023 and 2025.",
+    "bioJa": "男女の声で歌う、台北のエレクトロニックバンド。2026年に結成10年を迎えた。2022年にアルバム『大預言家』、2026年に『致走到這裡的』を発表し、2023年と2025年に Megaport に出演している。",
+    "sources": [
+      "https://www.verse.com.tw/article/lily-chou-chou-lied",
+      "https://music.apple.com/tw/artist/%E8%8E%89%E8%8E%89%E5%91%A8%E5%A5%B9%E8%AA%AA/1440059561",
+      "https://megaportfest.com/info/history/"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/lilychouchoulied/"
+    }
+  },
+  "異族亡魂": {
+    "bio": "台中的旋律死亡金屬樂團，2008 年成立。同一年發行同名 EP，2010 年推出首張專輯《第五太陽紀》。",
+    "bioEn": "Melodic death metal band from Taichung, formed in 2008. A self-titled EP came out the same year and the first album, “第五太陽紀”, in 2010.",
+    "bioJa": "2008年に結成された、台中のメロディックデスメタルバンド。同じ年にバンド名を題にしたEP、2010年に1stアルバム『第五太陽紀』を発表した。",
+    "sources": [
+      "https://kpmc.com.tw/program/lwh2018-1230/",
+      "https://music.apple.com/tw/artist/alien-avenge-%E7%95%B0%E6%97%8F%E4%BA%A1%E9%AD%82/6841244119"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/alienavenge/"
+    }
+  },
+  "波羅密ボロメ": {
+    "bio": "樂團逃走鮑伯的主唱吳思岑發起的樂團。2024 年從三人編制的演出開始，2025 年底確定完整陣容。",
+    "bioEn": "Band started by the singer of Bob is Tired (逃走鮑伯). It began as a trio show in 2024, and the full line-up was settled at the end of 2025.",
+    "bioJa": "バンド「逃走鮑伯」のボーカル、吳思岑が始めたバンド。2024年に3人編成のライブから始まり、2025年末に今のメンバーがそろった。",
+    "sources": [
+      "https://www.legacy.com.tw/article/page/taipei/3207",
+      "https://kpmc.com.tw/en/program/lwh2020-1113/"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/boromeband/"
+    }
+  },
+  "應聲倒地": {
+    "bio": "2023 年成立的台灣獨立搖滾樂團。2025 年發行首張 EP《耳東有爾》，2026 年推出單曲〈冬夜〉。",
+    "bioEn": "Indie rock band from Taiwan, formed in 2023. The first EP, “Near Your Ear” (耳東有爾), came out in 2025 and the single “冬夜” in 2026.",
+    "bioJa": "2023年に結成された台湾のインディーロックバンド。2025年に初のEP『耳東有爾』、2026年にシングル「冬夜」を発表した。",
+    "sources": [
+      "https://www.estarlight.idv.tw/2025/10/indie-rockep.html",
+      "https://music.apple.com/tw/artist/%E6%87%89%E8%81%B2%E5%80%92%E5%9C%B0/1843318501"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/onthefloortw/"
+    }
+  },
+  "Ofelia 歐菲": {
+    "bio": "台灣創作歌手，上班七年後決定投入音樂，歌曲寫自己的經歷和情緒。2026 年發行單曲〈我願做你的海 (Demo)〉。",
+    "bioEn": "Singer-songwriter from Taiwan who turned to music after seven years in an office job and writes from personal experience and emotions. The single “Be Your Ocean (Demo)” (我願做你的海) came out in 2026.",
+    "bioJa": "7年間の会社勤めを経て音楽の道に進んだ、台湾のシンガーソングライター。自分の経験や感情を曲にしている。2026年にシングル「我願做你的海 (Demo)」を発表した。",
+    "sources": [
+      "https://ofeliayang.bandcamp.com/",
+      "https://music.apple.com/tw/artist/ofelia-%E6%AD%90%E8%8F%B2/6785455723"
+    ],
+    "social": {
+      "instagram": "https://www.instagram.com/ofeliayang.wav/"
+    }
   }
 }
